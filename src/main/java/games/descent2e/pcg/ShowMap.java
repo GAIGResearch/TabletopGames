@@ -90,32 +90,41 @@ public class ShowMap {
         float totalWeightsModifier = 10f / (5f + co.W_SIZE + co.W_GROUPS + co.W_HEALTH + co.W_HEIGHT + co.W_WIDTH);
         float connected = scores.get("Connectedness");
         JLabel connectedLabel = new JLabel(connected == 1f ? "Fully Connected Layout" : "Disconnected Layout");
-        JLabel connectedWeight = new JLabel(Float.toString(connected * totalWeightsModifier));
+        JLabel connectedWeight = new JLabel((connected * totalWeightsModifier) + " / " + totalWeightsModifier + " (" + Math.round(10000f * connected * totalWeightsModifier / totalWeightsModifier) / 100f + "%)");
         float geometry = scores.get("Geometry");
         JLabel geometryLabel = new JLabel(geometry == 1f ? "Valid Geometry" : "Invalid Geometry");
-        JLabel geometryWeight = new JLabel(Float.toString(connected * totalWeightsModifier));
+        JLabel geometryWeight = new JLabel((geometry * totalWeightsModifier)  + " / " + totalWeightsModifier + " (" + Math.round(10000f * geometry * totalWeightsModifier / totalWeightsModifier) / 100f + "%)");
         float repeats = scores.get("Repeats");
         JLabel repeatsLabel = new JLabel(repeats == 1f ? "No Repeating Monster Groups" : "Repeating Monster Groups");
-        JLabel repeatsWeight = new JLabel(Float.toString(repeats * totalWeightsModifier));
+        JLabel repeatsWeight = new JLabel((repeats * totalWeightsModifier) + " / " + totalWeightsModifier + " (" + Math.round(10000f * repeats * totalWeightsModifier / totalWeightsModifier) / 100f + "%)");
         float spawning = scores.get("Spawning");
         JLabel spawningLabel = new JLabel(spawning == 1f ? "All Legal Spawning Positions" : "Illegal Spawning Positions");
-        JLabel spawningWeight = new JLabel(Float.toString(spawning * totalWeightsModifier));
+        JLabel spawningWeight = new JLabel((spawning * totalWeightsModifier) + " / " + totalWeightsModifier + " (" + Math.round(10000f * spawning * totalWeightsModifier / totalWeightsModifier) / 100f + "%)");
         float consistency = scores.get("Consistency");
         JLabel consistencyLabel = new JLabel(consistency == 1f ? "Consistent Tile Sides" : "Inconsistent Tile Sides");
-        JLabel consistencyWeight = new JLabel(Float.toString(consistency * totalWeightsModifier));
+        JLabel consistencyWeight = new JLabel((consistency * totalWeightsModifier)  + " / " + totalWeightsModifier + " (" + Math.round(10000f * consistency * totalWeightsModifier / totalWeightsModifier) / 100f + "%)");
 
         JLabel sizeLabel = new JLabel("Board Size: " + (int) size);
-        JLabel sizeWeight = new JLabel(Float.toString(co.W_SIZE * Math.abs(1f - (Math.abs(co.IDEAL_SIZE - size) / co.IDEAL_SIZE)) * totalWeightsModifier));
+        float sizeValue = co.W_SIZE * Math.abs(1f - (Math.abs(co.IDEAL_SIZE - size) / co.IDEAL_SIZE)) * totalWeightsModifier;
+        JLabel sizeWeight = new JLabel(sizeValue + " / " + (co.W_SIZE * totalWeightsModifier) + " (" + Math.round(10000f * sizeValue / (co.W_SIZE * totalWeightsModifier)) / 100f + "%)");
+
         float groups = scores.get("Groups");
         JLabel groupsLabel = new JLabel("Monster Groups: " + (int) groups);
-        JLabel groupsWeight = new JLabel(Float.toString(co.W_GROUPS * Math.abs(1f - (Math.abs(co.IDEAL_GROUP - groups) / co.IDEAL_GROUP)) * totalWeightsModifier));
+        float groupsValue = co.W_GROUPS * Math.abs(1f - (Math.abs(co.IDEAL_GROUP - groups) / co.IDEAL_GROUP)) * totalWeightsModifier;
+        JLabel groupsWeight = new JLabel(groupsValue + " / " + (co.W_GROUPS * totalWeightsModifier) + " (" + Math.round(10000f * groupsValue / (co.W_GROUPS * totalWeightsModifier)) / 100f + "%)");
+
         float health = scores.get("Health");
         JLabel healthLabel = new JLabel("Average Health: " + health + " HP");
-        JLabel healthWeight = new JLabel(Float.toString(co.W_HEALTH * Math.abs(1f - (Math.abs(co.IDEAL_HEALTH - health) / co.IDEAL_HEALTH)) * totalWeightsModifier));
+        float healthValue = co.W_HEALTH * Math.abs(1f - (Math.abs(co.IDEAL_HEALTH - health) / co.IDEAL_HEALTH)) * totalWeightsModifier;
+        JLabel healthWeight = new JLabel(healthValue + " / " + (co.W_HEALTH * totalWeightsModifier) + " (" + Math.round(10000f * healthValue / (co.W_HEALTH * totalWeightsModifier)) / 100f + "%)");
+
         JLabel heightLabel = new JLabel("Board Height: " + (int) height);
-        JLabel heightWeight = new JLabel(Float.toString(co.W_HEIGHT * Math.abs(1f - (Math.abs(co.IDEAL_HEIGHT - height) / co.IDEAL_HEIGHT)) * totalWeightsModifier));
+        float heightValue = co.W_HEIGHT * Math.abs(1f - (Math.abs(co.IDEAL_HEIGHT - height) / co.IDEAL_HEIGHT)) * totalWeightsModifier;
+        JLabel heightWeight = new JLabel(heightValue + " / " + (co.W_HEIGHT * totalWeightsModifier) + " (" + Math.round(10000f * heightValue / (co.W_HEIGHT * totalWeightsModifier)) / 100f + "%)");
+
         JLabel widthLabel = new JLabel("Board Width: " + (int) width);
-        JLabel widthWeight = new JLabel(Float.toString(co.W_WIDTH * Math.abs(1f - (Math.abs(co.IDEAL_WIDTH - width) / co.IDEAL_WIDTH)) * totalWeightsModifier));
+        float widthValue = co.W_WIDTH * Math.abs(1f - (Math.abs(co.IDEAL_WIDTH - width) / co.IDEAL_WIDTH)) * totalWeightsModifier;
+        JLabel widthWeight = new JLabel(widthValue + " / " + (co.W_WIDTH * totalWeightsModifier) + " (" + Math.round(10000f * widthValue / (co.W_WIDTH * totalWeightsModifier)) / 100f + "%)");
 
         fitness.add(connectedLabel);
         fitness.add(connectedWeight);
@@ -134,9 +143,11 @@ public class ShowMap {
         fitness.add(healthLabel);
         fitness.add(healthWeight);
         fitness.add(heightLabel);
-        fitness.add(heightWeight);
+        if (co.W_HEIGHT > 0)
+            fitness.add(heightWeight);
         fitness.add(widthLabel);
-        fitness.add(widthWeight);
+        if (co.W_WIDTH > 0)
+            fitness.add(widthWeight);
 
         JPanel tilesPanel = new JPanel();
         tilesPanel.setLayout(new GridLayout(0,1,5,5));
@@ -319,6 +330,14 @@ public class ShowMap {
                 } catch (IOException | ParseException ex) {
                     throw new RuntimeException(ex);
                 }
+            }
+        });
+
+        JButton edit = new JButton("Edit");
+        edit.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                save.setText("Saved!");
             }
         });
 
