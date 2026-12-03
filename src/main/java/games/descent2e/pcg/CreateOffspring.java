@@ -1651,27 +1651,32 @@ public class CreateOffspring {
 
             PCGNode newNode = null;
             if (!entrance) {
-                newNode = new PCGNode(sideB > sideA ? "entrance1B" : "entrance1A");
+                newNode = new PCGNode(sideB > sideA ? "entrance1B" : "entrance1A", 4, 4);
                 entrance = true;
+                newNode.nodeID = 1000 + Random.randInt(1000);
             }
             else if (!exit) {
-                newNode = new PCGNode(sideB > sideA ? "exit1B" : "exit1A");
+                newNode = new PCGNode(sideB > sideA ? "exit1B" : "exit1A", 4, 4);
                 exit = true;
+                newNode.nodeID = 9000 + Random.randInt(1000);
             }
             else if (endcap < endcapLimit) {
                 endcap++;
-                newNode = new PCGNode(sideB > sideA ? "endcap1B-" + endcap : "endcap1A-" + endcap);
+                newNode = new PCGNode(sideB > sideA ? "endcap1B-" + endcap : "endcap1A-" + endcap, 4, 3);
+                newNode.nodeID = (endcap * 10000) + Random.randInt(1000);
             }
             if (newNode != null) {
+                noChange = false;
+                newNode.assignGrid();
+                newNode.orientation = 0;
+                newNode.connects.add(Connection.NORTH);
                 if (east.size() < west.size()) {
-                    newNode.orientation = 1;
-                    newNode.connects.add(Connection.EAST);
+                    newNode.rotate(1);
                     east.add(newNode);
                     eCaps.add(newNode);
                 }
                 else {
-                    newNode.orientation = 3;
-                    newNode.connects.add(Connection.WEST);
+                    newNode.rotate(3);
                     west.add(newNode);
                     wCaps.add(newNode);
                 }
