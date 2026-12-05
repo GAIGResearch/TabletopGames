@@ -32,9 +32,15 @@ public class Auction implements IExtendedSequence {
     public Auction(MonopolyGameState state, MonopolySquare square, int firstBidder) {
         this.square = square;
         out = new boolean[state.getNPlayers()];
+        // A player still raising money for a debt does not bid. Their cash is owed, and a property bought for more
+        // than its mortgage value would lower what they can raise
         for (int p = 0; p < out.length; p++)
-            out[p] = state.isBankrupt(p);
+            out[p] = state.isBankrupt(p) || state.getRaisingMoney(p) != null;
         bidder = firstBidder;
+        for (int i = 0; i < out.length && out[bidder]; i++)
+            bidder = (bidder + 1) % out.length;
+        // nobody can bid, so the property stays with the Bank
+        complete = out[bidder];
     }
 
     private Auction(MonopolySquare square) {

@@ -43,7 +43,9 @@ public class SingleTreeNode {
     // variables to track rollout - these were originally local in rollout(); but
     // having them on the node reduces verbiage in passing to advance() to check rollout termination in some edge cases
     // (specifically when using SelfOnly trees, with START/END_TURN/ROUND rollout termination conditions
-    protected int lastActorInRollout, lastTurnInRollout, lastRoundInRollout, turnAtStartOfRollout, roundAtStartOfRollout;
+    protected int lastActorInRollout, lastTurnInRollout, lastRoundInRollout, roundAtStartOfRollout;
+    // turns played so far in the rollout, and the turn and round counters when they were last counted
+    protected int turnsInRollout, turnCounted, roundCounted;
     // number of rollout actions already taken when the rollout clock started (only non-zero for MultiTree,
     // where players leave their trees at different times)
     protected int rolloutStartTick;
@@ -1127,7 +1129,7 @@ public class SingleTreeNode {
     protected double[] rollout(int lastActor) {
         lastActorInRollout = lastActor;
         roundAtStartOfRollout = openLoopState.getRoundCounter();
-        turnAtStartOfRollout = openLoopState.getTurnCounter();
+        startCountingTurns(openLoopState);
         lastTurnInRollout = openLoopState.getTurnCounter();
         lastRoundInRollout = openLoopState.getRoundCounter();
 
@@ -1166,19 +1168,43 @@ public class SingleTreeNode {
     }
 
     /**
+     * Turns in the rollout are counted from this state
+     */
+    protected void startCountingTurns(AbstractGameState state) {
+        turnsInRollout = 0;
+        turnCounted = state.getTurnCounter();
+        roundCounted = state.getRoundCounter();
+    }
+
+    /**
+     * Adds the turns played since they were last counted
+     */
+    private void countTurnsInRollout(AbstractGameState state) {
+        // the turn counter goes back to zero at the end of a round, so the turn that ended the round counts as one,
+        // and the turns of the new round are added to it
+        if (state.getRoundCounter() != roundCounted)
+            turnsInRollout += 1 + state.getTurnCounter();
+        else
+            turnsInRollout += state.getTurnCounter() - turnCounted;
+        turnCounted = state.getTurnCounter();
+        roundCounted = state.getRoundCounter();
+    }
+
+    /**
      * Checks if rollout is finished. Rollouts end on maximum length, or if game ended.
      *
      * @param rollerState - current state
      * @return - true if rollout finished, false otherwise
      */
     protected boolean finishRollout(AbstractGameState rollerState) {
+        countTurnsInRollout(rollerState);
         if (!rollerState.isNotTerminal())
             return true;
         int currentActor = rollerState.getTurnOwner();
         int maxRollout = params.rolloutLengthPerPlayer ? params.rolloutLength * rollerState.getNPlayers() : params.rolloutLength;
         int rolloutDepth = switch (params.rolloutIncrementType) {
             case TICK -> root.actionsInRollout.size() - rolloutStartTick;
-            case TURN -> rollerState.getTurnCounter() - turnAtStartOfRollout;
+            case TURN -> turnsInRollout;
             case ROUND -> rollerState.getRoundCounter() - roundAtStartOfRollout;
         };
         if (rolloutDepth >= maxRollout) {

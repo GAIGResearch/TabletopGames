@@ -19,7 +19,7 @@ public class RaiseMoney implements IExtendedSequence {
 
     public final int player;
     public final int creditor;
-    public final int amount;
+    public int amount;
     // for the Jail fine forced after the last failed roll: once it is paid, the player leaves Jail and moves this far
     // (0 for any other debt)
     public final int thenMove;
@@ -67,9 +67,25 @@ public class RaiseMoney implements IExtendedSequence {
         }
     }
 
+    /**
+     * A further debt to the same creditor
+     */
+    public void addDebt(int more) {
+        amount += more;
+    }
+
+    /**
+     * The debt has been paid without this sequence
+     */
+    public void paid() {
+        complete = true;
+    }
+
     @Override
-    public boolean executionComplete(AbstractGameState state) {
-        return complete;
+    public boolean executionComplete(AbstractGameState gs) {
+        MonopolyGameState state = (MonopolyGameState) gs;
+        // the debt is void once the player has gone bankrupt (to this creditor or another), or the creditor has
+        return complete || state.isBankrupt(player) || (creditor != -1 && state.isBankrupt(creditor));
     }
 
     @Override

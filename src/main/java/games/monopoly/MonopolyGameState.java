@@ -403,9 +403,29 @@ public class MonopolyGameState extends AbstractGameState {
      * cover it, they are bankrupt to the creditor (goBankrupt).
      */
     public void pay(int player, int creditor, int amount) {
+        // nothing is owed to a creditor who has gone bankrupt
+        if (creditor != -1 && isBankrupt(creditor))
+            return;
+        RaiseMoney raising = getRaisingMoney(player);
+        if (raising != null) {
+            // The player is still raising money for another debt. This happens when two payers of "Collect from each
+            // player" go bankrupt to the collector, who then owes interest twice. One sequence raises both debts, as
+            // two would compete for the same properties
+            if (raising.creditor != creditor || raising.thenMove != 0)
+                throw new IllegalStateException(raising + " in progress when player " + player + " also owes " +
+                        amount + " to " + creditor);
+            if (getRaisableValue(player) < raising.amount + amount) {
+                goBankrupt(player, creditor);
+            } else if (cash[player] >= raising.amount + amount) {
+                raising.paid();
+                pay(player, creditor, raising.amount + amount);
+            } else {
+                raising.addDebt(amount);
+            }
+            return;
+        }
         if (cash[player] < amount) {
-            // a debt the player could cover by selling and mortgaging. A player never has two such debts at once: a
-            // forced Jail fine is raised before the move, and a creditor's interest is one payment
+            // a debt the player could cover by selling and mortgaging
             if (getRaisableValue(player) >= amount)
                 setActionInProgress(new RaiseMoney(player, creditor, amount));
             else
@@ -478,6 +498,16 @@ public class MonopolyGameState extends AbstractGameState {
             next = (next + 1) % getNPlayers();
         } while (isBankrupt(next));
         return next;
+    }
+
+    /**
+     * The player's RaiseMoney sequence in progress (or null if they are not raising money)
+     */
+    public RaiseMoney getRaisingMoney(int player) {
+        for (var sequence : getActionsInProgress())
+            if (sequence instanceof RaiseMoney r && r.player == player && !r.executionComplete(this))
+                return r;
+        return null;
     }
 
     /**

@@ -177,7 +177,7 @@ public class MultiTreeNode extends SingleTreeNode {
         if (!rolloutStarted && decisionPlayerOutOfTree(state)) {
             rolloutStarted = true;
             rolloutStartTick = actionsInRollout.size();
-            turnAtStartOfRollout = state.getTurnCounter();
+            startCountingTurns(state);
             roundAtStartOfRollout = state.getRoundCounter();
             lastTurnInRollout = state.getTurnCounter();
             lastRoundInRollout = state.getRoundCounter();
