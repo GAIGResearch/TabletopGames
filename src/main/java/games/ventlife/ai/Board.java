@@ -1,6 +1,7 @@
 package games.ventlife.ai;
 
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.VentlifeParameters;
 import games.ventlife.components.*;
@@ -112,16 +113,19 @@ interface Board {
         int level = own.level(), bits = 0;
         // the tile's Smoker is on the position or next to it, on a Black Smoker of the same level
         if (own.terrain() == Terrain.BLACK_SMOKER)
-            for (int o = 0; o < 6 && (bits & 2) == 0; o++)
-                if (plateau(b, hex, own, o)) bits |= 2;
-        for (int d = 0; d < 6; d++) {
+            for (Direction o : Direction.values())
+                if (plateau(b, hex, own, o)) {
+                    bits |= 2;
+                    break;
+                }
+        for (Direction d : Direction.values()) {
             HexCoord smoker = hex.neighbour(d);
             HexCell s = b.cell(smoker);
             if (s == null || s.terrain() != Terrain.BLACK_SMOKER || s.level() != level) continue;
-            // the position is in direction (d + 3) from the Smoker: the tile's right terrain for orientation d + 3,
-            // its left for orientation d + 2
-            int back = (d + 3) % 6;
-            if (plateau(b, smoker, s, back) || plateau(b, smoker, s, (back + 5) % 6)) {
+            // the position is in the opposite direction from the Smoker: the tile's right terrain for that
+            // orientation, its left for the one before it
+            Direction back = d.opposite();
+            if (plateau(b, smoker, s, back) || plateau(b, smoker, s, back.turn(-1))) {
                 bits |= 1;
                 break;
             }
@@ -129,8 +133,8 @@ interface Board {
         return bits;
     }
 
-    private static boolean plateau(Board b, HexCoord smoker, HexCell under, int o) {
-        HexCell right = b.cell(smoker.neighbour(o)), left = b.cell(smoker.neighbour((o + 1) % 6));
+    private static boolean plateau(Board b, HexCoord smoker, HexCell under, Direction o) {
+        HexCell right = b.cell(smoker.neighbour(o)), left = b.cell(smoker.neighbour(o.turn(1)));
         if (right == null || left == null || right.level() != under.level() || left.level() != under.level())
             return false;
         return right.tileId() != under.tileId() || left.tileId() != under.tileId();

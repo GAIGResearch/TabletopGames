@@ -4,6 +4,7 @@ import org.junit.Test;
 
 import java.util.*;
 
+import static core.components.grid.HexCoord.Direction.*;
 import static core.components.grid.HexCoord.Offset.EVEN_R;
 import static core.components.grid.HexCoord.Offset.ODD_R;
 import static org.junit.Assert.*;
@@ -18,16 +19,25 @@ public class HexCoordTest {
     public void neighboursRunClockwiseFromEast() {
         assertEquals(List.of(hex(1, 0), hex(0, 1), hex(-1, 1), hex(-1, 0), hex(0, -1), hex(1, -1)),
                 HexCoord.ORIGIN.neighbours());
-        assertEquals(hex(3, -2), hex(2, -1).neighbour(HexCoord.NE));
+        assertEquals(hex(3, -2), hex(2, -1).neighbour(NE));
     }
 
     @Test
     public void oppositeDirectionLeadsBack() {
-        assertEquals(HexCoord.W, HexCoord.ORIGIN.opposite(HexCoord.E));
-        assertEquals(HexCoord.SE, HexCoord.ORIGIN.opposite(HexCoord.NW));
+        assertEquals(WEST, EAST.opposite());
+        assertEquals(SE, NW.opposite());
         HexCoord h = hex(2, -3);
-        for (int d = 0; d < 6; d++)
-            assertEquals(h, h.neighbour(d).neighbour(h.opposite(d)));
+        for (HexCoord.Direction d : HexCoord.Direction.values())
+            assertEquals(h, h.neighbour(d).neighbour(d.opposite()));
+    }
+
+    @Test
+    public void turningStepsClockwise() {
+        assertEquals(SE, EAST.turn(1));
+        assertEquals(EAST, NE.turn(1));
+        assertEquals(NE, EAST.turn(-1));
+        assertEquals(SW, NW.turn(4));
+        assertEquals(EAST, EAST.turn(6));
     }
 
     @Test
@@ -47,7 +57,7 @@ public class HexCoordTest {
     public void oddROffsetRowsAreShiftedRight() {
         // odd rows are shifted half a hex right, so column 0 of row 1 is south-east of column 0 of row 0
         assertEquals(hex(0, 1), HexCoord.fromOffset(0, 1, ODD_R));
-        assertEquals(hex(0, 0).neighbour(HexCoord.SE), HexCoord.fromOffset(0, 1, ODD_R));
+        assertEquals(hex(0, 0).neighbour(SE), HexCoord.fromOffset(0, 1, ODD_R));
         assertEquals(hex(0, 3), HexCoord.fromOffset(1, 3, ODD_R));
         assertEquals(hex(1, -1), HexCoord.fromOffset(0, -1, ODD_R));
         assertEquals(hex(-1, 2), HexCoord.fromOffset(0, 2, ODD_R));
@@ -57,9 +67,9 @@ public class HexCoordTest {
     public void evenROffsetRowsAreShiftedRight() {
         // even rows are shifted half a hex right, so column 0 of row 1 is south-west of column 0 of row 0
         assertEquals(hex(-1, 1), HexCoord.fromOffset(0, 1, EVEN_R));
-        assertEquals(hex(0, 0).neighbour(HexCoord.SW), HexCoord.fromOffset(0, 1, EVEN_R));
+        assertEquals(hex(0, 0).neighbour(SW), HexCoord.fromOffset(0, 1, EVEN_R));
         // row -1 is not shifted, so its column 1 is north-east of column 0 of row 0
-        assertEquals(hex(0, 0).neighbour(HexCoord.NE), HexCoord.fromOffset(1, -1, EVEN_R));
+        assertEquals(hex(0, 0).neighbour(NE), HexCoord.fromOffset(1, -1, EVEN_R));
     }
 
     @Test
@@ -90,9 +100,9 @@ public class HexCoordTest {
         for (int row = -2; row <= 2; row++)
             for (int col = -2; col <= 2; col++) {
                 HexCoord h = HexCoord.fromOffset(col, row, EVEN_R);
-                for (int d = 0; d < 6; d++) {
+                for (HexCoord.Direction d : HexCoord.Direction.values()) {
                     HexCoord n = h.neighbour(d);
-                    int[] delta = table[row & 1][d];
+                    int[] delta = table[row & 1][d.ordinal()];
                     assertEquals(col + delta[0], n.offsetCol(EVEN_R));
                     assertEquals(row + delta[1], n.r());
                 }
@@ -140,10 +150,10 @@ public class HexCoordTest {
         assertEquals(12, new HashSet<>(ring).size());
         for (int k = 0; k < ring.size(); k++) {
             assertEquals(2, HexCoord.ORIGIN.distance(ring.get(k)));
-            // the k-th hex is a step in direction k / 2 from the one before it. Before the first comes the hex two
-            // steps north-west
+            // the k-th hex is a step in direction E.turn(k / 2) from the one before it. Before the first comes the
+            // hex two steps north-west
             HexCoord before = k == 0 ? hex(0, -2) : ring.get(k - 1);
-            assertEquals(ring.get(k), before.neighbour(k / 2));
+            assertEquals(ring.get(k), before.neighbour(EAST.turn(k / 2)));
         }
     }
 

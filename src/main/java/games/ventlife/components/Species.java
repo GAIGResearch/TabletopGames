@@ -2,6 +2,7 @@ package games.ventlife.components;
 
 import core.components.grid.GridCoord;
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.VentlifeParameters;
 import games.ventlife.VentlifeUtils;
@@ -55,7 +56,7 @@ public enum Species {
     public List<HexCoord> destinations(VentlifeGameState state, HexCoord from, int fromLevel, int newTile) {
         List<HexCoord> retValue = new ArrayList<>();
         if (this == OCTOPUS) {
-            for (int d = 0; d < 6; d++) {
+            for (Direction d : Direction.values()) {
                 HexCoord stop = retreat(state, from, d, newTile);
                 if (stop != null)
                     retValue.add(stop);
@@ -87,7 +88,7 @@ public enum Species {
     /**
      * Where an Octopus retreating from from in the direction stops, or null if it cannot go that way.
      */
-    private HexCoord retreat(VentlifeGameState state, HexCoord from, int direction, int newTile) {
+    private HexCoord retreat(VentlifeGameState state, HexCoord from, Direction direction, int newTile) {
         // along the straight line, passing over everything, to its end: the last hex before one with no tile in the
         // direction of travel (designer, 2026-10-11). Edge hexes along the way, with empty seafloor only to the side,
         // do not count. The direction fails if that end hex is taken or on the new tile, or if there is no tile at

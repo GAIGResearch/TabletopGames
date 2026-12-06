@@ -1262,7 +1262,7 @@ public class DescentForwardModel extends StandardForwardModel {
             }
 
             // This is the final master board!
-            dgs.masterBoard = new GridBoard(trimBoard);
+            dgs.masterBoard = GridBoard.instantiateFromNodes(trimBoard);
             // Init each node (cell) properties - not occupied ("players" int property), and its position in the master grid
             for (int i = 0; i < height; i++) {
                 for (int j = 0; j < width; j++) {

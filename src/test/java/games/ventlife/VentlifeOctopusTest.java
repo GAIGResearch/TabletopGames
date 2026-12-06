@@ -2,6 +2,7 @@ package games.ventlife;
 
 import core.actions.AbstractAction;
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.components.Creature;
 import org.junit.Before;
 import org.junit.Test;
@@ -39,8 +40,8 @@ public class VentlifeOctopusTest {
     private void ringBeforeTile5() {
         useSpecies(state);
         buildStandardField(state, fm, 5);
-        place(state, fm, DIFFUSE, MAT, hex(-2, 2), 0);
-        place(state, fm, MAT, DIFFUSE, hex(-1, 4), 4);
+        place(state, fm, DIFFUSE, MAT, hex(-2, 2), Direction.EAST);
+        place(state, fm, MAT, DIFFUSE, hex(-1, 4), Direction.NW);
         useSpecies(state, OCTOPUS);
         assertEquals(1, state.getCurrentPlayer());
     }
@@ -48,16 +49,16 @@ public class VentlifeOctopusTest {
     /** Player 1 places tile 5, M/D at ((0,0),1). */
     private void placeTile5() {
         giveTile(state, 1, MAT, DIFFUSE);
-        fm.next(state, placeTile(state, hex(0, 0), 1));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.SE));
     }
 
     /** The whole ring layout (tile 5 included) with no species, then only Octopus, in player 0's creature step. */
     private void ringCreatureStep() {
         useSpecies(state);
         buildStandardField(state, fm, 5);
-        place(state, fm, DIFFUSE, MAT, hex(-2, 2), 0);
-        place(state, fm, MAT, DIFFUSE, hex(-1, 4), 4);
-        place(state, fm, MAT, DIFFUSE, hex(0, 0), 1);
+        place(state, fm, DIFFUSE, MAT, hex(-2, 2), Direction.EAST);
+        place(state, fm, MAT, DIFFUSE, hex(-1, 4), Direction.NW);
+        place(state, fm, MAT, DIFFUSE, hex(0, 0), Direction.SE);
         useSpecies(state, OCTOPUS);
         assertEquals(0, state.getCurrentPlayer());
         startCreatureStep(state);

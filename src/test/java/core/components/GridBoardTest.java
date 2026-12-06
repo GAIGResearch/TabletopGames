@@ -9,7 +9,7 @@ public class GridBoardTest {
 
     @Test
     public void aNodeIsReadAndWrittenByXAndY() {
-        GridBoard board = new GridBoard(3, 2);
+        GridBoard board = GridBoard.instantiateEmpty(3, 2, "Grid");
         BoardNode node = new BoardNode("a");
         board.setElement(2, 1, node);
         assertSame(node, board.getElement(2, 1));
@@ -23,7 +23,7 @@ public class GridBoardTest {
 
     @Test
     public void puttingANodeOffTheBoardFails() {
-        GridBoard board = new GridBoard(3, 2);
+        GridBoard board = GridBoard.instantiateEmpty(3, 2, "Grid");
         assertFalse(board.setElement(3, 0, new BoardNode("a")));
         assertFalse(board.setElement(0, -1, new BoardNode("b")));
         assertTrue(board.isEmpty());
@@ -32,7 +32,7 @@ public class GridBoardTest {
 
     @Test
     public void shrinkingDropsTheNodesThatNoLongerFit() {
-        GridBoard board = new GridBoard(3, 3);
+        GridBoard board = GridBoard.instantiateEmpty(3, 3, "Grid");
         BoardNode kept = new BoardNode("a");
         board.setElement(0, 0, kept);
         board.setElement(2, 2, new BoardNode("b"));
@@ -43,7 +43,7 @@ public class GridBoardTest {
 
     @Test
     public void aCopyCopiesTheNodesAndTheirNeighbours() {
-        GridBoard board = new GridBoard(2, 1);
+        GridBoard board = GridBoard.instantiateEmpty(2, 1, "Grid");
         BoardNode a = new BoardNode("a"), b = new BoardNode("b");
         a.addNeighbourWithCost(b, 2.0);
         board.setElement(0, 0, a);
@@ -69,14 +69,14 @@ public class GridBoardTest {
                 return this;
             }
         };
-        GridBoard board = new GridBoard(1, 1);
+        GridBoard board = GridBoard.instantiateEmpty(1, 1, "Grid");
         board.setElement(0, 0, shared);
         assertSame(shared, board.copy().getElement(0, 0));
     }
 
     @Test
     public void resizingMovesTheNodesByTheOffset() {
-        GridBoard board = new GridBoard(2, 2);
+        GridBoard board = GridBoard.instantiateEmpty(2, 2, "Grid");
         BoardNode node = new BoardNode("a");
         board.setElement(1, 1, node);
         board.setWidthHeight(4, 3, 2, 1);
@@ -88,7 +88,7 @@ public class GridBoardTest {
 
     @Test
     public void rotatingTurnsTheBoardClockwise() {
-        GridBoard board = new GridBoard(2, 1);
+        GridBoard board = GridBoard.instantiateEmpty(2, 1, "Grid");
         board.setElement(0, 0, new BoardNode("a"));
         board.setElement(1, 0, new BoardNode("b"));
         BoardNode[][] rotated = board.rotate(1);
@@ -96,5 +96,13 @@ public class GridBoardTest {
         assertEquals(1, rotated[0].length);
         assertEquals("a", rotated[0][0].getComponentName());
         assertEquals("b", rotated[1][0].getComponentName());
+    }
+
+    @Test
+    public void anEmptyArrayOfNodesGivesAnEmptyBoard() {
+        GridBoard board = GridBoard.instantiateFromNodes(new BoardNode[0][]);
+        assertEquals(0, board.getWidth());
+        assertEquals(0, board.getHeight());
+        assertTrue(board.isEmpty());
     }
 }

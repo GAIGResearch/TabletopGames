@@ -5,6 +5,7 @@ import core.AbstractPlayer;
 import core.Game;
 import core.actions.AbstractAction;
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.GameType;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.VentlifeUtils;
@@ -149,11 +150,12 @@ public class VentlifeGUIManager extends AbstractGUIManager {
         selectedSpecies = null;
     }
 
-    private static int direction(HexCoord from, HexCoord to) {
-        for (int d = 0; d < 6; d++)
+    // null if the hexes are not neighbours
+    private static Direction direction(HexCoord from, HexCoord to) {
+        for (Direction d : Direction.values())
             if (from.neighbour(d).equals(to))
                 return d;
-        return -1;
+        return null;
     }
 
     /**
@@ -161,7 +163,7 @@ public class VentlifeGUIManager extends AbstractGUIManager {
      */
     private List<PlaceTile> orientationsTowards(HexCoord h) {
         if (selectedHex == null) return List.of();
-        int d = direction(selectedHex, h);
+        Direction d = direction(selectedHex, h);
         return clickable.matching(PlaceTile.class, a -> a.smoker.equals(selectedHex) && a.orientation == d);
     }
 

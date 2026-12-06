@@ -10,52 +10,58 @@ import java.util.*;
  * A grid of hexes or squares with no fixed size or shape, holding a value at some of its positions. It suits a board
  * that grows as tiles or cards are laid, as well as a fixed board of any shape.
  * <p>
- * The values must be immutable, because a copy of the grid shares them. To change a position, set a new value there.
+ * The values must be immutable, because they are shared by all copies of the grid. To change a position, set a new
+ * value there.
  * <p>
- * A grid made with a number of players is partially observable, and each position can be hidden from each player.
- * Every position starts visible to everyone, whether or not it holds a value.
+ * In a partially observable grid each position can be hidden from each player. Every position starts visible to
+ * everyone, whether or not it holds a value.
  */
 public class SparseGrid<C extends GridCoord<C>, T> extends Component implements IComponentContainer<Component> {
 
-    // the extra room on each side when the grid first takes a position
+    // the extra room of empty spaces added on each side when the grid is first created
+    // the grid may later be grown if the board grows beyond this margin
     private static final int MARGIN = 4;
 
     // values and positions cover a rectangle of width by height positions, row by row from (minFirst, minSecond).
-    // Both are null where a position has no value.
+    // Both are null where a position has no value/piece
     private Object[] values = new Object[0], positions = new Object[0];
     private int minFirst, minSecond, width, height;
     private int size;
+    // the number of times a value has been added or removed
+    private int modCount;
     // the positions hidden from each player, or null if the grid is fully observable
     private List<Set<C>> hiddenFrom;
     private Map<C, T> view;
 
-    /**
-     * A fully observable grid.
-     */
-    public SparseGrid(String name) {
+    // grids should be constructed with the static factory methods below
+    protected SparseGrid(String name) {
         super(CoreConstants.ComponentType.BOARD, name);
     }
 
-    /**
-     * A partially observable grid.
-     */
-    public SparseGrid(String name, int nPlayers) {
-        this(name);
-        hiddenFrom = new ArrayList<>(nPlayers);
-        for (int p = 0; p < nPlayers; p++)
-            hiddenFrom.add(new HashSet<>());
-    }
-
-    // an empty fully observable grid
-    private SparseGrid(int componentID, String name) {
+    protected SparseGrid(String name, int componentID) {
         super(CoreConstants.ComponentType.BOARD, name, componentID);
     }
 
+    public static <C extends GridCoord<C>, T> SparseGrid<C, T> instantiateFullyObservable(String name) {
+        return new SparseGrid<>(name);
+    }
+
     /**
-     * An empty fully observable grid with the given componentID, as when restoring a saved state.
+     * Positions are hidden from a player with setVisible.
      */
-    public static <C extends GridCoord<C>, T> SparseGrid<C, T> withComponentID(String name, int componentID) {
-        return new SparseGrid<>(componentID, name);
+    public static <C extends GridCoord<C>, T> SparseGrid<C, T> instantiatePartiallyObservable(String name, int nPlayers) {
+        SparseGrid<C, T> grid = new SparseGrid<>(name);
+        grid.hiddenFrom = new ArrayList<>(nPlayers);
+        for (int p = 0; p < nPlayers; p++)
+            grid.hiddenFrom.add(new HashSet<>());
+        return grid;
+    }
+
+    /**
+     * A fully observable grid.
+     */
+    public static <C extends GridCoord<C>, T> SparseGrid<C, T> instantiateWithComponentID(String name, int componentID) {
+        return new SparseGrid<>(name, componentID);
     }
 
     private int index(int first, int second) {
@@ -89,8 +95,10 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
             growToInclude(pos);
             i = index(pos);
         }
-        if (values[i] == null)
+        if (values[i] == null) {
             size++;
+            modCount++;
+        }
         values[i] = value;
         positions[i] = pos;
     }
@@ -107,6 +115,7 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
         values[i] = null;
         positions[i] = null;
         size--;
+        modCount++;
         return old;
     }
 
@@ -232,7 +241,7 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
 
     @Override
     public SparseGrid<C, T> copy() {
-        SparseGrid<C, T> copy = new SparseGrid<>(componentID, componentName);
+        SparseGrid<C, T> copy = new SparseGrid<>(componentName, componentID);
         copy.values = values.clone();
         copy.positions = positions.clone();
         copy.minFirst = minFirst;
@@ -309,6 +318,7 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
                 public Iterator<Entry<C, T>> iterator() {
                     return new Iterator<>() {
                         int next = advance(0);
+                        final int expectedModCount = modCount;
 
                         private int advance(int from) {
                             while (from < values.length && values[from] == null)
@@ -324,6 +334,8 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
                         @Override
                         @SuppressWarnings("unchecked")
                         public Entry<C, T> next() {
+                            if (modCount != expectedModCount)
+                                throw new ConcurrentModificationException();
                             if (!hasNext())
                                 throw new NoSuchElementException();
                             Entry<C, T> e = new SimpleImmutableEntry<>((C) positions[next], (T) values[next]);

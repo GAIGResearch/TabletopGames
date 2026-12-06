@@ -1,5 +1,6 @@
 package games.ventlife;
 
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.components.Terrain;
 import org.junit.Test;
 
@@ -23,7 +24,7 @@ public class VentlifeShrimpFishCrabScoringTest {
         state = newState(2, 42, params);
         useSpecies(state);
         buildStandardField(state, fm, 6);
-        place(state, fm, BASALT, BASALT, hex(-2, -1), 3);
+        place(state, fm, BASALT, BASALT, hex(-2, -1), Direction.WEST);
         useSpecies(state, SHRIMP);
     }
 

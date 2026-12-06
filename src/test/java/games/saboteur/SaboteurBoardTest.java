@@ -14,6 +14,7 @@ import org.junit.Test;
 
 import java.util.*;
 
+import static core.components.grid.SquareCoord.Direction.*;
 import static org.junit.Assert.*;
 
 /**
@@ -112,10 +113,11 @@ public class SaboteurBoardTest {
         PathCard corner = path(T, T, F, F);
         assertFalse(corner.isSymmetric());
         PathCard turned = corner.rotated();
-        assertEquals(List.of(F, F, T, T), List.of(turned.opensTo(0), turned.opensTo(1), turned.opensTo(2), turned.opensTo(3)));
+        assertEquals(List.of(F, F, T, T),
+                List.of(turned.opensTo(EAST), turned.opensTo(SOUTH), turned.opensTo(WEST), turned.opensTo(NORTH)));
         assertEquals(corner.getComponentID(), turned.getComponentID());
         // the card itself is unchanged
-        assertTrue(corner.opensTo(SquareCoord.E));
+        assertTrue(corner.opensTo(EAST));
         assertTrue(path(T, F, T, F).isSymmetric());
         assertTrue(path(T, T, T, T).isSymmetric());
     }
@@ -143,7 +145,8 @@ public class SaboteurBoardTest {
         // placed turned round, east of the start, it opens west and north
         fm.next(state, new PlacePathCard(sq(3, 6), id, true));
         PathCard placed = state.gridBoard.get(sq(3, 6));
-        assertEquals(List.of(F, F, T, T), List.of(placed.opensTo(0), placed.opensTo(1), placed.opensTo(2), placed.opensTo(3)));
+        assertEquals(List.of(F, F, T, T),
+                List.of(placed.opensTo(EAST), placed.opensTo(SOUTH), placed.opensTo(WEST), placed.opensTo(NORTH)));
     }
 
     @Test
@@ -159,7 +162,7 @@ public class SaboteurBoardTest {
         // it lies open west and north, so it fits west of the start when turned back again
         fm.next(state, new PlacePathCard(sq(1, 6), corner.getComponentID(), true));
         PathCard again = state.gridBoard.get(sq(1, 6));
-        assertTrue(again.opensTo(SquareCoord.E) && again.opensTo(SquareCoord.S));
+        assertTrue(again.opensTo(EAST) && again.opensTo(SOUTH));
     }
 
     @Test

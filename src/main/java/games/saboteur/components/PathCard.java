@@ -5,6 +5,8 @@ import core.components.grid.SquareCoord;
 import java.util.Arrays;
 import java.util.Objects;
 
+import static core.components.grid.SquareCoord.Direction.*;
+
 public class PathCard extends SaboteurCard {
     // whether the path leads out of each side, in SquareCoord's direction order (E, S, W, N)
     final private boolean[] directions;
@@ -30,7 +32,7 @@ public class PathCard extends SaboteurCard {
         this.type = type;
         this.directions = direction.clone();
         this.hasTreasure = hasTreasure;
-        this.symmetric = direction[SquareCoord.E] == direction[SquareCoord.W] && direction[SquareCoord.S] == direction[SquareCoord.N];
+        this.symmetric = opensTo(EAST) == opensTo(WEST) && opensTo(SOUTH) == opensTo(NORTH);
     }
 
     public PathCard(PathCardType type, boolean[] direction, boolean hasTreasure, int componentID) {
@@ -38,7 +40,7 @@ public class PathCard extends SaboteurCard {
         this.type = type;
         this.directions = direction.clone();
         this.hasTreasure = hasTreasure;
-        this.symmetric = direction[SquareCoord.E] == direction[SquareCoord.W] && direction[SquareCoord.S] == direction[SquareCoord.N];
+        this.symmetric = opensTo(EAST) == opensTo(WEST) && opensTo(SOUTH) == opensTo(NORTH);
     }
 
     /**
@@ -48,8 +50,8 @@ public class PathCard extends SaboteurCard {
     {
         if (turned == null) {
             boolean[] sides = new boolean[directions.length];
-            for (int d = 0; d < directions.length; d++)
-                sides[(d + 2) % directions.length] = directions[d];
+            for (SquareCoord.Direction d : SquareCoord.Direction.values())
+                sides[d.opposite().ordinal()] = opensTo(d);
             turned = new PathCard(type, sides, hasTreasure, componentID);
             turned.turned = this;
         }
@@ -59,7 +61,7 @@ public class PathCard extends SaboteurCard {
     /**
      * Whether the path leads out of the side facing the direction.
      */
-    public boolean opensTo(int direction) {return directions[direction];}
+    public boolean opensTo(SquareCoord.Direction direction) {return directions[direction.ordinal()];}
     public boolean isSymmetric() {return symmetric;}
 
 

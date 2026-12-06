@@ -170,7 +170,8 @@ public class VentlifePlayersView extends JComponent {
         double s = 9;
         double w = s * Math.sqrt(3);
         HexLayout layout = new HexLayout(s, x + w / 2, y + s);
-        HexCoord[] hexes = {HexCoord.ORIGIN, HexCoord.ORIGIN.neighbour(HexCoord.SW), HexCoord.ORIGIN.neighbour(HexCoord.SE)};
+        HexCoord[] hexes = {HexCoord.ORIGIN, HexCoord.ORIGIN.neighbour(HexCoord.Direction.SW),
+                HexCoord.ORIGIN.neighbour(HexCoord.Direction.SE)};
         Terrain[] terrains = tile == null ? null : new Terrain[]{Terrain.BLACK_SMOKER, tile.left, tile.right};
         for (int i = 0; i < 3; i++) {
             Path2D hex = layout.outline(hexes[i], s);

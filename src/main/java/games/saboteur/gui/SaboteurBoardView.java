@@ -11,6 +11,7 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
+import static core.components.grid.SquareCoord.Direction.*;
 import static games.saboteur.gui.SaboteurGUIManager.boardSize;
 
 public class SaboteurBoardView extends JComponent {
@@ -95,36 +96,36 @@ public class SaboteurBoardView extends JComponent {
         // Draw paths on card
         g.setColor(Color.gray);
         if (card.type != PathCard.PathCardType.Edge) {
-            if (card.opensTo(SquareCoord.N)) {
+            if (card.opensTo(NORTH)) {
                 // North - center
                 g.fillRect(mX - pathSize /2, pY, pathSize, cellHeight/2);
             }
-            if (card.opensTo(SquareCoord.S)) {
+            if (card.opensTo(SOUTH)) {
                 // South - center
                 g.fillRect(mX - pathSize /2, mY, pathSize, cellHeight/2);
             }
-            if (card.opensTo(SquareCoord.W)) {
+            if (card.opensTo(WEST)) {
                 // West - center
                 g.fillRect(pX, mY - pathSize /2, cellWidth/2, pathSize);
             }
-            if (card.opensTo(SquareCoord.E)) {
+            if (card.opensTo(EAST)) {
                 // East - center
                 g.fillRect(mX, mY - pathSize /2, cellWidth/2, pathSize);
             }
         } else {
-            if (card.opensTo(SquareCoord.N)) {
+            if (card.opensTo(NORTH)) {
                 // North - center
                 g.fillRect(mX - pathSize /2, pY, pathSize, cellHeight/2 - centerGap);
             }
-            if (card.opensTo(SquareCoord.S)) {
+            if (card.opensTo(SOUTH)) {
                 // South - center
                 g.fillRect(mX - pathSize /2, mY + centerGap, pathSize, cellHeight/2 - centerGap);
             }
-            if (card.opensTo(SquareCoord.W)) {
+            if (card.opensTo(WEST)) {
                 // West - center
                 g.fillRect(pX, mY - pathSize /2, cellWidth/2 - centerGap, pathSize);
             }
-            if (card.opensTo(SquareCoord.E)) {
+            if (card.opensTo(EAST)) {
                 // East - center
                 g.fillRect(mX + centerGap, mY - pathSize /2, cellWidth/2 - centerGap, pathSize);
             }

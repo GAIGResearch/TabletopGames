@@ -8,6 +8,7 @@ import games.GameType;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.VentlifeUtils;
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.components.HexCell;
 import games.ventlife.components.Terrain;
 import org.junit.Test;
@@ -24,7 +25,7 @@ public class VentlifeExposureTest {
         Map<HexCoord, Integer> retValue = new HashMap<>();
         for (Map.Entry<HexCoord, HexCell> e : state.getField().entrySet()) {
             if (e.getValue().terrain() != Terrain.BLACK_SMOKER) continue;
-            for (int o = 0; o < 6; o++)
+            for (Direction o : Direction.values())
                 if (VentlifeUtils.isPlateauPlacement(state, e.getKey(), o)) {
                     List<HexCoord> hexes = VentlifeUtils.tileHexes(e.getKey(), o);
                     retValue.merge(hexes.get(0), 2, (a, b) -> a | b);

@@ -224,7 +224,7 @@ public class CatanGUI extends AbstractGUIManager implements IScreenHighlight {
                     } else if (aa instanceof BuildRoad) {
                         BuildRoad a = (BuildRoad) aa;
                         Filter f = Filter.Edge;
-                        f.ref = new HexSide(a.hex, a.edge);
+                        f.ref = new HexSide(a.hex, HexCoord.Direction.EAST.turn(a.edge));
                         filtersAvailable.add(f);
                     } else if (aa instanceof BuildCity) {
                         BuildCity a = (BuildCity) aa;
@@ -255,7 +255,7 @@ public class CatanGUI extends AbstractGUIManager implements IScreenHighlight {
                         f.ref = new HexVertex(a.hex, a.vertex);
                         filtersAvailable.add(f);
                         Filter f2 = Filter.Edge;
-                        f2.ref = new HexSide(a.hex, a.edge);
+                        f2.ref = new HexSide(a.hex, HexCoord.Direction.EAST.turn(a.edge));
                         filtersAvailable.add(f2);
                     } else if (aa instanceof DiscardResources) {
                         DiscardResources a = (DiscardResources) aa;

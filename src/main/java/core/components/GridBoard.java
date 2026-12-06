@@ -33,38 +33,40 @@ public class GridBoard extends Component implements IComponentContainer<BoardNod
     // for loadBoard
     private GridBoard() {
         super(CoreConstants.ComponentType.BOARD);
-        grid = new SparseGrid<>(componentName);
+        grid = SparseGrid.instantiateFullyObservable(componentName);
     }
 
-    public GridBoard(int width, int height) {
-        this(width, height, "GridBoard");
-    }
-
-    public GridBoard(int width, int height, String name) {
+    private GridBoard(int width, int height, String name) {
         super(CoreConstants.ComponentType.BOARD, name);
         this.width = width;
         this.height = height;
-        grid = new SparseGrid<>(name);
+        grid = SparseGrid.instantiateFullyObservable(name);
     }
 
-    /**
-     * A board with the given componentID, as when restoring a saved state.
-     */
-    public GridBoard(int width, int height, String name, int componentID) {
+    private GridBoard(int width, int height, String name, int componentID) {
         super(CoreConstants.ComponentType.BOARD, name, componentID);
         this.width = width;
         this.height = height;
-        grid = new SparseGrid<>(name);
+        grid = SparseGrid.instantiateFullyObservable(name);
+    }
+
+    public static GridBoard instantiateEmpty(int width, int height, String name) {
+        return new GridBoard(width, height, name);
+    }
+
+    public static GridBoard instantiateWithComponentID(int width, int height, String name, int componentID) {
+        return new GridBoard(width, height, name, componentID);
     }
 
     /**
-     * A board holding the nodes of the array, indexed [y][x].
+     * The nodes are indexed [y][x].
      */
-    public GridBoard(BoardNode[][] nodes) {
-        this(nodes[0].length, nodes.length);
-        for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-                setElement(x, y, nodes[y][x]);
+    public static GridBoard instantiateFromNodes(BoardNode[][] nodes) {
+        GridBoard board = new GridBoard(nodes.length == 0 ? 0 : nodes[0].length, nodes.length, "GridBoard");
+        for (int y = 0; y < board.height; y++)
+            for (int x = 0; x < board.width; x++)
+                board.setElement(x, y, nodes[y][x]);
+        return board;
     }
 
     public int getWidth() {
@@ -89,7 +91,7 @@ public class GridBoard extends Component implements IComponentContainer<BoardNod
         Map<SquareCoord, BoardNode> old = new HashMap<>(grid.asMap());
         this.width = width;
         this.height = height;
-        grid = new SparseGrid<>(componentName);
+        grid = SparseGrid.instantiateFullyObservable(componentName);
         for (Map.Entry<SquareCoord, BoardNode> e : old.entrySet()) {
             int x = e.getKey().x() + offsetX, y = e.getKey().y() + offsetY;
             if (inBounds(x, y))
@@ -287,7 +289,7 @@ public class GridBoard extends Component implements IComponentContainer<BoardNod
             properties.put(imgHash, new PropertyString((String) board.get("img")));
         }
 
-        grid = new SparseGrid<>(componentName);
+        grid = SparseGrid.instantiateFullyObservable(componentName);
 
         JSONArray grids = (JSONArray) board.get("grid");
         int y = 0;

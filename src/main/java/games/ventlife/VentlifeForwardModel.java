@@ -6,6 +6,7 @@ import core.StandardForwardModel;
 import core.actions.AbstractAction;
 import core.components.Deck;
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import core.components.grid.SparseGrid;
 import games.ventlife.actions.CreatureStep;
 import games.ventlife.actions.DraftSpecies;
@@ -22,8 +23,8 @@ public class VentlifeForwardModel extends StandardForwardModel {
         VentlifeParameters params = state.getParams();
         int nPlayers = state.getNPlayers();
 
-        state.field = new SparseGrid<>("Field");
-        state.creatures = new SparseGrid<>("Creatures");
+        state.field = SparseGrid.instantiateFullyObservable("Field");
+        state.creatures = SparseGrid.instantiateFullyObservable("Creatures");
         state.tilesPlaced = 0;
 
         state.drawDeck = new Deck<>("Draw deck", CoreConstants.VisibilityMode.HIDDEN_TO_ALL);
@@ -80,7 +81,7 @@ public class VentlifeForwardModel extends StandardForwardModel {
         VentTile tile = state.hands.get(state.getCurrentPlayer()).peek();
         // the first tile could go anywhere, so it goes at the origin: only its orientation is a choice
         if (state.field.isEmpty()) {
-            for (int o = 0; o < 6; o++)
+            for (Direction o : Direction.values())
                 actions.add(new PlaceTile(tile, HexCoord.ORIGIN, o));
             return actions;
         }
@@ -106,7 +107,7 @@ public class VentlifeForwardModel extends StandardForwardModel {
         Collections.sort(sorted);
         for (HexCoord smoker : sorted) {
             boolean seafloor = !state.field.contains(smoker);
-            for (int o = 0; o < 6; o++)
+            for (Direction o : Direction.values())
                 if (seafloor ? canPlaceOnSeafloor(state, shore, smoker, o) : VentlifeUtils.isPlateauPlacement(state, smoker, o))
                     actions.add(new PlaceTile(tile, smoker, o));
         }
@@ -117,8 +118,9 @@ public class VentlifeForwardModel extends StandardForwardModel {
      * Whether a tile may go on the seafloor with its (uncovered) Smoker there: its other two hexes uncovered too, and
      * at least one of the three on the shore.
      */
-    private boolean canPlaceOnSeafloor(VentlifeGameState state, Set<HexCoord> shore, HexCoord smoker, int orientation) {
-        HexCoord left = smoker.neighbour((orientation + 1) % 6), right = smoker.neighbour(orientation);
+    private boolean canPlaceOnSeafloor(VentlifeGameState state, Set<HexCoord> shore, HexCoord smoker,
+                                       Direction orientation) {
+        HexCoord left = smoker.neighbour(orientation.turn(1)), right = smoker.neighbour(orientation);
         if (state.field.contains(left) || state.field.contains(right))
             return false;
         return shore.contains(smoker) || shore.contains(left) || shore.contains(right);

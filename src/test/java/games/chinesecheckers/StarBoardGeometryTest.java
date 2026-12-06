@@ -114,7 +114,7 @@ public class StarBoardGeometryTest {
             b.setPeg(i, null);
         b.setPeg(60, new Peg(Peg.Colour.purple, false));
         Set<AbstractAction> expected = new HashSet<>();
-        for (int d = 0; d < 6; d++) {
+        for (HexCoord.Direction d : HexCoord.Direction.values()) {
             b.setPeg(b.getNode(HexCoord.ORIGIN.neighbour(d)), new Peg(Peg.Colour.red, false));
             expected.add(new MovePeg(60, b.getNode(HexCoord.ORIGIN.neighbour(d).neighbour(d))));
         }

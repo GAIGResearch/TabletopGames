@@ -17,8 +17,8 @@ public class MMForwardModel extends StandardForwardModel {
         MMGameState mmgs = (MMGameState) firstState;
         MMParameters mmp = (MMParameters) mmgs.getGameParameters();
 
-        mmgs.guessBoard = new GridBoard(mmp.boardWidth, mmp.boardHeight, "Guess Board");
-        mmgs.resultBoard = new GridBoard(mmp.boardWidth, mmp.boardHeight, "Result Board");
+        mmgs.guessBoard = GridBoard.instantiateEmpty(mmp.boardWidth, mmp.boardHeight, "Guess Board");
+        mmgs.resultBoard = GridBoard.instantiateEmpty(mmp.boardWidth, mmp.boardHeight, "Result Board");
         mmgs.activeRow = 0;
         mmgs.activeCol = 0;
         mmgs.answerCode = mmgs.generateRandomShuffledAnswerCode(mmp.boardWidth, mmgs.getRnd());

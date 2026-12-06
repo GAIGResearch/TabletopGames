@@ -4,6 +4,7 @@ import core.AbstractGameState;
 import core.actions.AbstractAction;
 import core.components.Deck;
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.VentlifeUtils;
 import games.ventlife.components.*;
@@ -20,9 +21,9 @@ public class PlaceTile extends AbstractAction {
 
     public final VentTile tile;
     public final HexCoord smoker;
-    public final int orientation;
+    public final Direction orientation;
 
-    public PlaceTile(VentTile tile, HexCoord smoker, int orientation) {
+    public PlaceTile(VentTile tile, HexCoord smoker, Direction orientation) {
         this.tile = tile;
         this.smoker = smoker;
         this.orientation = orientation;
@@ -85,7 +86,8 @@ public class PlaceTile extends AbstractAction {
 
     @Override
     public int hashCode() {
-        return Objects.hash(tile, smoker, orientation) + 771301;
+        // the ordinal, not the enum's own hash code, so that the hash is the same in every run
+        return Objects.hash(tile, smoker, orientation.ordinal()) + 771301;
     }
 
     // the tile is public once placed

@@ -1,5 +1,6 @@
 package games.ventlife;
 
+import core.components.grid.HexCoord.Direction;
 import core.AbstractForwardModel;
 import core.CoreConstants;
 import core.Game;
@@ -25,7 +26,7 @@ public class VentlifeDraftFlowTest {
         AbstractForwardModel fm = game.getForwardModel();
         draft(state, fm, SHRIMP, CRAB, WORM, SPONGE);          // by 0, 1, 0, 1
         assertEquals(0, state.getCurrentPlayer());
-        fm.next(state, placeTile(state, hex(0, 0), 1));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.SE));
         // the first tile's Black Smoker takes a Tube Worm; nothing of the 3 undrafted species is offered
         assertEquals(VentlifeGameState.Phase.PLACE_CREATURES, state.getGamePhase());
         assertEquals(0, state.getCurrentPlayer());

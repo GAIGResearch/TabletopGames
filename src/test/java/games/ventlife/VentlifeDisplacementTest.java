@@ -1,5 +1,6 @@
 package games.ventlife;
 
+import core.components.grid.HexCoord.Direction;
 import core.actions.AbstractAction;
 import games.ventlife.actions.Displace;
 import games.ventlife.components.Creature;
@@ -43,7 +44,7 @@ public class VentlifeDisplacementTest {
     /** Player 0 places the plateau M/B at ((0,0),0) over the seafloor pair. */
     private void coverSeafloorPair() {
         giveTile(state, 0, MAT, BASALT);
-        fm.next(state, placeTile(state, hex(0, 0), 0));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.EAST));
     }
 
     /** Tiles 0-4 of the standard field with no species in play, then only the given species; player 1 to move. */
@@ -57,7 +58,7 @@ public class VentlifeDisplacementTest {
     /** Player 1 places tile 5, M/D at ((0,0),1). */
     private void placeTile5() {
         giveTile(state, 1, MAT, DIFFUSE);
-        fm.next(state, placeTile(state, hex(0, 0), 1));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.SE));
     }
 
     private void assertCreatureStepOf(int player) {

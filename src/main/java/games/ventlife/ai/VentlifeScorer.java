@@ -1,6 +1,7 @@
 package games.ventlife.ai;
 
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.VentlifeParameters;
 import games.ventlife.VentlifeUtils;
@@ -32,19 +33,19 @@ public class VentlifeScorer {
             HexCoord smoker = e.getKey();
             HexCell[] around = new HexCell[6];
             boolean[] ok = new boolean[6];
-            for (int d = 0; d < 6; d++) {
+            for (Direction d : Direction.values()) {
                 HexCell c = state.getCell(smoker.neighbour(d));
-                ok[d] = c != null && c.level() == under.level();
-                around[d] = c;
+                ok[d.ordinal()] = c != null && c.level() == under.level();
+                around[d.ordinal()] = c;
             }
             boolean any = false;
-            for (int o = 0; o < 6; o++) {
-                int l = (o + 1) % 6;
-                if (!ok[o] || !ok[l]) continue;
-                if (around[o].tileId() == under.tileId() && around[l].tileId() == under.tileId()) continue;
+            for (Direction o : Direction.values()) {
+                int r = o.ordinal(), l = o.turn(1).ordinal();
+                if (!ok[r] || !ok[l]) continue;
+                if (around[r].tileId() == under.tileId() && around[l].tileId() == under.tileId()) continue;
                 any = true;
                 retValue.merge(smoker.neighbour(o), 1, (a, b) -> a | b);
-                retValue.merge(smoker.neighbour(l), 1, (a, b) -> a | b);
+                retValue.merge(smoker.neighbour(o.turn(1)), 1, (a, b) -> a | b);
             }
             if (any)
                 retValue.merge(smoker, 2, (a, b) -> a | b);

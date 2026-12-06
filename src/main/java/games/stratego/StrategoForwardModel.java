@@ -32,7 +32,7 @@ public class StrategoForwardModel extends StandardForwardModel implements ITreeA
     protected void _setup(AbstractGameState firstState) {
         StrategoParams params = (StrategoParams) firstState.getGameParameters();
         StrategoGameState state = (StrategoGameState) firstState;
-        state.gridBoard = new GridBoard(params.gridSize, params.gridSize, "Stratego Board");
+        state.gridBoard = GridBoard.instantiateEmpty(params.gridSize, params.gridSize, "Stratego Board");
 
         StrategoConstants.PieceSetups[] setups = StrategoConstants.PieceSetups.values();
         StrategoConstants.PieceSetups RedSetup = setups[state.getRnd().nextInt(setups.length)];

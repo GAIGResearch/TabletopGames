@@ -71,7 +71,8 @@ public class Connect4StateJSON {
         int height = rows.size();
         int width = ((JSONArray) rows.get(0)).size();
 
-        GridBoard grid = new GridBoard(width, height, state.gridBoard.getComponentName(), gridBoardID);
+        GridBoard grid = GridBoard.instantiateWithComponentID(width, height, state.gridBoard.getComponentName(),
+                gridBoardID);
         for (int y = 0; y < height; y++) {
             JSONArray row = (JSONArray) rows.get(y);
             for (int x = 0; x < width; x++) {

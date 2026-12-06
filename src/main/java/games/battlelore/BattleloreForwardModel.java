@@ -14,7 +14,6 @@ import games.battlelore.components.Unit;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 public class BattleloreForwardModel extends StandardForwardModel {
 
@@ -34,8 +33,7 @@ public class BattleloreForwardModel extends StandardForwardModel {
         int hexWidth = gameParams.hexWidth;
 
         //Game Area Initialization
-        gameState.gameBoard = new SparseGrid<>("Battlelore Board");
-        gameState.unitTypes = new ArrayList<>();
+        gameState.gameBoard = SparseGrid.instantiateFullyObservable("Battlelore Board");
         gameState.unitTypes = _data.getUnits();
         gameState.playerScores = new int[gameState.getNPlayers()];
 

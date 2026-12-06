@@ -79,7 +79,8 @@ public class CatanTile extends BoardNode {
      * vertex + 4 on the second.
      */
     public HexCoord[] getNeighboursOnVertex(int vertex) {
-        return new HexCoord[]{hex.neighbour((vertex + 5) % HEX_SIDES), hex.neighbour(vertex)};
+        return new HexCoord[]{hex.neighbour(HexCoord.Direction.EAST.turn(vertex - 1)),
+                hex.neighbour(HexCoord.Direction.EAST.turn(vertex))};
     }
 
     @Override

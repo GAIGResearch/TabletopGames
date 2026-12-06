@@ -15,8 +15,10 @@ public class SquareCoordTest {
         // y increases downwards, so south is y + 1
         assertEquals(List.of(new SquareCoord(3, 2), new SquareCoord(2, 3), new SquareCoord(1, 2), new SquareCoord(2, 1)),
                 new SquareCoord(2, 2).neighbours());
-        assertEquals(SquareCoord.W, new SquareCoord(0, 0).opposite(SquareCoord.E));
-        assertEquals(SquareCoord.S, new SquareCoord(0, 0).opposite(SquareCoord.N));
+        assertEquals(SquareCoord.Direction.WEST, SquareCoord.Direction.EAST.opposite());
+        assertEquals(SquareCoord.Direction.SOUTH, SquareCoord.Direction.NORTH.opposite());
+        assertEquals(SquareCoord.Direction.NORTH, SquareCoord.Direction.EAST.turn(-1));
+        assertEquals(new SquareCoord(2, 1), new SquareCoord(2, 2).neighbour(SquareCoord.Direction.NORTH));
     }
 
     @Test

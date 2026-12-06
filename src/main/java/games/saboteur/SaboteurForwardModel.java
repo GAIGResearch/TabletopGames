@@ -13,7 +13,6 @@ import games.saboteur.components.*;
 import utilities.Pair;
 
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static core.CoreConstants.VisibilityMode.HIDDEN_TO_ALL;
@@ -65,7 +64,7 @@ public class SaboteurForwardModel extends StandardForwardModel {
         sgs.discardDeck = new PartialObservableDeck<>("DiscardDeck", -1, sgs.getNPlayers(), HIDDEN_TO_ALL);
 
         // SaboteurGameState.isOnBoard keeps the cards within SaboteurGameParameters.boardWidth and boardHeight
-        sgs.gridBoard = new SparseGrid<>("Board", sgs.getNPlayers());
+        sgs.gridBoard = SparseGrid.instantiatePartiallyObservable("Board", sgs.getNPlayers());
         // we start just in from the left edge, and half way down
         sgs.startingSquare = new SquareCoord(sgp.horizontalPadding, sgp.boardHeight() / 2);
         sgs.gridBoard.set(sgs.startingSquare, new PathCard(PathCard.PathCardType.Start, new boolean[]{true, true, true, true}));
@@ -266,13 +265,13 @@ public class SaboteurForwardModel extends StandardForwardModel {
     //Check if the path card can be placed at the location
     private boolean checkPathCardPlacement(PathCard card, SaboteurGameState sgs, SquareCoord location) {
         if (!sgs.isOnBoard(location)) return false;
-        for (int i = 0; i < location.nDirections(); i++) {
-            PathCard neighborCard = sgs.gridBoard.get(location.neighbour(i));
+        for (SquareCoord.Direction d : SquareCoord.Direction.values()) {
+            PathCard neighborCard = sgs.gridBoard.get(location.neighbour(d));
             if (neighborCard == null) {
                 continue;
             }
             // the paths must meet across the side the cards share
-            if (card.opensTo(i) != neighborCard.opensTo(location.opposite(i))) {
+            if (card.opensTo(d) != neighborCard.opensTo(d.opposite())) {
                 return false;
             }
         }
@@ -306,9 +305,9 @@ public class SaboteurForwardModel extends StandardForwardModel {
         }
 
         //check adjacent cards for path card
-        for (int i = 0; i < location.nDirections(); i++) {
-            if (currentCard.opensTo(i)) { // we can reach this space from currentCard
-                SquareCoord neighborLocation = location.neighbour(i);
+        for (SquareCoord.Direction d : SquareCoord.Direction.values()) {
+            if (currentCard.opensTo(d)) { // we can reach this space from currentCard
+                SquareCoord neighborLocation = location.neighbour(d);
                 if (!checkedLocations.contains(neighborLocation))
                     recalculatePathCardOptionsRecursive(checkedLocations, sgs, neighborLocation);
             }

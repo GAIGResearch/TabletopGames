@@ -2,6 +2,7 @@ package games.ventlife;
 
 import core.components.grid.GridCoord;
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.components.Creature;
 import games.ventlife.components.HexCell;
 import games.ventlife.components.Species;
@@ -20,11 +21,11 @@ public class VentlifeUtils {
 
     /**
      * The three positions covered by a tile: its Black Smoker, then its left and right terrains. The right terrain is
-     * in direction orientation from the Black Smoker and the left in the next direction clockwise, so orientation 1
+     * in direction orientation from the Black Smoker and the left in the next direction clockwise, so orientation SE
      * puts the Black Smoker at the top with the left terrain below-left and the right below-right, as printed.
      */
-    public static List<HexCoord> tileHexes(HexCoord smoker, int orientation) {
-        return List.of(smoker, smoker.neighbour((orientation + 1) % 6), smoker.neighbour(orientation));
+    public static List<HexCoord> tileHexes(HexCoord smoker, Direction orientation) {
+        return List.of(smoker, smoker.neighbour(orientation.turn(1)), smoker.neighbour(orientation));
     }
 
     /**
@@ -39,7 +40,7 @@ public class VentlifeUtils {
      * Whether a tile may form a plateau there: its Black Smoker on a Black Smoker, all three hexes on covered positions
      * of one level, over more than one tile.
      */
-    public static boolean isPlateauPlacement(VentlifeGameState state, HexCoord smoker, int orientation) {
+    public static boolean isPlateauPlacement(VentlifeGameState state, HexCoord smoker, Direction orientation) {
         HexCell under = state.getCell(smoker);
         if (under == null || under.terrain() != Terrain.BLACK_SMOKER)
             return false;
@@ -65,7 +66,7 @@ public class VentlifeUtils {
         for (HexCoord smoker : smokers) {
             if (species == Species.TUBE_WORM && smoker.equals(hex))
                 continue;
-            for (int o = 0; o < 6; o++)
+            for (Direction o : Direction.values())
                 if (tileHexes(smoker, o).contains(hex) && isPlateauPlacement(state, smoker, o))
                     return true;
         }

@@ -19,7 +19,7 @@ import java.util.Objects;
 public class ChessGameState extends AbstractGameState {
 
     // the pieces by (x, y), where x = 0 is the a-file and y = 0 is White's back rank
-    GridBoard board = new GridBoard(8, 8, "ChessBoard");
+    GridBoard board = GridBoard.instantiateEmpty(8, 8, "ChessBoard");
     //List of white pieces
     List<ChessPiece> whitePieces = new ArrayList<>();
     //List of black pieces

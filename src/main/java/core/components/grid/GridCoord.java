@@ -3,19 +3,15 @@ package core.components.grid;
 import java.util.*;
 
 /**
- * A position on a grid of hexes or squares. Directions are numbered from 0 (east) clockwise as drawn on screen, with
- * y increasing downwards, so turning by k steps is (d + k) % nDirections().
+ * A position on a grid of hexes or squares. Each kind of position has its own Direction enum, listing the directions
+ * to its neighbours clockwise from east as drawn on screen.
  * <p>
  * Positions are ordered row by row (by second(), then first()).
+ * For a square grid, first() is the x-coordinate and second() is the y-coordinate.
+ * For a hex grid, first() is the q-coordinate and second() is the r-coordinate (see HexCoord for details).
  */
 public interface GridCoord<C extends GridCoord<C>> extends Comparable<C> {
 
-    int nDirections();
-
-    /**
-     * first() and second() give the position as a pair of integers ((q, r) for a hex, (x, y) for a square), which
-     * can index it in an array.
-     */
     int first();
 
     int second();
@@ -26,28 +22,14 @@ public interface GridCoord<C extends GridCoord<C>> extends Comparable<C> {
     }
 
     /**
-     * The adjacent position in the direction.
-     */
-    C neighbour(int direction);
-
-    /**
      * The number of steps between the positions, moving only between adjacent ones.
      */
     int distance(C other);
 
     /**
-     * The adjacent positions, in direction order.
+     * The adjacent positions, clockwise from east.
      */
-    default List<C> neighbours() {
-        List<C> retValue = new ArrayList<>(nDirections());
-        for (int d = 0; d < nDirections(); d++)
-            retValue.add(neighbour(d));
-        return retValue;
-    }
-
-    default int opposite(int direction) {
-        return (direction + nDirections() / 2) % nDirections();
-    }
+    List<C> neighbours();
 
     /**
      * The positions split into groups connected by adjacency.

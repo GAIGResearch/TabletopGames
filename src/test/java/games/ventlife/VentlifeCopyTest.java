@@ -1,6 +1,6 @@
 package games.ventlife;
 
-import games.ventlife.actions.PlaceTile;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.actions.StopPlacing;
 import games.ventlife.components.Creature;
 import games.ventlife.components.HexCell;
@@ -68,7 +68,7 @@ public class VentlifeCopyTest {
         useSpecies(state, WORM, SPONGE);
         // player 0: tile B/D at ((0,0),1), then the creature step
         giveTile(state, 0, BASALT, DIFFUSE);
-        fm.next(state, placeTile(state, hex(0, 0), 1));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.SE));
         VentlifeGameState before = (VentlifeGameState) state.copy();
         VentlifeGameState copy = (VentlifeGameState) state.copy();
         assertEquals(state.hashCode(), copy.hashCode());
@@ -86,7 +86,7 @@ public class VentlifeCopyTest {
     public void placingATileInACopyLeavesTheOriginalUnchanged() {
         VentlifeGameState before = (VentlifeGameState) state.copy();
         VentlifeGameState copy = (VentlifeGameState) state.copy();
-        takeTurn(copy, fm, placeTile(copy, hex(0, 0), 1));
+        takeTurn(copy, fm, placeTile(copy, hex(0, 0), Direction.SE));
         assertEquals(3, copy.getField().size());
         assertTrue(state.getField().isEmpty());
         assertEquals(0, state.getTilesPlaced());
@@ -131,7 +131,7 @@ public class VentlifeCopyTest {
         useSpecies(state, SHRIMP);
         putCreature(state, hex(1, 0), SHRIMP, 1, 1);
         giveTile(state, 0, MAT, BASALT);
-        fm.next(state, placeTile(state, hex(0, 0), 0));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.EAST));
         Set<Object> decision = Set.of(displace(SHRIMP, 1, hex(1, 0), hex(2, 0)),
                 displace(SHRIMP, 1, hex(1, 0), hex(1, 1)));
         assertEquals(decision, new HashSet<>(legalSet(state, fm)));

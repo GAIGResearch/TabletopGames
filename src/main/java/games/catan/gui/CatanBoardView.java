@@ -190,7 +190,7 @@ public class CatanBoardView extends JComponent implements IScreenHighlight {
                 if (settlements[i].getHarbour() != null && tile.getTileType() == CatanTile.TileType.SEA &&
                         !harboursDrawn.contains(settlements[i].getComponentID()) &&
                         settlements[(i+1)%HEX_SIDES].getHarbour() != null && !harboursDrawn.contains(settlements[(i+1)%HEX_SIDES].getComponentID())) {
-                    CatanTile across = gs.getTile(tile.hex.neighbour(i));
+                    CatanTile across = gs.getTile(tile.hex.neighbour(HexCoord.Direction.EAST.turn(i)));
                     if (across == null || across.getTileType() == CatanTile.TileType.SEA) continue;
                     CatanParameters.Resource type = settlements[i].getHarbour();
                     drawHarbour(g, tile, i, type);
@@ -217,11 +217,11 @@ public class CatanBoardView extends JComponent implements IScreenHighlight {
                     r.y -= minSize/2;
                     r.height = minSize;
                 }
-                edgeToRectMap.put(new HexSide(tile.hex, i), r);
+                edgeToRectMap.put(new HexSide(tile.hex, HexCoord.Direction.EAST.turn(i)), r);
 
                 // Draw road if it exists or if highlighted
                 if (roads[i] != null && roads[i].getOwnerId() != -1 ||
-                        new HexSide(tile.hex, i).equals(roadHighlight)) {
+                        new HexSide(tile.hex, HexCoord.Direction.EAST.turn(i)).equals(roadHighlight)) {
                     drawRoad(g, i, p, CatanConstants.getPlayerColor(roads[i].getOwnerId()));
                 }
             }
@@ -376,7 +376,7 @@ public class CatanBoardView extends JComponent implements IScreenHighlight {
         else if (action instanceof BuildRoad) {
             // Highlight edge
             BuildRoad buildRoad = (BuildRoad) action;
-            roadHighlight = new HexSide(buildRoad.hex, buildRoad.edge);
+            roadHighlight = new HexSide(buildRoad.hex, HexCoord.Direction.EAST.turn(buildRoad.edge));
         }
         else if (action instanceof BuildSettlement) {
             // Highlight board node
@@ -397,7 +397,7 @@ public class CatanBoardView extends JComponent implements IScreenHighlight {
             // settle + road
             PlaceSettlementWithRoad pswr = (PlaceSettlementWithRoad) action;
             buildingHighlight = new HexVertex(pswr.hex, pswr.vertex);
-            roadHighlight = new HexSide(pswr.hex, pswr.edge);
+            roadHighlight = new HexSide(pswr.hex, HexCoord.Direction.EAST.turn(pswr.edge));
         }
     }
 

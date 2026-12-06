@@ -46,7 +46,7 @@ public class CCGraphView extends ComponentView implements IScreenHighlight {
         g.setColor(Color.gray);
         for (int node = 0; node < board.nNodes(); node++) {
             HexCoord h = board.getPosition(node);
-            for (int d = 0; d < 3; d++)
+            for (HexCoord.Direction d : List.of(HexCoord.Direction.EAST, HexCoord.Direction.SE, HexCoord.Direction.SW))
                 if (board.getNode(h.neighbour(d)) >= 0)
                     g.draw(new Line2D.Double(layout.centre(h), layout.centre(h.neighbour(d))));
         }

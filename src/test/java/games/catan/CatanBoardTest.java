@@ -91,7 +91,7 @@ public class CatanBoardTest {
                 assertNotNull(tile + " side " + side, road);
                 // the road joins the buildings at the ends of the side, and the tile across has it on the opposite side
                 assertNotNull(state.getBuilding(tile, (side + 1) % 6).getEdgeByID(road.getComponentID()));
-                CatanTile across = state.getTile(tile.hex.neighbour(side));
+                CatanTile across = state.getTile(tile.hex.neighbour(HexCoord.Direction.EAST.turn(side)));
                 assertEquals(road.getComponentID(), across.getEdgeID((side + 3) % 6));
                 checks++;
             }
@@ -151,7 +151,8 @@ public class CatanBoardTest {
 
         state.setRobber(tile.hex);
         assertEquals(0, gainOnRoll(tile.getNumber(), produced));
-        state.setRobber(tile.hex.neighbour(HexCoord.E).neighbour(HexCoord.E).neighbour(HexCoord.E));
+        HexCoord.Direction east = HexCoord.Direction.EAST;
+        state.setRobber(tile.hex.neighbour(east).neighbour(east).neighbour(east));
         assertEquals(1, gainOnRoll(tile.getNumber(), produced));
     }
 

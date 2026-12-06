@@ -16,7 +16,7 @@ public class SparseGridTest {
 
     @Before
     public void setup() {
-        grid = new SparseGrid<>("Grid");
+        grid = SparseGrid.instantiateFullyObservable("Grid");
         grid.set(hex(0, 0), "a");
         grid.set(hex(1, 0), "b");
         grid.set(hex(0, 1), "c");
@@ -134,7 +134,7 @@ public class SparseGridTest {
 
     @Test
     public void gridsMadeSeparatelyAreNotEqual() {
-        SparseGrid<HexCoord, String> other = new SparseGrid<>("Grid");
+        SparseGrid<HexCoord, String> other = SparseGrid.instantiateFullyObservable("Grid");
         for (HexCoord h : grid.positions())
             other.set(h, grid.get(h));
         assertNotEquals(grid, other);
@@ -151,7 +151,7 @@ public class SparseGridTest {
 
     @Test
     public void positionsCanBeHiddenFromEachPlayer() {
-        SparseGrid<SquareCoord, String> cards = new SparseGrid<>("Cards", 3);
+        SparseGrid<SquareCoord, String> cards = SparseGrid.instantiatePartiallyObservable("Cards", 3);
         SquareCoord goal = new SquareCoord(8, 2);
         cards.set(goal, "gold");
         for (int p = 0; p < 3; p++)
@@ -170,7 +170,7 @@ public class SparseGridTest {
 
     @Test
     public void visibilityIsCopiedIndependentlyAndCountsForEquality() {
-        SparseGrid<SquareCoord, String> cards = new SparseGrid<>("Cards", 2);
+        SparseGrid<SquareCoord, String> cards = SparseGrid.instantiatePartiallyObservable("Cards", 2);
         SquareCoord goal = new SquareCoord(1, 1);
         cards.set(goal, "coal");
         cards.setVisible(goal, 1, false);
@@ -184,7 +184,7 @@ public class SparseGridTest {
 
     @Test
     public void componentValuesAreContained() {
-        SparseGrid<SquareCoord, Token> tokens = new SparseGrid<>("Tokens", 2);
+        SparseGrid<SquareCoord, Token> tokens = SparseGrid.instantiatePartiallyObservable("Tokens", 2);
         Token a = new Token("a"), b = new Token("b");
         tokens.set(new SquareCoord(5, 1), a);
         tokens.set(new SquareCoord(0, 0), b);
@@ -193,5 +193,27 @@ public class SparseGridTest {
         // a grid of Strings contains no components
         assertTrue(grid.getComponents().isEmpty());
         assertEquals(CoreConstants.VisibilityMode.VISIBLE_TO_ALL, grid.getVisibilityMode());
+    }
+
+    @Test(expected = ConcurrentModificationException.class)
+    public void addingAValueWhileIteratingFails() {
+        // hex(100, 0) is outside the grid's current area, so the grid grows
+        for (HexCoord pos : grid.positions())
+            grid.set(hex(100, 0), "z");
+    }
+
+    @Test(expected = ConcurrentModificationException.class)
+    public void removingAValueWhileIteratingFails() {
+        for (HexCoord pos : grid.positions())
+            grid.remove(pos);
+    }
+
+    @Test
+    public void replacingAValueWhileIteratingIsAllowed() {
+        for (HexCoord pos : grid.positions())
+            grid.set(pos, grid.get(pos).toUpperCase());
+        assertEquals("A", grid.get(hex(0, 0)));
+        assertEquals("B", grid.get(hex(1, 0)));
+        assertEquals("C", grid.get(hex(0, 1)));
     }
 }

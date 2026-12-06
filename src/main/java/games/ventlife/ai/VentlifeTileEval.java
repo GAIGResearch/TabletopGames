@@ -1,6 +1,7 @@
 package games.ventlife.ai;
 
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.VentlifeParameters;
 import games.ventlife.VentlifeUtils;
@@ -77,14 +78,14 @@ public class VentlifeTileEval {
      * The heuristic value, for the player placing it, after placer puts the tile with its Black Smoker on smoker in
      * the given orientation.
      */
-    public double tileValue(int placer, VentTile tile, HexCoord smoker, int orientation) {
+    public double tileValue(int placer, VentTile tile, HexCoord smoker, Direction orientation) {
         return VentlifeHeuristic.value(placer, adjustedAfter(placer, tile, smoker, orientation), oppMaxWeight, oppMeanWeight);
     }
 
     /**
      * Every player's adjusted score after the tile placement.
      */
-    double[] adjustedAfter(int placer, VentTile tile, HexCoord smoker, int orientation) {
+    double[] adjustedAfter(int placer, VentTile tile, HexCoord smoker, Direction orientation) {
         int level = base.level(smoker) + 1;
         int tileId = state.getTilesPlaced();
         List<HexCoord> hexes = VentlifeUtils.tileHexes(smoker, orientation);
@@ -176,7 +177,7 @@ public class VentlifeTileEval {
     private static List<HexCoord> destinations(Board b, Species species, HexCoord from, int fromLevel, int newTile) {
         List<HexCoord> retValue = new ArrayList<>();
         if (species == Species.OCTOPUS) {
-            for (int d = 0; d < 6; d++) {
+            for (Direction d : Direction.values()) {
                 HexCoord h = from.neighbour(d);
                 if (b.cell(h) == null) continue;
                 while (b.cell(h.neighbour(d)) != null)

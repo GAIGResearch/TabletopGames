@@ -22,7 +22,7 @@ public class TicTacToeForwardModel extends StandardForwardModel implements ITree
     protected void _setup(AbstractGameState firstState) {
         TicTacToeGameState state = (TicTacToeGameState) firstState;
         int gridSize = ((TicTacToeGameParameters) state.getGameParameters()).gridSize;
-        state.gridBoard = new GridBoard(gridSize, gridSize, "TicTacToe Board");
+        state.gridBoard = GridBoard.instantiateEmpty(gridSize, gridSize, "TicTacToe Board");
     }
 
 

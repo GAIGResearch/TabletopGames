@@ -68,7 +68,7 @@ public class TMForwardModel extends StandardForwardModel {
         gs.discardCards = new Deck<>("Discard", CoreConstants.VisibilityMode.HIDDEN_TO_ALL);
 
         // Load info from expansions (includes base)
-        gs.board = new SparseGrid<>("Mars");
+        gs.board = SparseGrid.instantiateFullyObservable("Mars");
         gs.extraTiles = new ArrayList<>();
         gs.bonuses = new LinkedHashSet<>();
         gs.milestones = new LinkedHashSet<>();

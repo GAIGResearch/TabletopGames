@@ -71,7 +71,7 @@ public class CCForwardModel extends StandardForwardModel {
         Set<AbstractAction> actions = new LinkedHashSet<>();
         // first get the single directly adjacent moves
         HexCoord from = board.getPosition(node);
-        for (int d = 0; d < from.nDirections(); d++) {
+        for (HexCoord.Direction d : HexCoord.Direction.values()) {
             int nei_0 = board.getNode(from.neighbour(d));
             if (nei_0 >= 0 && !board.isOccupied(nei_0) && isPlayerPlaceable(board.getBaseColour(nei_0), playerCol)) {
                 // once in its destination, a peg steps only within it
@@ -97,7 +97,7 @@ public class CCForwardModel extends StandardForwardModel {
             // once in target zone, a peg may not leave it
             boolean canLeaveZone = board.getBaseColour(expNode) != playerCol;
             HexCoord here = board.getPosition(expNode);
-            for (int d = 0; d < here.nDirections(); d++) {
+            for (HexCoord.Direction d : HexCoord.Direction.values()) {
                 // a jump goes over an occupied neighbour to the empty node beyond it in the same direction
                 HexCoord over = here.neighbour(d);
                 int neighbour = board.getNode(over);

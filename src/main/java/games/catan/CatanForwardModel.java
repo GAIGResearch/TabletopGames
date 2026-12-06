@@ -313,7 +313,7 @@ public class CatanForwardModel extends StandardForwardModel {
 
         // land tiles, inside a ring of sea tiles at distance radius from the centre
         int radius = params.n_tiles_per_row / 2;
-        SparseGrid<HexCoord, CatanTile> board = new SparseGrid<>("Board");
+        SparseGrid<HexCoord, CatanTile> board = SparseGrid.instantiateFullyObservable("Board");
         for (HexCoord hex : HexCoord.hexagon(radius)) {
             CatanTile.TileType type = null;
             int number = 0;
@@ -359,7 +359,7 @@ public class CatanForwardModel extends StandardForwardModel {
             if (tile.getTileType() == CatanTile.TileType.DESERT || tile.getTileType() == CatanTile.TileType.SEA)
                 continue;
             for (int i = 0; i < HEX_SIDES; i++) {
-                HexSide side = new HexSide(tile.hex, i);
+                HexSide side = new HexSide(tile.hex, HexCoord.Direction.EAST.turn(i));
                 if (!roads.containsKey(side)) {
                     Edge edge = graph.addConnection(vertexIDs.get(tile.hex)[i], vertexIDs.get(tile.hex)[(i + 1) % HEX_SIDES]);
                     roads.put(side, edge.getComponentID());
@@ -369,7 +369,7 @@ public class CatanForwardModel extends StandardForwardModel {
         for (CatanTile tile : tiles) {
             int[] edgeIDs = new int[HEX_SIDES];
             for (int i = 0; i < HEX_SIDES; i++) {
-                Integer id = roads.get(new HexSide(tile.hex, i));
+                Integer id = roads.get(new HexSide(tile.hex, HexCoord.Direction.EAST.turn(i)));
                 edgeIDs[i] = id == null ? -1 : id;
             }
             board.set(tile.hex, tile.withIDs(vertexIDs.get(tile.hex), edgeIDs));

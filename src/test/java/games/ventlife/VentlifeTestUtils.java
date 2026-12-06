@@ -6,6 +6,7 @@ import core.Game;
 import core.actions.AbstractAction;
 import core.components.Deck;
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.GameType;
 import games.ventlife.actions.CreatureStep;
 import games.ventlife.actions.Displace;
@@ -78,7 +79,7 @@ class VentlifeTestUtils {
     }
 
     /** PlaceTile of the tile the current player holds. */
-    static PlaceTile placeTile(VentlifeGameState state, HexCoord smoker, int orientation) {
+    static PlaceTile placeTile(VentlifeGameState state, HexCoord smoker, Direction orientation) {
         return new PlaceTile(heldTile(state), smoker, orientation);
     }
 
@@ -218,16 +219,16 @@ class VentlifeTestUtils {
      * (1,-2) S, (1,-1) D, (2,-2) M - no Basalt (see placeChainTurnTile).
      */
     static void buildBasaltChain(VentlifeGameState state, AbstractForwardModel fm) {
-        place(state, fm, BASALT, BASALT, hex(0, 0), 0);
-        place(state, fm, BASALT, BASALT, hex(3, -1), 1);
-        place(state, fm, DIFFUSE, BASALT, hex(0, -1), 2);
+        place(state, fm, BASALT, BASALT, hex(0, 0), Direction.EAST);
+        place(state, fm, BASALT, BASALT, hex(3, -1), Direction.SE);
+        place(state, fm, DIFFUSE, BASALT, hex(0, -1), Direction.SW);
         assertEquals(1, state.getCurrentPlayer());
     }
 
     /** Player 1's tile on the Basalt chain field, D/M at ((1,-2),0), which brings the creature step. */
     static void placeChainTurnTile(VentlifeGameState state, AbstractForwardModel fm) {
         giveTile(state, 1, DIFFUSE, MAT);
-        fm.next(state, placeTile(state, hex(1, -2), 0));
+        fm.next(state, placeTile(state, hex(1, -2), Direction.EAST));
     }
 
     /**
@@ -294,21 +295,23 @@ class VentlifeTestUtils {
 
     /**
      * Places the first nTiles (1 to 6) of the standard field used across the tests, a whole turn each:
-     * tile 0 B/D at ((0,0),1): (0,0) S, (-1,1) B, (0,1) D - level 1;
-     * tile 1 D/M at ((1,0),0): (1,0) S, (1,1) D, (2,0) M - level 1;
-     * tile 2 M/B at ((0,0),0): (0,0) S, (0,1) M, (1,0) B - level 2;
-     * tile 3 B/M at ((-1,0),2): (-1,0) S, (-2,0) B, (-2,1) M - level 1;
-     * tile 4 D/B at ((-1,0),1): (-1,0) S, (-2,1) D, (-1,1) B - level 2;
-     * tile 5 M/D at ((0,0),1): (0,0) S, (-1,1) M, (0,1) D - level 3.
+     * tile 0 B/D at ((0,0),SE): (0,0) S, (-1,1) B, (0,1) D - level 1;
+     * tile 1 D/M at ((1,0),E): (1,0) S, (1,1) D, (2,0) M - level 1;
+     * tile 2 M/B at ((0,0),E): (0,0) S, (0,1) M, (1,0) B - level 2;
+     * tile 3 B/M at ((-1,0),SW): (-1,0) S, (-2,0) B, (-2,1) M - level 1;
+     * tile 4 D/B at ((-1,0),SE): (-1,0) S, (-2,1) D, (-1,1) B - level 2;
+     * tile 5 M/D at ((0,0),SE): (0,0) S, (-1,1) M, (0,1) D - level 3.
      * After all six the top hexes are (0,0) S3, (-1,1) M3, (0,1) D3, (1,0) B2, (1,1) D1, (2,0) M1, (-1,0) S2,
      * (-2,0) B1, (-2,1) D2.
      */
     static void buildStandardField(VentlifeGameState state, AbstractForwardModel fm, int nTiles) {
         Object[][] tiles = {
-                {BASALT, DIFFUSE, hex(0, 0), 1}, {DIFFUSE, MAT, hex(1, 0), 0}, {MAT, BASALT, hex(0, 0), 0},
-                {BASALT, MAT, hex(-1, 0), 2}, {DIFFUSE, BASALT, hex(-1, 0), 1}, {MAT, DIFFUSE, hex(0, 0), 1}};
+                {BASALT, DIFFUSE, hex(0, 0), Direction.SE}, {DIFFUSE, MAT, hex(1, 0), Direction.EAST},
+                {MAT, BASALT, hex(0, 0), Direction.EAST}, {BASALT, MAT, hex(-1, 0), Direction.SW},
+                {DIFFUSE, BASALT, hex(-1, 0), Direction.SE}, {MAT, DIFFUSE, hex(0, 0), Direction.SE}};
         for (int i = 0; i < nTiles; i++)
-            place(state, fm, (Terrain) tiles[i][0], (Terrain) tiles[i][1], (HexCoord) tiles[i][2], (Integer) tiles[i][3]);
+            place(state, fm, (Terrain) tiles[i][0], (Terrain) tiles[i][1], (HexCoord) tiles[i][2],
+                    (Direction) tiles[i][3]);
     }
 
     /**
@@ -364,14 +367,14 @@ class VentlifeTestUtils {
 
     /** Gives the current player the tile (left, right) and plays PlaceTile(smoker, orientation) as their turn. */
     static void place(VentlifeGameState state, AbstractForwardModel fm, Terrain left, Terrain right,
-                      HexCoord smoker, int orientation) {
+                      HexCoord smoker, Direction orientation) {
         giveTile(state, state.getCurrentPlayer(), left, right);
         takeTurn(state, fm, placeTile(state, smoker, orientation));
     }
 
     /** As place, with the given creature placement as the turn's creature step. */
     static void place(VentlifeGameState state, AbstractForwardModel fm, Terrain left, Terrain right,
-                      HexCoord smoker, int orientation, PlaceCreature creature) {
+                      HexCoord smoker, Direction orientation, PlaceCreature creature) {
         giveTile(state, state.getCurrentPlayer(), left, right);
         takeTurn(state, fm, placeTile(state, smoker, orientation), creature);
     }
@@ -404,9 +407,9 @@ class VentlifeTestUtils {
         Set<PlaceTile> retValue = new HashSet<>();
         for (int q = -8; q <= 8; q++)
             for (int r = -8; r <= 8; r++)
-                for (int o = 0; o < 6; o++) {
+                for (Direction o : Direction.values()) {
                     HexCoord s = hex(q, r);
-                    List<HexCoord> three = List.of(s, s.neighbour((o + 1) % 6), s.neighbour(o));
+                    List<HexCoord> three = List.of(s, s.neighbour(o.turn(1)), s.neighbour(o));
                     boolean free = three.stream().noneMatch(covered::contains);
                     boolean touching = three.stream().anyMatch(h -> covered.stream().anyMatch(c -> distance(h, c) == 1));
                     if (free && touching)

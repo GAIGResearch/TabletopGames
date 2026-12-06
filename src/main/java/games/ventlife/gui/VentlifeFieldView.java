@@ -1,6 +1,7 @@
 package games.ventlife.gui;
 
 import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.actions.ResolveCovering;
 import games.ventlife.components.*;
@@ -166,11 +167,13 @@ public class VentlifeFieldView extends JComponent {
                     continue;
                 g.setColor(last ? LAST_TILE : Color.black);
                 g.setStroke(new BasicStroke(last ? 3f : 2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                for (int d = 0; d < 6; d++) {
+                for (Direction d : Direction.values()) {
                     HexCell other = state.getCell(e.getKey().neighbour(d));
                     if (other != null && other.tileId() == e.getValue().tileId())
                         continue;
-                    g.draw(new Line2D.Double(layout.corner(e.getKey(), d), layout.corner(e.getKey(), d + 1)));
+                    // the side facing d runs from corner d.ordinal() to the next corner
+                    int c = d.ordinal();
+                    g.draw(new Line2D.Double(layout.corner(e.getKey(), c), layout.corner(e.getKey(), c + 1)));
                 }
             }
 
