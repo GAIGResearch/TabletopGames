@@ -1,49 +1,41 @@
 package players.heuristics;
 
 import core.AbstractGameState;
-import core.CoreConstants;
 import core.interfaces.IStateHeuristic;
 
-public class LeaderHeuristic implements IStateHeuristic {
-    @Override
-    public double evaluateState(AbstractGameState gs, int playerId) {
-        double score = gs.getGameScore(playerId) - bestOtherTeamScore(gs, playerId);
-        if (gs.getPlayerResults()[playerId] == CoreConstants.GameResult.WIN_GAME || gs.getPlayerResults()[playerId] == CoreConstants.GameResult.LOSE_GAME)
-            score *= 1.5;
-        return score;
+/**
+ * The player's lead in score over the best other team, increased in size by the bonus once they have won or lost.
+ * The underlying value and the bonus may be given, e.g. in JSON:
+ * {"class": "players.heuristics.LeaderHeuristic", "args": [{"class": "players.heuristics.GameDefaultHeuristic"}, 0.25]}
+ */
+public class LeaderHeuristic extends AbstractScoreHeuristic {
+
+    private static final LeaderHeuristic GAME_SCORE_LEADER = new LeaderHeuristic();
+
+    public LeaderHeuristic() {
+        this(null, DEFAULT_BONUS);
+    }
+
+    public LeaderHeuristic(double bonus) {
+        this(null, bonus);
+    }
+
+    public LeaderHeuristic(IStateHeuristic underlying) {
+        this(underlying, DEFAULT_BONUS);
     }
 
     /**
-     * The best score of any player on a different team to playerId (in a non-team game, each player is their own team).
-     * Returns Double.NEGATIVE_INFINITY if there are no such players.
+     * @param underlying the value of each player; null for the game score
+     * @param bonus      the proportional adjustment for a win or loss, e.g. 0.5 for 50%
      */
-    public static double bestOtherTeamScore(AbstractGameState gs, int playerId) {
-        double bestOtherScore = Double.NEGATIVE_INFINITY;
-        int team = gs.getTeam(playerId);
-        for (int p = 0; p < gs.getNPlayers(); p++) {
-            if (gs.getTeam(p) != team) {
-                double otherScore = gs.getGameScore(p);
-                if (otherScore > bestOtherScore)
-                    bestOtherScore = otherScore;
-            }
-        }
-        return bestOtherScore;
+    public LeaderHeuristic(IStateHeuristic underlying, double bonus) {
+        super(ScoreType.LEADER, underlying, bonus);
     }
 
-    @Override
-    public boolean equals(Object obj) {
-        return obj instanceof LeaderHeuristic;
-    }
-    @Override
-    public int hashCode() {
-        return 8;
-    }
-    @Override
-    public double minValue() {
-        return Double.NEGATIVE_INFINITY;
-    }
-    @Override
-    public double maxValue() {
-        return Double.POSITIVE_INFINITY;
+    /**
+     * The best game score of any player on a different team to playerId, or Double.NEGATIVE_INFINITY if there is none.
+     */
+    public static double bestOtherTeamScore(AbstractGameState gs, int playerId) {
+        return GAME_SCORE_LEADER.bestOtherTeamValue(gs, playerId);
     }
 }
