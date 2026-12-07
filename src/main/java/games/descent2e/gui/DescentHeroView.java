@@ -18,6 +18,8 @@ import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Random;
@@ -62,7 +64,13 @@ public class DescentHeroView extends ComponentView {
             put(Figure.Attribute.Awareness, new Vector2D(193, 462));
         }};
 
-        characterCard = ImageIO.GetInstance().getImage(imgPath + "heroes/" + heroClass.getArchetype() + "-card.png");
+        String heroCard = imgPath + "heroes/" + hero.getName().toLowerCase().split("hero: ")[1].replace(" ", "-") + "-card.png";
+        String archetypeCard = imgPath + "heroes/" + heroClass.getArchetype() + "-card.png";
+
+        characterCard = ImageIO.GetInstance().getImage(heroCard);
+        if (characterCard == null)
+            characterCard = ImageIO.GetInstance().getImage(archetypeCard);
+
         characterCardScale = Math.max((width/2.) / characterCard.getWidth(null), 1.0 * height / characterCard.getHeight(null));
 
         try {
