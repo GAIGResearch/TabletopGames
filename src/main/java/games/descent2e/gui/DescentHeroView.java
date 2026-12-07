@@ -136,8 +136,6 @@ public class DescentHeroView extends ComponentView {
                     (int)(characterCardScale*190)), Color.black, 16, true);
         }
 
-        // TODO character image?
-
         /* Draw other data stored on the figure */
 
         // Draw attribute current values
@@ -150,24 +148,24 @@ public class DescentHeroView extends ComponentView {
         }
 
         // Draw conditions
-        g.drawString("Conditions: " + hero.getConditions().toString(), 5 + width/2, 15 + 15 * n);
+        g.drawString("Conditions: " + hero.getConditions().toString(), 5 + width/2, 15 + 15 * (n++));
 
         // Draw tokens player owns
         int i = 0;
         int j = 0;
         int maxCols = 2;
         int gap = 5;
+        g.drawString("Tokens:",5 + width/2, 15 + 15 * (n++));
+        boolean noToken = true;
         for (DToken t: dgs.getTokens()) {
-            if (t.getOwnerId() == heroIdx) {
-                String path = imgPath + t.getDescentTokenType().getImgPath(new Random(dgs.getGameParameters().getRandomSeed()));
-                Image img = ImageIO.GetInstance().getImage(path);
-                g.drawImage(img, 90 + width/2 + j*defaultItemSize/2 + gap*j, 5 + i * defaultItemSize/2 + i * gap, defaultItemSize/2, defaultItemSize/2, null);
-                j++;
-                if (j > maxCols) {
-                    i++;
-                    j = 0;
-                }
+            //System.out.println(t.getComponentName() + " ID: " + t.getOwnerId());
+            if (t.getOwnerId() == hero.getComponentID()) {
+                noToken = false;
+                g.drawString(t.getComponentName(),5 + width/2, 15 + 15 * (n++));
             }
+        }
+        if (noToken) {
+            g.drawString("None",5 + width/2, 15 + 15 * (n++));
         }
 
         /* Draw cards: skills, equipment, others */
