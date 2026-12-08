@@ -89,8 +89,6 @@ public class EndFigureTurn extends DescentAction{
         f.setHasAttacked(false);
         f.setRemovedConditionThisTurn(false);
         f.setUsedExtraAction(false);
-
-
     }
 
     @Override

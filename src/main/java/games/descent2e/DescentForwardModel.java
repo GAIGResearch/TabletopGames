@@ -441,13 +441,15 @@ public class DescentForwardModel extends StandardForwardModel {
         // We need to account for that here
         boolean lastMonsterTeamKilled = (dgs.getTurnOwner() == dgs.overlordPlayer && dgs.getCurrentMonsterGroup().isEmpty());
 
-        if (action instanceof EndFigureTurn || lastMonsterTeamKilled) {
+        if (lastMonsterTeamKilled || action instanceof EndFigureTurn || (action instanceof DescentAction && ((DescentAction) action).getTriggers().contains(Triggers.END_TURN))) {
 
             // If the Overlord's last playable Monster just killed itself, always end the Overlord's turn
             if (lastMonsterTeamKilled) {
                 dgs.logEvent(Event.GameEvent.GAME_EVENT, "End Turn: Previous Monster died to friendly fire.");
                 endOverlordPlayerTurn(dgs);
             } else {
+                if (!_computeAvailableActions(currentState).isEmpty())
+                    return;
                 Figure actingFigure = dgs.getActingFigure();
                 dgs.activated.add(actingFigure);
                 dgs.logEvent(Event.GameEvent.GAME_EVENT, "End Turn: " + actingFigure.getName().replace("Hero: ", "") + "; " + actingFigure.getComponentID() + ";" + actingFigure.getPosition());
@@ -973,22 +975,26 @@ public class DescentForwardModel extends StandardForwardModel {
             }
         }
 
+        Pair<Integer, AbstractAction> lastAction = null;
+        if(!dgs.getHistory().isEmpty())
+            lastAction = Iterables.getLast(dgs.getHistory());
+
         // End Of Turn Actions
         // We only access this when there is nothing else to do
-//        if (EndTurn.turnEnded)
-//        {
-//            // - Special (specified by quest)
-//            if (actingFigure.getAbilities() != null) {
-//                for (DescentAction act : actingFigure.getAbilities()) {
-//                    // Check if action can be executed right now
-//                    if (act.canExecute(Triggers.END_TURN, dgs)) {
-//                        actions.add(act);
-//                    }
-//                }
-//            }
-//
-//            if (!actions.isEmpty()) return new ArrayList<>(new HashSet<>(actions));
-//        }
+        if (actingFigure.getActionsTaken().contains("End Turn") && lastAction != null && lastAction.a == actingFigure.getOwnerId() && (lastAction.b instanceof EndFigureTurn ||
+                (lastAction.b instanceof DescentAction && ((DescentAction) lastAction.b).getTriggers().contains(Triggers.END_TURN))))
+        {
+            // - Special (specified by quest)
+            if (actingFigure.getAbilities() != null) {
+                for (DescentAction act : actingFigure.getAbilities()) {
+                    // Check if action can be executed right now
+                    if (act.canExecute(Triggers.END_TURN, dgs)) {
+                        actions.add(act);
+                    }
+                }
+            }
+            return new ArrayList<>(new HashSet<>(actions));
+        }
 
         // End turn is (almost) always possible
         // Certain scenarios will need to prevent it from being taken
@@ -997,11 +1003,8 @@ public class DescentForwardModel extends StandardForwardModel {
         actions.add(endTurn);
 
         // If our last action was StandUp, we end turn immediately
-        if(!dgs.getHistory().isEmpty()) {
-            Pair<Integer, AbstractAction> lastAction = Iterables.getLast(dgs.getHistory());
-            if (lastAction.a == actingFigure.getOwnerId() && lastAction.b instanceof StandUp)
+        if (!actingFigure.getActionsTaken().isEmpty() && lastAction != null && lastAction.a == actingFigure.getOwnerId() && lastAction.b instanceof StandUp)
                 return actions;
-        }
 
         // First, we must check if our Figure is a defeated Hero
         // Defeated Heroes can only perform the StandUp action

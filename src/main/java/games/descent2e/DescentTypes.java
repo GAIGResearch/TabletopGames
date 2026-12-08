@@ -212,7 +212,7 @@ public class DescentTypes {
             String path = imgPath;
             if (nImgOptions > 1) {
                 String[] split = imgPath.split("\\.");
-                path = split[0] + rnd.nextInt(nImgOptions) + "." + split[1];
+                path = split[0] + (rnd.nextInt(nImgOptions)+1) + "." + split[1];
             }
             return "tokens/" + path;
         }

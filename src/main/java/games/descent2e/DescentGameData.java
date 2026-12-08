@@ -52,7 +52,7 @@ public class DescentGameData extends AbstractGameData {
         monsters = loadMonsters(dataPath + "monsters.json");
         lieutenants = loadLieutenants(dataPath + "lieutenants.json");
 
-        quests = loadQuests(dataPath + "mainQuests.json");
+        quests = loadQuests(dataPath + "mainQuestsOriginal.json");
 //        sideQuests = loadQuests(dataPath + "sideQuests.json");
 
         searchCards = SearchCard.loadCards(dataPath + "searchCards.json");
