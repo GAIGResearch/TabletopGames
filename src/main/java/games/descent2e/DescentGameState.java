@@ -593,6 +593,9 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
         return overlord;
     }
 
+    public Figure getHeroesSide() {
+        return heroesSide;
+    }
 
     public int nextMonster() {
 

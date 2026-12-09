@@ -257,15 +257,15 @@ public abstract class AbstractGUIManager {
             historyInfo.setText(String.join("\n", history));
             historyInfo.setCaretPosition(historyInfo.getDocument().getLength());
         }
-        gameStatus.setText("Game status: " + gameState.getGameStatus());
+        gameStatus.setText("Game Status: " + gameState.getGameStatus());
         playerStatus.setText(Arrays.toString(gameState.getPlayerResults()));
         playerScores.setText("Player Scores: " + IntStream.range(0, gameState.getNPlayers())
                 .mapToObj(p -> String.format("%.0f", gameState.getGameScore(p)))
                 .collect(joining(", ")));
-        gamePhase.setText("Game phase: " + gameState.getGamePhase());
+        gamePhase.setText("Game Phase: " + gameState.getGamePhase());
         turn.setText("Turn: " + gameState.getTurnCounter() +
                 "; Round: " + gameState.getRoundCounter());
-        currentPlayer.setText("Current player: " + gameState.getCurrentPlayer());
+        currentPlayer.setText("Current Player: " + gameState.getCurrentPlayer());
     }
 
 

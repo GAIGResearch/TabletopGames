@@ -32,7 +32,7 @@ public class DescentGUI extends AbstractGUIManager {
     DescentGridBoardView view;
     final int maxWidth = 1500;
     final int maxHeight = 750;
-    JLabel actingFigureLabel, currentQuestLabel;
+    JLabel actingFigureLabel, currentQuestLabel, heroFatigueLabel, overlordFatigueLabel;
     DescentHeroView[] heroAreas;
     JPanel overlordArea;
     DicePoolView dpvAttack, dpvDef, dpvAtt;
@@ -56,6 +56,8 @@ public class DescentGUI extends AbstractGUIManager {
         view.setBorder(shadow);
         actingFigureLabel = new JLabel();
         currentQuestLabel = new JLabel();
+        heroFatigueLabel = new JLabel();
+        overlordFatigueLabel = new JLabel();
 
         JPanel eastWrapper = new JPanel();
         eastWrapper.setOpaque(false);
@@ -68,6 +70,13 @@ public class DescentGUI extends AbstractGUIManager {
             Hero hero = dgs.getHeroes().get(i);
             heroAreas[i] = new DescentHeroView(dgs, hero, i, maxWidth/3, maxHeight/4);
             east.add(heroAreas[i]);
+            switch (hero.getProperty("archetype").toString().toLowerCase()) {
+                case "healer" -> heroAreas[i].setBorder(BorderFactory.createLineBorder(Color.blue));
+                case "mage" -> heroAreas[i].setBorder(BorderFactory.createLineBorder(Color.yellow));
+                case "scout" -> heroAreas[i].setBorder(BorderFactory.createLineBorder(Color.green));
+                case "warrior" -> heroAreas[i].setBorder(BorderFactory.createLineBorder(Color.red));
+                default -> heroAreas[i].setBorder(BorderFactory.createLineBorder(Color.black));
+            }
         }
         eastWrapper.add(Box.createRigidArea(new Dimension(0, 20)));
         eastWrapper.add(east);
@@ -137,6 +146,8 @@ public class DescentGUI extends AbstractGUIManager {
         gameInfo.add(turn);
         gameInfo.add(currentPlayer);
         gameInfo.add(actingFigureLabel);
+        gameInfo.add(heroFatigueLabel);
+        gameInfo.add(overlordFatigueLabel);
         gameStatus.setForeground(foregroundColor);
         gamePhase.setForeground(foregroundColor);
 //        turnOwner.setForeground(foregroundColor);
@@ -144,11 +155,15 @@ public class DescentGUI extends AbstractGUIManager {
         currentPlayer.setForeground(foregroundColor);
         actingFigureLabel.setForeground(foregroundColor);
         currentQuestLabel.setForeground(foregroundColor);
+        heroFatigueLabel.setForeground(foregroundColor);
+        overlordFatigueLabel.setForeground(foregroundColor);
 
         gameInfo.setPreferredSize(new Dimension(width / 2 - 10, height));
         gameInfo.setMaximumSize(new Dimension(width / 2 - 10, height));
 
         JPanel wrapper = new JPanel();
+        wrapper.setPreferredSize(new Dimension(width, height));
+        wrapper.setMaximumSize(new Dimension(width, height));
         wrapper.setOpaque(false);
         wrapper.setLayout(new BoxLayout(wrapper, BoxLayout.X_AXIS));
         wrapper.add(Box.createRigidArea(new Dimension(10, 0)));
@@ -157,9 +172,6 @@ public class DescentGUI extends AbstractGUIManager {
         JPanel historyWrapper = new JPanel();
         historyWrapper.setOpaque(false);
         historyWrapper.setLayout(new BoxLayout(historyWrapper, BoxLayout.Y_AXIS));
-        JLabel historyTitle = new JLabel("Action History:");
-        historyTitle.setForeground(foregroundColor);
-        historyWrapper.add(historyTitle);
         historyInfo.setPreferredSize(new Dimension(width / 2 - 10, height - 10));
         historyInfo.setForeground(foregroundColor);
         historyInfo.setOpaque(false);
@@ -167,22 +179,24 @@ public class DescentGUI extends AbstractGUIManager {
         historyContainer.setOpaque(false);
         historyContainer.getViewport().setOpaque(false);
         historyContainer.setMaximumSize(new Dimension(width / 2 - 25, height - 25));
+        historyContainer.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED), "Action History:",
+                TitledBorder.CENTER, TitledBorder.TOP, null, Color.white));
         historyWrapper.add(historyContainer);
         wrapper.add(historyWrapper);
 
         DescentGameState dgs = (DescentGameState) gameState;
         dpvAttack = new DicePoolView(dgs.getAttackDicePool(), dgs);
-        TitledBorder title = BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED), "Attack dice",
+        TitledBorder title = BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED), "Attack",
                 TitledBorder.CENTER, TitledBorder.TOP, labelFont, Color.white);
         dpvAttack.setBorder(title);
         wrapper.add(dpvAttack);
         dpvDef = new DicePoolView(dgs.getDefenceDicePool(), dgs);
-        title = BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED), "Defence dice",
+        title = BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED), "Defence",
                 TitledBorder.CENTER, TitledBorder.TOP, labelFont, Color.white);
         dpvDef.setBorder(title);
         wrapper.add(dpvDef);
         dpvAtt = new DicePoolView(dgs.getAttributeDicePool(), dgs);
-        title = BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED), "Attribute dice",
+        title = BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(EtchedBorder.LOWERED), "Attribute",
                 TitledBorder.CENTER, TitledBorder.TOP, labelFont, Color.white);
         dpvAtt.setBorder(title);
         wrapper.add(dpvAtt);
@@ -193,12 +207,15 @@ public class DescentGUI extends AbstractGUIManager {
     protected void updateGameStateInfo(AbstractGameState gameState) {
         super.updateGameStateInfo(gameState);
         DescentGameState dgs = (DescentGameState)gameState;
-        //Figure f = dgs.getActingFigure();
-        //if (f != null) {
-            //System.out.println(f.getComponentName());
-        //    actingFigureLabel.setText("Acting: " + dgs.getActingFigure().getComponentName());
-        //}
+        Figure f = dgs.getActingFigure();
+        if (f != null) {
+            actingFigureLabel.setText("Acting: " + dgs.getActingFigure().getComponentName());
+        }
         currentQuestLabel.setText("Quest: " + dgs.getCurrentQuest().getName());
+
+        heroFatigueLabel.setText("Heroes' Fatigue: " + dgs.getHeroesSide().getAttribute(Figure.Attribute.Fatigue));
+
+        overlordFatigueLabel.setText("Overlord's Fatigue: " + dgs.getOverlord().getAttribute(Figure.Attribute.Fatigue));
     }
 
     protected void updateActionButtons(AbstractPlayer player, AbstractGameState gameState) {

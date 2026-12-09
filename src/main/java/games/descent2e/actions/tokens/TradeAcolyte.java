@@ -145,7 +145,7 @@ public class TradeAcolyte extends TokenAction<TradeAcolyte> implements IExtended
 
     @Override
     public String getString(AbstractGameState gameState) {
-        return receivingHeroIdx != -1? "Give acolyte to " + ((Figure) gameState.getComponentById(receivingHeroIdx)).getName().replace("Hero: ", "") : "Trade Acolyte";
+        return receivingHeroIdx != -1 ? "Give Acolyte to " + ((Figure) gameState.getComponentById(receivingHeroIdx)).getName().replace("Hero: ", "") : "Trade Acolyte";
     }
 
     @Override

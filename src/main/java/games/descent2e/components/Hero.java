@@ -501,9 +501,9 @@ public class Hero extends Figure {
         defenceDice = DicePool.constructDicePool(defence);
         this.featAvailable = true;
         String heroicFeatStrFull = ((PropertyString) getProperty(heroicFeatHash)).value;
-        this.heroicFeatStr = heroicFeatStrFull.split(":", 2)[1];
+        this.heroicFeatStr = heroicFeatStrFull.split(": ", 2)[1];
         String abilityStrFull = ((PropertyString) getProperty(abilityHash)).value;
-        this.abilityStr = abilityStrFull.split(":", 2)[1];
+        this.abilityStr = abilityStrFull.split(": ", 2)[1];
 
         // Ensures that, if there is a problem with the json name, a default NONE value is assigned
         this.heroicFeat = HeroicFeat.HeroFeat.NONE;

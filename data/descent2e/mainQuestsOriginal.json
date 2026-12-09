@@ -9,7 +9,7 @@
     "tokens": [
       ["Villager", "Wounded Clergy", "nHeroes", ["8A"], ""],
       ["Search", "Search action", "nHeroes", ["21A-3;1", "9A-3;3", "11A-1;3", "4A-3;1"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
-      ["WhiteObjective", "Acolyte", "1", ["player"], "Effect:AcolyteAction;Effect:TradeAcolyte"]
+      ["WhiteObjective", "Acolyte", "1", ["player"], "AttributeModifier:MovePoints:-1;Effect:AcolyteAction;Effect:TradeAcolyte"]
     ],
     "rules": [
       ["overlord fatigue", "START_TURN", "if(count(Goblin Archer,9A)>0);AttributeModifier:Fatigue:+1"],

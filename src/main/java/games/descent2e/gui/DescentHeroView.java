@@ -6,7 +6,6 @@ import core.properties.*;
 import games.descent2e.DescentGameState;
 import games.descent2e.DescentParameters;
 import games.descent2e.DescentTypes;
-import games.descent2e.components.DescentDice;
 import games.descent2e.components.Figure;
 import games.descent2e.components.Hero;
 import games.descent2e.components.DescentCard;
@@ -14,15 +13,13 @@ import games.descent2e.components.tokens.DToken;
 import gui.views.ComponentView;
 import utilities.*;
 
+import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Random;
 
 import static games.descent2e.gui.DescentGUI.foregroundColor;
 import static gui.AbstractGUIManager.defaultItemSize;
@@ -95,8 +92,6 @@ public class DescentHeroView extends ComponentView {
         /* draw blank character card and fill in information */
         Graphics2D g = (Graphics2D) g1;
 
-        // TODO ugly version
-
         // Draw character card
         int heroCardWidth = (int)(characterCardScale * characterCard.getWidth(null));
         int heroCardHeight = (int)(characterCardScale * characterCard.getHeight(null));
@@ -119,21 +114,22 @@ public class DescentHeroView extends ComponentView {
         }
         g.setFont(f);
 
-        // Draw defence dice TODO: if more than 1 die, this will draw all on top of each other
-        for (DescentDice die: hero.getDefenceDice().getComponents()) {
-            Image toDraw = ImageIO.GetInstance().getImage(imgPath + "dice/" + die.getColour().name().toLowerCase() + ".png");
-            g.drawImage(toDraw, (int)(characterCardScale*285), (int)(characterCardScale*353), defaultItemSize/3, defaultItemSize/3,null);
+        // Draw defence dice
+        int diceCount = hero.getDefenceDice().getComponents().size();
+        for (int i = 0; i < diceCount; i++) {
+            Image toDraw = ImageIO.GetInstance().getImage(imgPath + "dice/" +hero.getDefenceDice().getDice(i).getColour().name().toLowerCase() + ".png");
+            g.drawImage(toDraw, (int)((characterCardScale*285)+((i + (double)(1-diceCount)/2)*((double) defaultItemSize/6))), (int)(characterCardScale*353), defaultItemSize/3, defaultItemSize/3, null);
         }
 
-        // Character ability // TODO: symbolic version?
-        GUIUtils.drawStringCentered(g, hero.getAbilityStr(), new Rectangle((int)(characterCardScale*380), (int)(characterCardScale*70), (int)(characterCardScale*220), (int)(characterCardScale*190)), Color.black, 12, true);
+        // Character ability
+        GUIUtils.drawStringCentered(g, hero.getAbilityStr(), new Rectangle((int)(characterCardScale*370), (int)(characterCardScale*60), (int)(characterCardScale*230), (int)(characterCardScale*190)), Color.black, 12, true);
 
-        // Draw character heroic feat on card (indicate if executed)  // TODO symbolic?
-        GUIUtils.drawStringCentered(g, hero.getHeroicFeatStr(), new Rectangle((int)(characterCardScale*380), (int)(characterCardScale*290), (int)(characterCardScale*220),
-                (int)(characterCardScale*190)), hero.isFeatAvailable() ? Color.black : Color.lightGray, 12, true);
+        // Draw character heroic feat on card (indicate if executed)
+        GUIUtils.drawStringCentered(g, hero.getHeroicFeatStr(), new Rectangle((int)(characterCardScale*370), (int)(characterCardScale*280), (int)(characterCardScale*230),
+                (int)(characterCardScale*210)), hero.isFeatAvailable() ? Color.black : Color.lightGray, 12, true);
         if (!hero.isFeatAvailable()) {
-            GUIUtils.drawStringCentered(g, "Executed", new Rectangle((int)(characterCardScale*380), (int)(characterCardScale*380), (int)(characterCardScale*220),
-                    (int)(characterCardScale*190)), Color.black, 16, true);
+            GUIUtils.drawStringCentered(g, "Executed", new Rectangle((int)(characterCardScale*370), (int)(characterCardScale*380), (int)(characterCardScale*230),
+                    (int)(characterCardScale*210)), Color.black, 16, true);
         }
 
         /* Draw other data stored on the figure */
@@ -148,13 +144,17 @@ public class DescentHeroView extends ComponentView {
         }
 
         // Draw conditions
-        g.drawString("Conditions: " + hero.getConditions().toString(), 5 + width/2, 15 + 15 * (n++));
+        g.drawString("Conditions:", 5 + width/2, 15 + 15 * (n++));
+        if (hero.getConditions().isEmpty()) {
+            g.drawString("None", 5 + width/2, 15 + 15 * (n++));
+        }
+        else {
+            for (DescentTypes.DescentCondition c : hero.getConditions()) {
+                g.drawString(c.name(), 5 + width/2, 15 + 15 * (n++));
+            }
+        }
 
         // Draw tokens player owns
-        int i = 0;
-        int j = 0;
-        int maxCols = 2;
-        int gap = 5;
         g.drawString("Tokens:",5 + width/2, 15 + 15 * (n++));
         boolean noToken = true;
         for (DToken t: dgs.getTokens()) {
@@ -169,8 +169,8 @@ public class DescentHeroView extends ComponentView {
         }
 
         /* Draw cards: skills, equipment, others */
-        int cardHeight = (int)(heroCardHeight * 0.8);
-        int cardWidth = (int)(heroCardWidth * 0.6);
+        int cardHeight = (int)(heroCardHeight * 0.5);
+        int cardWidth = (int)(heroCardWidth * 0.39);
         Pair<Integer, Integer> xy = new Pair<>(0, heroCardHeight + 5);
         xy = drawDeckOfCards(g, hero.getHandEquipment(), xy.a, xy.b, cardWidth, cardHeight);
         Card armor = hero.getArmor();
@@ -183,9 +183,9 @@ public class DescentHeroView extends ComponentView {
                 xy.b += cardHeight + 2;
             }
         }
-        xy = drawDeckOfCards(g, hero.getOtherEquipment(), xy.a, xy.b, cardWidth, cardHeight);
-        xy = drawDeckOfCards(g, hero.getInventory(), xy.a, xy.b, cardWidth, cardHeight);
-        xy = drawDeckOfCards(g, hero.getSkills(), xy.a, xy.b, cardWidth, cardHeight);
+        drawDeckOfCards(g, hero.getOtherEquipment(), xy.a, xy.b, cardWidth, cardHeight);
+        drawDeckOfCards(g, hero.getInventory(), xy.a, xy.b, cardWidth, cardHeight);
+        drawDeckOfCards(g, hero.getSkills(), xy.a, xy.b, cardWidth, cardHeight);
     }
 
     private Pair<Integer, Integer> drawDeckOfCards(Graphics2D g, Deck<DescentCard> deck, int x, int y, int cardWidth, int cardHeight) {
@@ -193,7 +193,7 @@ public class DescentHeroView extends ComponentView {
             drawCard(g, card, x, y, cardWidth, cardHeight);
             rectToCardMap.put(new Rectangle(x, y, cardWidth, cardHeight), card);
             x += cardWidth + 2;
-            if (x + cardWidth + 5 >= width) {
+            if (x + cardWidth + 50 >= width) {
                 x = 0;
                 y += cardHeight + 2;
             }
@@ -206,6 +206,9 @@ public class DescentHeroView extends ComponentView {
         g.fillRoundRect(x, y, width, height, 5, 5);
         g.setColor(Color.white);
 
+        Font f = g.getFont();
+        g.setFont(f.deriveFont(f.getSize() * 0.6f));
+
         FontMetrics fm = g.getFontMetrics();
         int h = fm.getHeight();
         Property nameProp = card.getProperty("name");
@@ -217,9 +220,17 @@ public class DescentHeroView extends ComponentView {
 
         Property XP = card.getProperty("XP");
         Property fatigue = card.getProperty("fatigue");
-        if (XP != null && fatigue != null) {  // TODO: could a card have only XP, or only fatigue? probably
+        if (XP != null || fatigue != null) {
             y += h;
-            text = "XP: " + XP + "; Fatigue: " + fatigue;
+            if (XP != null) {
+                text = "XP: " + XP;
+                if (fatigue != null) {
+                    text += "; Fatigue: " + fatigue;
+                }
+            }
+            else {
+                text = "Fatigue: " + fatigue;
+            }
             g.drawString(text, x + width / 2 - fm.stringWidth(text) / 2, y);
         }
 
@@ -251,7 +262,7 @@ public class DescentHeroView extends ComponentView {
             boolean ex = ((PropertyBoolean)card.getProperty("exhaust")).value;
             if (ex) {
                 y += h;
-                text = "Exhausts on use";
+                text = "Exhausts On Use";
                 g.drawString(text, x + width / 2 - fm.stringWidth(text) / 2, y);
             }
         }
@@ -287,9 +298,11 @@ public class DescentHeroView extends ComponentView {
                 Image toDraw = ImageIO.GetInstance().getImage(imgPath + "tokens/Surge_L.png");
                 int startX = x + width/2 - (h + pad + fm.stringWidth(surge)) / 2;
                 g.drawImage(toDraw, startX, y-h*2/3, h, h,null);
-                g.drawString(surge, startX + h + pad, y);
+                g.drawString(surge.replace("_", " "), startX + h + pad, y);
             }
         }
+
+        g.setFont(f);
 
         // Action and passive text are put as tooltips to not crowd view, below.
 
