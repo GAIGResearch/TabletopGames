@@ -449,7 +449,8 @@ public class DescentForwardModel extends StandardForwardModel {
                 endOverlordPlayerTurn(dgs);
             } else {
                 if (!_computeAvailableActions(currentState).isEmpty())
-                    return;
+                    if (!dgs.inSetup() && !dgs.canReinforce())
+                        return;
                 Figure actingFigure = dgs.getActingFigure();
                 dgs.activated.add(actingFigure);
                 dgs.logEvent(Event.GameEvent.GAME_EVENT, "End Turn: " + actingFigure.getName().replace("Hero: ", "") + "; " + actingFigure.getComponentID() + ";" + actingFigure.getPosition());
