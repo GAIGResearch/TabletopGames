@@ -27,6 +27,15 @@ public class ActionStats {
         nVisits++;
     }
 
+    public void add(ActionStats other) {
+        for (int i = 0; i < other.totValue.length; i++) {
+            totValue[i] += other.totValue[i];
+            squaredTotValue[i] += other.squaredTotValue[i];
+        }
+        nVisits += other.nVisits;
+        validVisits += other.validVisits;
+    }
+
     public double valueOf(int player) {
         if (nVisits == 0) return 0.0;
         return totValue[player] / nVisits;

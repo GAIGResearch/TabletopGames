@@ -14,10 +14,9 @@ import utilities.DeterminisationUtilities;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
+import java.util.function.BiPredicate;
 
 /**
  * <p>Game state for Euchre. Data-only: all initialisation and rule logic lives in {@link EuchreForwardModel}.</p>
@@ -221,27 +220,37 @@ public class EuchreGameState extends AbstractGameState implements ITrickTakingSt
         copy.tricksTaken = tricksTaken.clone();
         copy.teamPoints = teamPoints.clone();
         copy.knownVoids = knownVoids.copy();
-
-        if (playerId != -1 && getCoreGameParameters().partialObservable) {
-            // Other players' hands and the kitty are unknown, except for the up-card (seen by all, and then either
-            // turned down in the kitty or taken by the dealer) and, for the dealer, the card they discarded.
-            // Those stay where they are; the rest are shuffled together, keeping deck sizes and known voids.
-            // If the dealer discarded the up-card itself, the other players cannot tell whether the dealer still holds
-            // it, so for them it is shuffled with the rest.
-            Set<FrenchCard> known = new HashSet<>();
-            if (playerId == getDealer()) {
-                known.add(upCard);
-                if (dealerDiscard != null)
-                    known.add(dealerDiscard);
-            } else if (!upCard.equals(dealerDiscard)) {
-                known.add(upCard);
-            }
-            List<Deck<FrenchCard>> decks = new ArrayList<>(copy.playerHands);
-            decks.add(copy.kitty);
-            DeterminisationUtilities.reshuffle(playerId, decks, c -> !known.contains(c), redeterminisationRnd,
-                    knownVoids.permits(getCardOrder()));
-        }
         return copy;
+    }
+
+    @Override
+    public void redeterminise(int playerId) {
+        List<Deck<FrenchCard>> decks = new ArrayList<>(playerHands);
+        decks.add(kitty);
+        BiPredicate<Deck<FrenchCard>, FrenchCard> voidsPermit = knownVoids.permits(getCardOrder());
+
+        if (playerId == getDealer() || dealerDiscard == null) {
+            // Everyone knows where the up-card is until the dealer discards.
+            // After that only the dealer knows where the up-card and the discard are.
+            DeterminisationUtilities.reshuffle(playerId, decks, c -> !c.equals(upCard) && !c.equals(dealerDiscard),
+                    redeterminisationRnd, voidsPermit);
+            return;
+        }
+
+        // The other players know that an unplayed up-card is either in the dealer's hand or in the kitty.
+        // We assume it is equally likely to be the discard or any one of the cards left in the dealer's hand.
+        // If the known voids rule out the place picked, then it must be in the other one.
+        Deck<FrenchCard> dealerHand = playerHands.get(getDealer());
+        boolean discarded = redeterminisationRnd.nextInt(dealerHand.getSize() + 1) == 0;
+        Deck<FrenchCard> picked = discarded ? kitty : dealerHand;
+        Deck<FrenchCard> other = discarded ? dealerHand : kitty;
+        if (!DeterminisationUtilities.reshuffle(playerId, decks, c -> true, redeterminisationRnd,
+                voidsPermit.and((deck, c) -> !c.equals(upCard) || deck == picked)))
+            DeterminisationUtilities.reshuffle(playerId, decks, c -> true, redeterminisationRnd,
+                    voidsPermit.and((deck, c) -> !c.equals(upCard) || deck == other));
+
+        // If the up-card is in the kitty then the dealer discarded it. Otherwise any card in the kitty may be the discard.
+        dealerDiscard = kitty.contains(upCard) ? upCard : kitty.get(redeterminisationRnd.nextInt(kitty.getSize()));
     }
 
     /**

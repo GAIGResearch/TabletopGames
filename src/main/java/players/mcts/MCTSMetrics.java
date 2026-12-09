@@ -13,6 +13,58 @@ import java.util.stream.Collectors;
 
 public class MCTSMetrics implements IMetricsCollection {
 
+    /**
+     * The actions in descending order of value to the player.
+     */
+    static List<AbstractAction> sortByValue(Map<AbstractAction, ActionStats> actionValues,
+                                            Collection<AbstractAction> actionsConsidered, int player) {
+        return actionValues.keySet().stream()
+                .filter(a -> actionValues.get(a) != null) // exclude those never tried (through pruning)
+                .filter(actionsConsidered::contains)  // exclude impossible actions (from reused parts of the tree)
+                .sorted(Comparator.comparingDouble(a -> -actionValues.get(a).valueOf(player)))
+                .toList();
+    }
+
+    /**
+     * Records the columns in actionValueColumns().
+     *
+     * @param sortedActions at least two actions, from sortByValue()
+     */
+    static void recordActionValues(Map<String, Object> records, Event e, Map<AbstractAction, ActionStats> actionValues,
+                                   List<AbstractAction> sortedActions, MCTSEnums.OpponentTreePolicy treePolicy) {
+        // Action Taken and Best Action may not be the same, either due to ROBUST selection, or because of DDA
+        records.put("ActionValue", actionValues.get(e.action).valueOf(e.playerID));
+        AbstractAction bestAction = sortedActions.getFirst();
+        records.put("BestAction", bestAction.getString(e.state));
+        records.put("BestActionValue", actionValues.get(bestAction).valueOf(e.playerID));
+        // The value to each player of the acting player's best action.
+        // SelfOnly has no estimates for the other players, so we record zero.
+        boolean selfOnly = treePolicy == MCTSEnums.OpponentTreePolicy.SelfOnly ||
+                treePolicy == MCTSEnums.OpponentTreePolicy.MCGSSelfOnly;
+        for (int p = 0; p < e.state.getNPlayers(); p++)
+            records.put("BestActionValueP" + p, selfOnly ? 0.0 : actionValues.get(bestAction).valueOf(p));
+        AbstractAction secondAction = sortedActions.get(1);
+        records.put("SecondAction", secondAction.getString(e.state));
+        records.put("SecondActionValue", actionValues.get(secondAction).valueOf(e.playerID));
+        // this may just be the same as the second action
+        AbstractAction worstAction = sortedActions.getLast();
+        records.put("WorstAction", worstAction.getString(e.state));
+        records.put("WorstActionValue", actionValues.get(worstAction).valueOf(e.playerID));
+    }
+
+    static Map<String, Class<?>> actionValueColumns(int nPlayers) {
+        Map<String, Class<?>> cols = new HashMap<>();
+        cols.put("ActionValue", Double.class);
+        cols.put("BestAction", String.class);
+        cols.put("BestActionValue", Double.class);
+        for (int p = 0; p < nPlayers; p++)
+            cols.put("BestActionValueP" + p, Double.class);
+        cols.put("SecondAction", String.class);
+        cols.put("SecondActionValue", Double.class);
+        cols.put("WorstAction", String.class);
+        cols.put("WorstActionValue", Double.class);
+        return cols;
+    }
 
     public static class TreeStats extends AbstractMetric {
 
@@ -40,11 +92,7 @@ public class MCTSMetrics implements IMetricsCollection {
                 int visits = root.getVisits();
                 if (visits == 0) visits = 1;
                 Map<AbstractAction, ActionStats> actionValueEstimates = root.getActionValues();
-                List<AbstractAction> sortedActions = actionValueEstimates.keySet().stream()
-                        .filter(a -> actionValueEstimates.get(a) != null) // exclude those never tried (through pruning)
-                        .filter(actionsConsidered::contains)  // exclude impossible actions (from reused parts of the tree)
-                        .sorted(Comparator.comparingDouble(a -> -actionValueEstimates.get(a).valueOf(e.playerID)))
-                        .toList(); // in descending order of value
+                List<AbstractAction> sortedActions = sortByValue(actionValueEstimates, actionsConsidered, e.playerID);
 
                 records.put("PlayerType", mctsPlayer.toString());
                 records.put("PlayerID", e.playerID);
@@ -64,23 +112,7 @@ public class MCTSMetrics implements IMetricsCollection {
                 records.put("maxVisitProportion", (maxVisits.isPresent() ? maxVisits.getAsInt() : 0) / (double) visits);
                 records.put("Action", e.action.getString(e.state));
                 if (actionValueEstimates.containsKey(e.action)) {
-                    // Action Taken ad Best Action may not be the same, either due to ROBUST selection, or because of DDA
-                    records.put("ActionValue", actionValueEstimates.get(e.action).valueOf(e.playerID));
-                    records.put("BestAction", sortedActions.get(0).getString(e.state));
-                    records.put("BestActionValue", actionValueEstimates.get(sortedActions.get(0)).valueOf(e.playerID));
-                    AbstractAction secondAction = sortedActions.get(1); // we know there are at least 2 actions
-                    records.put("SecondAction", secondAction.getString(e.state));
-                    records.put("SecondActionValue", actionValueEstimates.get(secondAction).valueOf(e.playerID));
-                    // this may just be the same as the best action
-                    AbstractAction worstAction = sortedActions.getLast();
-                    records.put("WorstAction", worstAction.getString(e.state));
-                    if (actionValueEstimates.containsKey(worstAction)) {
-                        records.put("WorstActionValue", actionValueEstimates.get(worstAction).valueOf(e.playerID));
-                    } else {
-                   //     throw new AssertionError("WorstAction should have an estimate");
-                        System.out.println("WorstAction should have an estimate");
-                        throw new AssertionError("as above");
-                    }
+                    recordActionValues(records, e, actionValueEstimates, sortedActions, root.params.opponentTreePolicy);
                 } else {
 //                    throw new AssertionError("Action should really have an estimate");
                     System.out.println("Warning: action has no value");
@@ -121,13 +153,7 @@ public class MCTSMetrics implements IMetricsCollection {
             cols.put("NodeClashes", Integer.class);
             cols.put("maxVisitProportion", Double.class);
             cols.put("Action", String.class);
-            cols.put("ActionValue", Double.class);
-            cols.put("BestAction", String.class);
-            cols.put("BestActionValue", Double.class);
-            cols.put("SecondAction", String.class);
-            cols.put("SecondActionValue", Double.class);
-            cols.put("WorstAction", String.class);
-            cols.put("WorstActionValue", Double.class);
+            cols.putAll(actionValueColumns(nPlayersPerGame));
             cols.put("ActionsAtRoot", Integer.class);
             cols.put("ActionsConsidered", Integer.class);
             cols.put("fmCalls", Integer.class);

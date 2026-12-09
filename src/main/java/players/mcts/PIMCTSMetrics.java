@@ -21,7 +21,8 @@ public class PIMCTSMetrics implements  IMetricsCollection {
      * <p>
      * With several determinisations (ForestNode) the statistics are computed on each tree: Nodes, LeafNodes,
      * OneActionNodes and the mean-type columns are means over the trees, MaxDepth and MaxActionsAtNode the maximum,
-     * and Iterations, NodesTotal and the search counts are summed.
+     * and Iterations, NodesTotal and the search counts are summed. Action values are means over all visits to the
+     * action in any of the trees. They are missing if the action taken was not one of those searched.
      */
     public static class TreeStats extends AbstractMetric {
 
@@ -49,10 +50,15 @@ public class PIMCTSMetrics implements  IMetricsCollection {
             List<TreeStatistics> treeStats = trees.stream().map(TreeStatistics::new).toList();
             int iterations = trees.stream().mapToInt(SingleTreeNode::getVisits).sum();
             int visits = Math.max(iterations, 1);
-            Map<AbstractAction, Integer> actionVisits = new HashMap<>();
-            for (SingleTreeNode tree : trees)
-                tree.getActionValues().forEach((action, stats) -> actionVisits.merge(action, stats.nVisits, Integer::sum));
-            int maxVisits = actionVisits.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+            // a LinkedHashMap keeps the order of the tree, so that ties are broken as in MCTSMetrics
+            Map<AbstractAction, ActionStats> actionValues = new LinkedHashMap<>();
+            Set<AbstractAction> actionsConsidered = new HashSet<>();
+            for (SingleTreeNode tree : trees) {
+                tree.getActionValues().forEach((action, stats) ->
+                        actionValues.computeIfAbsent(action, a -> new ActionStats(stats.totValue.length)).add(stats));
+                actionsConsidered.addAll(tree.actionsToConsider(tree.getActionsFromOpenLoopState()));
+            }
+            int maxVisits = actionValues.values().stream().mapToInt(stats -> stats.nVisits).max().orElse(0);
 
             records.put("PlayerType", mctsPlayer.toString());
             records.put("PlayerID", e.playerID);
@@ -73,6 +79,9 @@ public class PIMCTSMetrics implements  IMetricsCollection {
             records.put("NodeClashes", searches.stream().mapToInt(n -> n.nodeClash).sum());
             records.put("maxVisitProportion", maxVisits / (double) visits);
             records.put("Action", e.action.getString(e.state));
+            List<AbstractAction> sortedActions = MCTSMetrics.sortByValue(actionValues, actionsConsidered, e.playerID);
+            if (actionValues.containsKey(e.action) && sortedActions.size() > 1)
+                MCTSMetrics.recordActionValues(records, e, actionValues, sortedActions, mctsPlayer.getParameters().opponentTreePolicy);
             records.put("ActionsAtRoot", e.actions.size());
             records.put("fmCalls", searches.stream().mapToInt(n -> n.fmCallsCount).sum() / visits);
             records.put("copyCalls", searches.stream().mapToInt(n -> n.copyCount).sum() / visits);
@@ -108,6 +117,7 @@ public class PIMCTSMetrics implements  IMetricsCollection {
             cols.put("NodeClashes", Integer.class);
             cols.put("maxVisitProportion", Double.class);
             cols.put("Action", String.class);
+            cols.putAll(MCTSMetrics.actionValueColumns(nPlayersPerGame));
             cols.put("ActionsAtRoot", Integer.class);
             cols.put("fmCalls", Integer.class);
             cols.put("copyCalls", Integer.class);

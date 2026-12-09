@@ -128,13 +128,7 @@ public class ForestNode extends SingleTreeNode {
                 if (!accumulatedActionStats.containsKey(action)) {
                     accumulatedActionStats.put(action, stats.copy());
                 } else {
-                    ActionStats accumulated = accumulatedActionStats.get(action);
-                    for (int j = 0; j < stats.totValue.length; j++) {
-                        accumulated.totValue[j] += stats.totValue[j];
-                        accumulated.squaredTotValue[j] += stats.squaredTotValue[j];
-                    }
-                    accumulated.nVisits += stats.nVisits;
-                    accumulated.validVisits += stats.validVisits;
+                    accumulatedActionStats.get(action).add(stats);
                 }
             }
         }

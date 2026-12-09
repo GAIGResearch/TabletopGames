@@ -1,6 +1,7 @@
 package games.euchre;
 
 import core.components.FrenchCard;
+import games.euchre.actions.CallTrump;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -38,10 +39,6 @@ public class EuchreCopyTest {
         return cards;
     }
 
-    /**
-     * What every redeterminised copy for the observer must keep: their own hand, the deck sizes, the cards hidden
-     * from them (as a set), the trick and discard pile, and the public fields.
-     */
     private void assertKeepsWhatTheObserverKnows(EuchreGameState copy, int observer) {
         assertEquals(cardsOf(state.getPlayerHand(observer)), cardsOf(copy.getPlayerHand(observer)));
         for (int p = 0; p < 4; p++)
@@ -51,7 +48,17 @@ public class EuchreCopyTest {
         assertEquals(cardsOf(state.getCurrentTrick()), cardsOf(copy.getCurrentTrick()));
         assertEquals(cardsOf(state.getDiscardPile()), cardsOf(copy.getDiscardPile()));
         assertEquals(state.getUpCard(), copy.getUpCard());
-        assertEquals(state.getDealerDiscard(), copy.getDealerDiscard());
+        // only the dealer can hold the up-card
+        for (int p = 0; p < 4; p++)
+            if (p != state.getDealer())
+                assertFalse("player " + p + " given the up-card", copy.getPlayerHand(p).contains(state.getUpCard()));
+        if (observer == state.getDealer() || state.getDealerDiscard() == null) {
+            assertEquals(state.getDealerDiscard(), copy.getDealerDiscard());
+        } else {
+            // the observer does not know the discard, but it must be the up-card if that is in the kitty
+            assertTrue("the discard is not in the kitty", copy.getKitty().contains(copy.getDealerDiscard()));
+            assertEquals(copy.getKitty().contains(copy.getUpCard()), copy.getUpCard().equals(copy.getDealerDiscard()));
+        }
         assertEquals(state.getTrumpSuit(), copy.getTrumpSuit());
         assertAllCardsPresent(copy);
     }
@@ -112,13 +119,27 @@ public class EuchreCopyTest {
     }
 
     @Test
-    public void onceTakenTheUpCardStaysWithTheDealerAndOnlyTheDealerKnowsTheDiscard() {
+    public void untilTheDealerDiscardsEveryoneKnowsTheyHoldTheUpCard() {
+        fm.next(state, new CallTrump(Hearts, false));    // dealer 3 has taken the 9H, and is to discard
+        assertEquals(6, state.getPlayerHand(3).getSize());
+        for (int i = 0; i < COPIES; i++) {
+            for (int observer = 0; observer < 4; observer++) {
+                EuchreGameState copy = (EuchreGameState) state.copy(observer);
+                assertKeepsWhatTheObserverKnows(copy, observer);
+                assertTrue(copy.getPlayerHand(3).contains(card("9H")));
+            }
+        }
+    }
+
+    @Test
+    public void onlyTheDealerKnowsTheDiscard() {
         startPlay(state, Hearts, 1, "KC");               // dealer 3 took the 9H and discarded the KC
         int discardMovedForOthers = 0, kittyChangedForDealer = 0;
+        Set<FrenchCard> discardsForOthers = new HashSet<>();
         for (int i = 0; i < COPIES; i++) {
             EuchreGameState copy = (EuchreGameState) state.copy(1);
             assertKeepsWhatTheObserverKnows(copy, 1);
-            assertTrue(copy.getPlayerHand(3).contains(card("9H")));
+            discardsForOthers.add(copy.getDealerDiscard());
             if (!copy.getKitty().contains(card("KC")))
                 discardMovedForOthers++;
 
@@ -130,26 +151,91 @@ public class EuchreCopyTest {
         }
         // a non-dealer does not know the discard: it can be anywhere hidden
         assertTrue("the discard never left the kitty in a non-dealer's copy", discardMovedForOthers > 0);
+        assertTrue("only ever discarded " + discardsForOthers, discardsForOthers.size() > 5);
         // the dealer knows only their own discard in the kitty: the other 3 kitty cards are redeterminised
         assertTrue("the dealer's copy never changed the rest of the kitty", kittyChangedForDealer > 0);
     }
 
     @Test
-    public void anUpCardTheDealerDiscardedIsNotFixedForTheOthers() {
-        startPlay(state, Hearts, 1, "9H");               // dealer 3 took the 9H and discarded it again
-        int upCardMoved = 0;
+    public void theOthersCannotTellWhetherTheDealerKeptTheUpCard() {
+        // Dealer 3 took the 9H, and then discarded either the KC or the 9H itself. The other players cannot tell
+        // which of the dealer's 6 cards was discarded, so in both cases it is the 9H in 1/6 of their copies.
+        int copies = 3000;
+        for (String discard : new String[]{"KC", "9H"}) {
+            setup();
+            startPlay(state, Hearts, 1, discard);
+            for (int observer = 0; observer < 3; observer++) {
+                int inKitty = 0;
+                for (int i = 0; i < copies; i++) {
+                    EuchreGameState copy = (EuchreGameState) state.copy(observer);
+                    assertKeepsWhatTheObserverKnows(copy, observer);
+                    if (copy.getKitty().contains(card("9H")))
+                        inKitty++;
+                }
+                assertEquals("up-card in the kitty for player " + observer + " after discarding " + discard,
+                        1 / 6.0, inKitty / (double) copies, 0.04);
+            }
+            for (int i = 0; i < COPIES; i++) {
+                EuchreGameState dealerCopy = (EuchreGameState) state.copy(3);
+                assertKeepsWhatTheObserverKnows(dealerCopy, 3);
+                assertEquals(discard.equals("9H"), dealerCopy.getKitty().contains(card("9H")));
+            }
+        }
+    }
+
+    @Test
+    public void aDealerKnownToBeVoidInTrumpsDiscardedTheUpCard() {
+        startPlay(state, Hearts, 1, "9H");
+        giveHand(state, 3, "KD", "AC", "KC", "JC");      // the KH has been played, so the dealer has no hearts
+        state.knownVoids.get(3).add(Hearts);
         for (int i = 0; i < COPIES; i++) {
             EuchreGameState copy = (EuchreGameState) state.copy(1);
             assertKeepsWhatTheObserverKnows(copy, 1);
-            if (!copy.getKitty().contains(card("9H")))
-                upCardMoved++;
-
-            EuchreGameState dealerCopy = (EuchreGameState) state.copy(3);
-            assertKeepsWhatTheObserverKnows(dealerCopy, 3);
-            assertTrue(dealerCopy.getKitty().contains(card("9H")));
+            assertEquals(card("9H"), copy.getDealerDiscard());
+            for (FrenchCard c : copy.getPlayerHand(3).getComponents())
+                assertNotEquals("dealer given " + c, Hearts, copy.getCardOrder().suitOf(c));
         }
-        // the others cannot tell whether the dealer kept the up-card
-        assertTrue("the discarded up-card never left the kitty in a non-dealer's copy", upCardMoved > 0);
+    }
+
+    @Test
+    public void aDealerWhoCanOnlyHoldTheUpCardKeptIt() {
+        // the dealer's last card must be a heart, and the 9H is the only heart that has not been played
+        arrangeDeal(state, "9H",
+                cards("9S", "10S", "JS", "AH", "9D"),
+                cards("QS", "KS", "AS", "10H", "10D"),
+                cards("QD", "AD", "QH", "JH", "JD"),
+                cards("KD", "KH", "AC", "KC", "JC"));
+        startPlay(state, Hearts, 1, "KC");
+        arrangeLastTrick(state, 0, new int[]{1, 1, 1, 1}, "9S", "10S", "QD", "9H");
+        state.knownVoids.get(3).addAll(Set.of(Spades, Diamonds, Clubs));
+        for (int i = 0; i < COPIES; i++) {
+            EuchreGameState copy = (EuchreGameState) state.copy(1);
+            assertKeepsWhatTheObserverKnows(copy, 1);
+            assertTrue(copy.getPlayerHand(3).contains(card("9H")));
+        }
+    }
+
+    @Test
+    public void onceTheDealerPlaysTheUpCardTheDiscardIsAnotherCard() {
+        startPlay(state, Hearts, 1, "KC");
+        arrangeTrick(state, 3, "9H");
+        for (int i = 0; i < COPIES; i++) {
+            EuchreGameState copy = (EuchreGameState) state.copy(1);
+            assertKeepsWhatTheObserverKnows(copy, 1);
+            assertNotEquals(card("9H"), copy.getDealerDiscard());
+        }
+    }
+
+    @Test
+    public void theDealersViewOfAnotherPlayersCopyKeepsThatCopysDiscard() {
+        startPlay(state, Hearts, 1, "KC");
+        for (int i = 0; i < COPIES; i++) {
+            EuchreGameState copy = (EuchreGameState) state.copy(1);
+            EuchreGameState dealerCopy = (EuchreGameState) copy.copy(3);
+            assertEquals(cardsOf(copy.getPlayerHand(3)), cardsOf(dealerCopy.getPlayerHand(3)));
+            assertEquals(copy.getDealerDiscard(), dealerCopy.getDealerDiscard());
+            assertTrue(dealerCopy.getKitty().contains(copy.getDealerDiscard()));
+        }
     }
 
     @Test
