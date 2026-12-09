@@ -34,9 +34,7 @@ import games.descent2e.actions.tokens.Search;
 import games.descent2e.actions.tokens.TokenAction;
 import games.descent2e.components.*;
 import games.descent2e.components.tokens.DToken;
-import games.descent2e.concepts.GameOverCondition;
-import games.descent2e.concepts.HeroicFeat;
-import games.descent2e.concepts.Quest;
+import games.descent2e.concepts.*;
 import org.sparkproject.guava.collect.Iterables;
 import utilities.Pair;
 import utilities.Vector2D;
@@ -92,14 +90,36 @@ public class DescentForwardModel extends StandardForwardModel {
         // Some encounters use Fatigue in the Heroes Side pool to act as a turn timer, so we can track it here
         dgs.heroesSide = new Figure("Heroes Side", -1);
         dgs.heroesSide.setTokenType("Heroes Side");
-        dgs.heroesSide.setAttribute(Figure.Attribute.Fatigue, new Counter(0, 0, 8, "Heroes Side Fatigue"));
 
         // Overlord setup
         dgs.overlordPlayer = 0;  // First player is always the overlord
         // Overlord will also have a figure, but not on the board (to store xp and skill info)
         dgs.overlord = new Figure("Overlord", -1);
         // TODO: read the following from quest setup
-        dgs.overlord.setAttribute(Figure.Attribute.Fatigue, new Counter(0, 0, 7, "Overlord Fatigue"));
+        int heroFatigueMax = 0;
+        int overLordFatigueMax = 0;
+        for (GameOverCondition condition : dgs.currentQuest.getGameOverConditions()) {
+            if (condition instanceof CountGameOver count) {
+                CountGameFeature.CountType type = count.getFeature().getCounting();
+                if (type.getAttribute() == null) continue;
+                if (type.getAttribute().equals(Fatigue)) {
+                    switch (count.getFeature().getFigure()) {
+                        case "Overlord" -> {
+                            if (count.getResultOverlord().equals(GameResult.WIN_GAME))
+                                overLordFatigueMax = count.getTarget();
+                        }
+                        case "Heroes" -> {
+                            if (count.getResultHeroes().equals(GameResult.WIN_GAME))
+                                heroFatigueMax = count.getTarget();
+                        }
+                    }
+                }
+            }
+        }
+
+        dgs.heroesSide.setAttribute(Figure.Attribute.Fatigue, new Counter(0, 0, heroFatigueMax, "Heroes Side Fatigue"));
+
+        dgs.overlord.setAttribute(Figure.Attribute.Fatigue, new Counter(0, 0, overLordFatigueMax, "Overlord Fatigue"));
         dgs.overlord.setTokenType("Overlord");
         // Overlord is player 0, first hero is player 1
         dgs.setTurnOwner(1);
@@ -577,6 +597,8 @@ public class DescentForwardModel extends StandardForwardModel {
             // we have reached the overlord player
             endPlayerTurn(dgs, 0);  // we just move on to the next player
             overlordCheckFatigue(dgs, true);
+            if (checkEndOfGame(dgs))
+                return;
             checkReinforcements(dgs, true);
             // reset all monsters for acting
             dgs.monsterActingNext = -1;
@@ -685,6 +707,8 @@ public class DescentForwardModel extends StandardForwardModel {
             // Overlord has no more monsters to activate
             endPlayerTurn(dgs);
             overlordCheckFatigue(dgs, false);
+            if (checkEndOfGame(dgs))
+                return;
 
             // Reset figures for the next round
             for (Figure f : dgs.getHeroes()) {

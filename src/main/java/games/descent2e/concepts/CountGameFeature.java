@@ -8,7 +8,6 @@ import games.descent2e.components.Figure;
 import games.descent2e.components.Monster;
 import games.descent2e.components.tokens.DToken;
 import org.json.simple.JSONObject;
-import utilities.Utils;
 
 import java.util.ArrayList;
 import java.util.Objects;
@@ -16,6 +15,10 @@ import java.util.Objects;
 public class CountGameFeature {
     CountType countingWhat;
     String figureNameContains;
+
+    public CountType getCounting() {
+        return countingWhat;
+    }
 
     public int count(DescentGameState gs) {
         ArrayList<Figure> figures = new ArrayList<>();
@@ -82,12 +85,16 @@ public class CountGameFeature {
         return countingWhat == that.countingWhat && Objects.equals(figureNameContains, that.figureNameContains);
     }
 
+    public String getFigure() {
+        return figureNameContains;
+    }
+
     @Override
     public int hashCode() {
         return Objects.hash(countingWhat, figureNameContains);
     }
 
-    enum CountType {
+    public enum CountType {
         NFiguresAlive,  // how many of the figures are alive
         Attribute,  // sum of values of specific attribute
         Token;
@@ -105,6 +112,12 @@ public class CountGameFeature {
                 case Token:
                     return tokenType.name();
             }
+            return null;
+        }
+
+        public Figure.Attribute getAttribute(){
+            if (attributeType != null)
+                return attributeType;
             return null;
         }
     }

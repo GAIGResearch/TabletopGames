@@ -81,12 +81,16 @@ public class CountGameOver extends GameOverCondition {
     enum ComparisonType {
         More,
         Less,
-        Equal;
+        Equal,
+        MoreEqual,
+        LessEqual;
         public boolean compare(int a, int b) {
             return switch (this) {
                 case More -> a > b;
                 case Less -> a < b;
                 case Equal -> a == b;
+                case MoreEqual -> a >= b;
+                case LessEqual -> a <= b;
             };
         }
 
@@ -96,7 +100,25 @@ public class CountGameOver extends GameOverCondition {
                 case More -> ">";
                 case Less -> "<";
                 case Equal -> "=";
+                case MoreEqual -> ">=";
+                case LessEqual -> "<=";
             };
         }
+    }
+
+    public int getTarget() {
+        return target;
+    }
+
+    public CountGameFeature getFeature() {
+        return countFeature;
+    }
+
+    public CoreConstants.GameResult getResultOverlord() {
+        return resultOverlord;
+    }
+
+    public CoreConstants.GameResult getResultHeroes() {
+        return resultHeroes;
     }
 }

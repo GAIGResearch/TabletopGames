@@ -213,9 +213,21 @@ public class DescentGUI extends AbstractGUIManager {
         }
         currentQuestLabel.setText("Quest: " + dgs.getCurrentQuest().getName());
 
-        heroFatigueLabel.setText("Heroes' Fatigue: " + dgs.getHeroesSide().getAttribute(Figure.Attribute.Fatigue));
+        if (dgs.getHeroesSide().getAttributeMax(Figure.Attribute.Fatigue) > 0) {
+            heroFatigueLabel.setText("Heroes' Fatigue: " + dgs.getHeroesSide().getAttribute(Figure.Attribute.Fatigue));
+            heroFatigueLabel.setVisible(true);
+        }
+        else
+            heroFatigueLabel.setVisible(false);
 
-        overlordFatigueLabel.setText("Overlord's Fatigue: " + dgs.getOverlord().getAttribute(Figure.Attribute.Fatigue));
+        if (dgs.getOverlord().getAttributeMax(Figure.Attribute.Fatigue) > 0) {
+            overlordFatigueLabel.setText("Overlord's Fatigue: " + dgs.getOverlord().getAttribute(Figure.Attribute.Fatigue) + " / " + dgs.getOverlord().getAttributeMax(Figure.Attribute.Fatigue));
+            overlordFatigueLabel.setVisible(true);
+        }
+        else
+            overlordFatigueLabel.setVisible(false);
+
+
     }
 
     protected void updateActionButtons(AbstractPlayer player, AbstractGameState gameState) {
