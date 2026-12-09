@@ -10,6 +10,7 @@ import games.descent2e.actions.TriggerAttributeTest;
 import games.descent2e.actions.Triggers;
 import games.descent2e.components.DescentCard;
 import games.descent2e.components.Figure;
+import games.descent2e.components.Monster;
 import utilities.Pair;
 
 import java.util.ArrayList;
@@ -62,6 +63,7 @@ public class Caltrops extends TriggerAttributeTest {
         if (getTargets().isEmpty()) return false;
         Figure target = (Figure) dgs.getComponentById(getTargets().get(0));
         if (target == null) return false;
+        if (!(target instanceof Monster)) return false;
 
         Pair<Integer, AbstractAction> lastAction = Iterables.getLast(dgs.getHistory());
         if (lastAction.a != target.getOwnerId() || !(lastAction.b instanceof Move))
