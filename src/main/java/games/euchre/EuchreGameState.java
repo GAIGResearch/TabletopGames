@@ -7,6 +7,7 @@ import core.components.Deck;
 import core.components.FrenchCard;
 import games.GameType;
 import games.tricktaking.CardOrder;
+import games.tricktaking.IForgettableVoids;
 import games.tricktaking.ITrickTakingState;
 import games.tricktaking.KnownVoids;
 import games.tricktaking.Trick;
@@ -38,9 +39,12 @@ import java.util.function.BiPredicate;
  *     <li>tricksTaken - the tricks each player has won this deal</li>
  *     <li>teamPoints - the points each team has scored for completed deals</li>
  *     <li>knownVoids - the suits each player is publicly known not to hold this deal</li>
+ *     <li>rememberUpCard - whether this state and its copies use what is known of where the up-card went (see
+ *     {@link EuchreKnowledgeDecorator})</li>
  * </ul>
  */
-public class EuchreGameState extends AbstractGameState implements ITrickTakingState<FrenchCard, FrenchCard.Suite> {
+public class EuchreGameState extends AbstractGameState implements ITrickTakingState<FrenchCard, FrenchCard.Suite>,
+        IForgettableVoids<FrenchCard.Suite> {
 
     List<Deck<FrenchCard>> playerHands;
     Deck<FrenchCard> kitty;
@@ -55,6 +59,7 @@ public class EuchreGameState extends AbstractGameState implements ITrickTakingSt
     int[] tricksTaken;
     int[] teamPoints;
     KnownVoids<FrenchCard.Suite> knownVoids;
+    boolean rememberUpCard = true;
 
     public EuchreGameState(AbstractParameters gameParameters, int nPlayers) {
         super(gameParameters, nPlayers);
@@ -220,16 +225,51 @@ public class EuchreGameState extends AbstractGameState implements ITrickTakingSt
         copy.tricksTaken = tricksTaken.clone();
         copy.teamPoints = teamPoints.clone();
         copy.knownVoids = knownVoids.copy();
+        copy.rememberUpCard = rememberUpCard;
         return copy;
+    }
+
+    public boolean isUpCardRemembered() {
+        return rememberUpCard;
+    }
+
+    /**
+     * Forgets the known voids unless {@code voids} is true, and where the up-card went unless {@code upCard} is true,
+     * in this state and every copy made from it. Knowledge once forgotten is not regained. If anything is forgotten,
+     * the state is redeterminised from the player's perspective.
+     */
+    public void restrictKnowledge(boolean voids, boolean upCard, int playerId) {
+        boolean forgotten = !voids && knownVoids.forget();
+        if (!upCard && rememberUpCard) {
+            rememberUpCard = false;
+            forgotten = true;
+        }
+        if (forgotten)
+            redeterminise(playerId);
     }
 
     @Override
     public void redeterminise(int playerId) {
+        if (playerId < 0 || !getCoreGameParameters().partialObservable) return;
         List<Deck<FrenchCard>> decks = new ArrayList<>(playerHands);
         decks.add(kitty);
         BiPredicate<Deck<FrenchCard>, FrenchCard> voidsPermit = knownVoids.permits(getCardOrder());
+        boolean dealer = playerId == getDealer();
+        // While players decide whether to take the up-card's suit, it is in view on top of the kitty.
+        // After that a player who forgets where it went treats it as any other card they cannot see.
+        boolean upCardKnown = rememberUpCard || isFirstBiddingRound();
 
-        if (playerId == getDealer() || dealerDiscard == null) {
+        if (!upCardKnown) {
+            // the dealer still knows their own discard
+            DeterminisationUtilities.reshuffle(playerId, decks, c -> !(dealer && c.equals(dealerDiscard)),
+                    redeterminisationRnd, voidsPermit);
+            // for the other players any card in the kitty may be the discard
+            if (!dealer && dealerDiscard != null)
+                dealerDiscard = kitty.get(redeterminisationRnd.nextInt(kitty.getSize()));
+            return;
+        }
+
+        if (dealer || dealerDiscard == null) {
             // Everyone knows where the up-card is until the dealer discards.
             // After that only the dealer knows where the up-card and the discard are.
             DeterminisationUtilities.reshuffle(playerId, decks, c -> !c.equals(upCard) && !c.equals(dealerDiscard),
@@ -286,13 +326,14 @@ public class EuchreGameState extends AbstractGameState implements ITrickTakingSt
                 trumpSuit == that.trumpSuit &&
                 Arrays.equals(tricksTaken, that.tricksTaken) &&
                 Arrays.equals(teamPoints, that.teamPoints) &&
-                Objects.equals(knownVoids, that.knownVoids);
+                Objects.equals(knownVoids, that.knownVoids) &&
+                rememberUpCard == that.rememberUpCard;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(super.hashCode(), playerHands, kitty, upCard, dealerDiscard, currentTrick, discardPile,
-                trumpSuit == null ? -1 : trumpSuit.ordinal(), maker, alone, passes, knownVoids)
+                trumpSuit == null ? -1 : trumpSuit.ordinal(), maker, alone, passes, knownVoids, rememberUpCard)
                 + 31 * Arrays.hashCode(tricksTaken) + 961 * Arrays.hashCode(teamPoints);
     }
 }

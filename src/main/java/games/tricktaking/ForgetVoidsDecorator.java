@@ -14,9 +14,9 @@ import java.util.List;
  *
  * <p>This differs from a game's {@code rememberVoids} parameter, which applies to every player.</p>
  *
- * <p>The game state must implement {@link IForgettableVoids} (so far: Whist). The decorator does nothing in a game
- * with no known voids, and fails in a trick-taking game that does not yet support forgetting them, rather than
- * silently leaving the agent with full knowledge.</p>
+ * <p>The game state must implement {@link IForgettableVoids} (so far: Whist and Euchre). The decorator does nothing
+ * in a game with no known voids, and fails in a trick-taking game that does not yet support forgetting them, rather
+ * than silently leaving the agent with full knowledge.</p>
  *
  * <p>In a player's JSON:</p>
  * <pre>
