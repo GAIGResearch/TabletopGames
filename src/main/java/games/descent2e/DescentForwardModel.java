@@ -283,7 +283,18 @@ public class DescentForwardModel extends StandardForwardModel {
         // Set up tokens
         dgs.tokens = new ArrayList<>();
         for (DToken.DTokenDef def : firstQuest.getTokens()) {
-            int n = (def.getSetupHowMany().equalsIgnoreCase("nHeroes") ? dgs.getHeroes().size() : Integer.parseInt(def.getSetupHowMany()));
+            int n = 0;
+            String howMany = def.getSetupHowMany();
+            if (howMany.contains("nHeroes")) {
+                if (howMany.equalsIgnoreCase("nHeroes"))
+                    n = dgs.getHeroes().size();
+                else {
+                    switch (howMany.split(";")[1]) {
+                        default -> n = dgs.getHeroes().size() >= Integer.parseInt(howMany.split(";")[1]) ? 1 : 0;
+                    }
+                }
+            }
+            else n = Integer.parseInt(def.getSetupHowMany());
             // Find position, if only 1 value for all this is a tile where they have to go, pick random locations
             // TODO let overlord pick locations if not fixed
             String tileName = null;
@@ -296,7 +307,7 @@ public class DescentForwardModel extends StandardForwardModel {
                     // Find fixed location
                     String loc = def.getLocations()[i];
                     if (loc == null) continue;
-                    String[] split = def.getLocations()[i].split("-");
+                    String[] split = def.getLocations()[i].split(":");
                     tileName = split[0];
                     String[] splitPos = split[1].split(";");
                     Vector2D locOnTile = new Vector2D(Integer.parseInt(splitPos[0]), Integer.parseInt(splitPos[1]));
@@ -314,9 +325,9 @@ public class DescentForwardModel extends StandardForwardModel {
                     while (location == null) {
                         do loc = randomLoc.get(rnd.nextInt(randomLoc.size()));
                         while (previousRandom.contains(loc));
-                        if (loc.contains("-")) {
-                            Map<Vector2D, Vector2D> tile = dgs.gridReferences.get(loc.split("-")[0]);
-                            String coords = loc.split("-")[1];
+                        if (loc.contains(":")) {
+                            Map<Vector2D, Vector2D> tile = dgs.gridReferences.get(loc.split(":")[0]);
+                            String coords = loc.split(":")[1];
                             Vector2D pos = new Vector2D(Integer.parseInt(coords.split(";")[0]), Integer.parseInt(coords.split(";")[1]));
                             List<Vector2D> possible = List.copyOf(tile.values());
 
@@ -341,9 +352,9 @@ public class DescentForwardModel extends StandardForwardModel {
                 }
                 else if (!tileName.equalsIgnoreCase("player") && !tileName.equalsIgnoreCase("")) {
                     // Get a specific tile
-                    if (tileName.contains("-")) {
-                        Map tile = dgs.gridReferences.get(tileName.split("-")[0]);
-                        String coords = tileName.split("-")[1];
+                    if (tileName.contains(":")) {
+                        Map tile = dgs.gridReferences.get(tileName.split(":")[0]);
+                        String coords = tileName.split(":")[1];
                         Vector2D pos = new Vector2D(Integer.parseInt(coords.split(";")[0]), Integer.parseInt(coords.split(";")[1]));
                         for (int j = 0; j < tile.size(); j++) {
                             if (tile.values().toArray()[j].equals(pos)) {

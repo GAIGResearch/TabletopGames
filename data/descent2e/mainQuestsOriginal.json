@@ -8,7 +8,7 @@
     ],
     "tokens": [
       ["Villager", "Wounded Clergy", "nHeroes", ["8A"], ""],
-      ["Search", "Search action", "nHeroes", ["21A-3;1", "9A-3;3", "11A-1;3", "4A-3;1"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
+      ["Search", "Search action", "nHeroes", ["21A:3;1", "9A:3;3", "11A:1;3", "4A:3;1"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
       ["WhiteObjective", "Acolyte", "1", ["player"], "AttributeModifier:MovePoints:-1;Effect:AcolyteAction;Effect:TradeAcolyte"]
     ],
     "rules": [
@@ -101,9 +101,9 @@
       ["open:group", "12A"]
     ],
     "tokens": [
-      ["Search", "Search action", "nHeroes", ["6A-1;2", "3A-4;4", "21A-1;3", "12A-4;1"], ""],
+      ["Search", "Search action", "nHeroes", ["6A:1;2", "3A:4;4", "21A:1;3", "12A:4;1"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
       ["MysteryObjective", "???", "5", ["random"], "Effect:PickupObjective"],
-      ["BlueObjective", "Not", "4", [""], "Effect:PickupObjective"],
+      ["BlueObjective", "???", "4", [""], "Effect:PickupObjective"],
       ["RedObjective", "Key", "1", [""], "Effect:PickupObjective"]
     ],
     "rules": [
@@ -155,7 +155,7 @@
         [4, 6],
         [4, 3]]
     ],
-    "random-tokens" : ["3A-0;1","3A-1;1","3A-2;1","3A-3;1","3A-4;1","3A-5;1"],
+    "random-tokens" : ["3A:0;1","3A:1;1","3A:2;1","3A:3;1","3A:4;1","3A:5;1"],
     "next-quest": ["Rellegar's Rest 2"],
     "next-side-quests": [0, 1]
   },
@@ -169,10 +169,18 @@
       ["Elemental:group", "3B"]
     ],
     "tokens": [
-      ["Search", "Search action", "nHeroes", [null, null, "13B-4;4", null], ""]
+      ["Search", "Search action", "nHeroes;3", ["13B:4;4"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
+      ["Search", "Search action", "3", ["13B:1;2","13B:1;4","13B:3;1"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
+      ["SearchSpecial", "Stolen Treasure", "1", [""], "Effect:Escape"],
+      ["BlueObjective", "Pillar", "4", ["3B:4;4", "24B:1;5", "19B:3;5", "endcap1B-1:2;1"], ""],
+      ["MysteryObjective", "???", "4", ["random"], "Effect:PickupObjective"],
+      ["Other", "Escape", "1", [""], ""]
     ],
     "rules": [
-      ["overlord reinforcements", "END_TURN", "SpawnMonster:Goblin Archer:1:entrance1B"]
+      ["overlord reinforcements", "END_TURN", "SpawnMonster:Goblin Archer:1:entrance1B"],
+      ["Token:MysteryObjective", "START_GAME", "ComponentName:Key:Random"],
+      ["Token:Search", "SEARCH", "Give:SearchSpecial:Random"],
+      ["Token:SearchSpecial", "ESCAPE", "Escape:exit1B"]
     ],
     "game-over": [
       {
@@ -187,13 +195,10 @@
         "result-overlord": "WIN_GAME"
       },
       {
-        "id": "CountGameOver",
-        "count": {
-          "type": "NFiguresAlive",
-          "figureNameContains": "Goblin Archer"
-        },
-        "target": 0,
-        "comparison-type": "Equal",
+        "id": "DeliverGameOver",
+        "token": "Escape",
+        "figure": "Hero",
+        "destination": "exit1B",
         "result-heroes": "WIN_GAME",
         "result-overlord": "LOSE_GAME"
       },
@@ -213,7 +218,8 @@
     "boards": [
       "rellegars-rest-2"
     ],
-    "starting-tile" : "entrance1B",
+    "starting-tile" : "exit1B",
+    "random-tokens" : ["21B:1;5", "21B:1;4", "21B:3;4", "21B:3;5"],
     "next-quest": ["Blood Will Tell", "The Baron Returns"],
     "next-side-quests": [0, 1]
   },

@@ -17,6 +17,7 @@ import games.descent2e.components.cards.ShopCard;
 import games.descent2e.components.tokens.DToken;
 import utilities.Vector2D;
 
+import java.util.Collections;
 import java.util.List;
 
 import static utilities.Utils.getNeighbourhood;
@@ -51,6 +52,7 @@ public class Search extends TokenAction<Search> {
         Vector2D loc = hero.getPosition();
         GridBoard board = gs.getMasterBoard();
         List<Vector2D> neighbours = getNeighbourhood(loc.getX(), loc.getY(), board.getWidth(), board.getHeight(), true);
+        neighbours.add(loc);
         for (DToken token: gs.getTokens()) {
             if (token.getDescentTokenType() == DescentTypes.DescentToken.Search && neighbours.contains(token.getPosition())) {
                 return true;
@@ -79,12 +81,17 @@ public class Search extends TokenAction<Search> {
     public boolean execute(DescentGameState gs) {
 
         Hero f = (Hero) gs.getActingFigure();
+        DToken searchToken = (DToken) gs.getComponentById(tokenID);
 
         if (!freeSearch)
             f.getNActionsExecuted().increment();
 
+        if (checkSearchRules(gs, f)) {
+            searchToken.setPosition(null);  // Take off the map
+            return true;
+        }
+
         Deck<Card> searchCards = gs.getSearchCards();
-        DToken searchToken = (DToken) gs.getComponentById(tokenID);
         if (searchCards != null) {
             SearchCard card = (SearchCard) searchCards.draw();
             if (card.getComponentName().equals("Treasure Chest")) {
@@ -105,6 +112,35 @@ public class Search extends TokenAction<Search> {
             }
             searchToken.setPosition(null);  // Take off the map
             return true;
+        }
+        return false;
+    }
+
+    boolean checkSearchRules(DescentGameState dgs, Hero f) {
+        for (String[] rule : dgs.getCurrentQuest().getRules()) {
+            if (rule[1].toUpperCase().contains("SEARCH")) {
+                switch (rule[2].split(":")[0]) {
+                    case "Give" -> {
+                        for (DToken token : dgs.getTokens()) {
+                            if (token.getDescentTokenType().name().equals(rule[2].split(":")[1])) {
+                                if (token.getOwnerId() != -1) return false;
+                                // If there's a random chance, we have to roll for it
+                                if (rule[2].split(":").length > 2) {
+                                    if (rule[2].split(":")[2].equalsIgnoreCase("Random")) {
+                                        List<DToken> searches = dgs.getTokens().stream().filter(t -> t.getTokenType().equals(((DToken) dgs.getComponentById(tokenID)).getTokenType())).toList();
+                                        List<DToken> remaining = new java.util.ArrayList<>(searches.stream().filter(t -> t.getPosition() != null).toList());
+                                        Collections.shuffle(remaining);
+                                        if (remaining.get(0).getComponentID() != tokenID)
+                                            return false;
+                                    }
+                                }
+                                token.setOwnerId(f.getComponentID());
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
         }
         return false;
     }

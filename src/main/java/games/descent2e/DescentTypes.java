@@ -199,6 +199,7 @@ public class DescentTypes {
         RedObjective("redobjective.png", 1),
         WhiteObjective("whiteobjective.png", 1),
         MysteryObjective("mysteryobjective.png", 1),
+        Other ("mysteryobjective.png", 1),
         Door("door.png", 1);
 
         String imgPath;
