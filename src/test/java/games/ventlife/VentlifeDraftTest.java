@@ -1,5 +1,6 @@
 package games.ventlife;
 
+import core.components.grid.HexCoord.Direction;
 import core.actions.AbstractAction;
 import games.ventlife.actions.DraftSpecies;
 import games.ventlife.actions.PlaceTile;
@@ -41,7 +42,7 @@ public class VentlifeDraftTest {
                 assertEquals("supply of " + s + " for player " + p, inPlay.contains(s) ? tokens : 0,
                         state.getSupply(p, s));
         Set<AbstractAction> first = new HashSet<>();
-        for (int o = 0; o < 6; o++)
+        for (Direction o : Direction.values())
             first.add(new PlaceTile(heldTile(state), hex(0, 0), o));
         assertEquals(first, legalSet(state, fm));
     }

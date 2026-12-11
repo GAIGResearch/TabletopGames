@@ -1,5 +1,6 @@
 package games.ventlife;
 
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.components.Creature;
 import org.junit.Before;
 import org.junit.Test;
@@ -32,7 +33,7 @@ public class VentlifeSnailDisplacementTest {
     private void downhillBeforeTile5() {
         useSpecies(state);
         buildStandardField(state, fm, 5);
-        place(state, fm, DIFFUSE, MAT, hex(0, 2), 2);
+        place(state, fm, DIFFUSE, MAT, hex(0, 2), Direction.SW);
         useSpecies(state, SNAIL);
         assertEquals(0, state.getCurrentPlayer());
     }
@@ -40,7 +41,7 @@ public class VentlifeSnailDisplacementTest {
     /** The current player places tile 5, M/D at ((0,0),1). */
     private void placeTile5() {
         giveTile(state, state.getCurrentPlayer(), MAT, DIFFUSE);
-        fm.next(state, placeTile(state, hex(0, 0), 1));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.SE));
     }
 
     @Test

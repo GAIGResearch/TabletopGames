@@ -4,6 +4,8 @@ import core.AbstractForwardModel;
 import core.CoreConstants;
 import core.Game;
 import core.actions.AbstractAction;
+import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.actions.Displace;
 import games.ventlife.actions.PlaceCreature;
 import games.ventlife.actions.PlaceTile;
@@ -34,7 +36,7 @@ public class VentlifeGameFlowTest {
         // 48 tiles, 3 in hands
         assertEquals(45, state.getDrawDeck().getSize());
 
-        takeTurn(state, fm, placeTile(state, hex(0, 0), 1));
+        takeTurn(state, fm, placeTile(state, hex(0, 0), Direction.SE));
         assertEquals(1, state.getCurrentPlayer());
         assertEquals(VentlifeGameState.Phase.PLACE_TILE, state.getGamePhase());
         assertEquals(List.of(tile(MAT, MAT)), state.getHand(0).getComponents());
@@ -42,12 +44,12 @@ public class VentlifeGameFlowTest {
         assertEquals(44, state.getDrawDeck().getSize());
 
         // (1,0), (1,1), (2,0) touch the Smoker at (0,0)
-        takeTurn(state, fm, placeTile(state, hex(1, 0), 0));
+        takeTurn(state, fm, placeTile(state, hex(1, 0), Direction.EAST));
         assertEquals(2, state.getCurrentPlayer());
         assertEquals(List.of(tile(BASALT, BASALT)), state.getHand(1).getComponents());
 
         // plateau on (0,0) [tile 0], (0,1) [tile 0], (1,0) [tile 1]
-        takeTurn(state, fm, placeTile(state, hex(0, 0), 0));
+        takeTurn(state, fm, placeTile(state, hex(0, 0), Direction.EAST));
         assertEquals(0, state.getCurrentPlayer());
         assertEquals(List.of(tile(DIFFUSE, DIFFUSE)), state.getHand(2).getComponents());
         assertEquals(new HexCell(SMOKER, 2, 2), state.getCell(hex(0, 0)));
@@ -59,7 +61,7 @@ public class VentlifeGameFlowTest {
 
     /** Plays the tile without the creature step, asserting the step is skipped (the turn passes straight on). */
     private static void placeSkippingCreatures(VentlifeGameState state, AbstractForwardModel fm, Terrain left,
-                                               Terrain right, Hex smoker, int orientation) {
+                                               Terrain right, HexCoord smoker, Direction orientation) {
         int player = state.getCurrentPlayer();
         giveTile(state, player, left, right);
         fm.next(state, placeTile(state, smoker, orientation));
@@ -82,14 +84,14 @@ public class VentlifeGameFlowTest {
 
         // P0, tile 0 B/D at ((0,0),1): one worm on the level-1 Smoker (0,0) (the bonus is also offered)
         giveTile(state, 0, BASALT, DIFFUSE);
-        fm.next(state, placeTile(state, hex(0, 0), 1));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.SE));
         assertEquals(Set.of(worm(hex(0, 0), 1), worm(hex(0, 0), 2)), legalSet(state, fm));
         fm.next(state, worm(hex(0, 0), 1));
         assertEquals(1, state.getGameScore(0), 0);
 
         // P1, tile 1 D/M at ((1,0),0): (0,0) is occupied, so only (1,0)
         giveTile(state, 1, DIFFUSE, MAT);
-        fm.next(state, placeTile(state, hex(1, 0), 0));
+        fm.next(state, placeTile(state, hex(1, 0), Direction.EAST));
         assertEquals(Set.of(worm(hex(1, 0), 1), worm(hex(1, 0), 2)), legalSet(state, fm));
         fm.next(state, worm(hex(1, 0), 1));
         assertEquals(1, state.getGameScore(1), 0);
@@ -97,7 +99,7 @@ public class VentlifeGameFlowTest {
 
         // P0, tile 2 M/B at ((0,0),0): P0's worm climbs to level 2; P1's worm under the right hex (1,0) returns.
         // No empty Smoker is left, so P0's creature step is skipped
-        placeSkippingCreatures(state, fm, MAT, BASALT, hex(0, 0), 0);
+        placeSkippingCreatures(state, fm, MAT, BASALT, hex(0, 0), Direction.EAST);
         assertEquals(Map.of(hex(0, 0), new Creature(WORM, 0, 1)), state.getCreatures());
         assertEquals(2, state.getGameScore(0), 0);
         assertEquals(0, state.getGameScore(1), 0);
@@ -105,19 +107,19 @@ public class VentlifeGameFlowTest {
 
         // P1, tile 3 B/M at ((-1,0),2): two worms (bonus) on the new level-1 Smoker (-1,0)
         giveTile(state, 1, BASALT, MAT);
-        fm.next(state, placeTile(state, hex(-1, 0), 2));
+        fm.next(state, placeTile(state, hex(-1, 0), Direction.SW));
         assertEquals(Set.of(worm(hex(-1, 0), 1), worm(hex(-1, 0), 2)), legalSet(state, fm));
         fm.next(state, worm(hex(-1, 0), 2));
         assertEquals(2, state.getGameScore(1), 0);
         assertEquals(4, state.getSupply(1, WORM));
 
         // P0, tile 4 D/B at ((-1,0),1): its Smoker lifts P1's two worms to level 2 (2 x 2); skipped again
-        placeSkippingCreatures(state, fm, DIFFUSE, BASALT, hex(-1, 0), 1);
+        placeSkippingCreatures(state, fm, DIFFUSE, BASALT, hex(-1, 0), Direction.SE);
         assertEquals(new Creature(WORM, 1, 2), state.getCreature(hex(-1, 0)));
         assertEquals(4, state.getGameScore(1), 0);
 
         // P1, tile 5 M/D at ((0,0),1): P0's worm is lifted to level 3; skipped again
-        placeSkippingCreatures(state, fm, MAT, DIFFUSE, hex(0, 0), 1);
+        placeSkippingCreatures(state, fm, MAT, DIFFUSE, hex(0, 0), Direction.SE);
         assertEquals(Map.of(hex(0, 0), new Creature(WORM, 0, 1), hex(-1, 0), new Creature(WORM, 1, 2)),
                 state.getCreatures());
         assertEquals(3, state.getLevel(hex(0, 0)));
@@ -144,17 +146,17 @@ public class VentlifeGameFlowTest {
         VentlifeGameState state = (VentlifeGameState) game.getGameState();
         AbstractForwardModel fm = game.getForwardModel();
         useSpecies(state);
-        place(state, fm, BASALT, DIFFUSE, hex(0, 0), 1);
-        place(state, fm, DIFFUSE, MAT, hex(1, 0), 0);
-        place(state, fm, BASALT, MAT, hex(-1, 0), 2);
-        place(state, fm, BASALT, BASALT, hex(-2, -1), 3);
+        place(state, fm, BASALT, DIFFUSE, hex(0, 0), Direction.SE);
+        place(state, fm, DIFFUSE, MAT, hex(1, 0), Direction.EAST);
+        place(state, fm, BASALT, MAT, hex(-1, 0), Direction.SW);
+        place(state, fm, BASALT, BASALT, hex(-2, -1), Direction.WEST);
         useSpecies(state, SHRIMP);
         putCreature(state, hex(0, 0), SHRIMP, 1, 1);
         putCreature(state, hex(0, 1), SHRIMP, 0, 1);
         putCreature(state, hex(1, 0), SHRIMP, 2, 1);
         assertEquals(1, state.getCurrentPlayer());
         giveTile(state, 1, MAT, BASALT);
-        fm.next(state, placeTile(state, hex(0, 0), 0));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.EAST));
 
         // player 1's shrimp from (0,0) has only (-1,0) S1 (not (-1,1) B1, nor (0,1) or (1,0) on the new tile)
         assertEquals(new Creature(SHRIMP, 1, 1), state.getCreature(hex(-1, 0)));
@@ -192,11 +194,11 @@ public class VentlifeGameFlowTest {
         useSpecies(state);
         // standard tiles 0-4 (players 0, 1, 0, 1, 0), then player 1's B/B at ((0,2),2): (0,2) S1, (-1,2) B1, (-1,3) B1
         buildStandardField(state, fm, 5);
-        place(state, fm, BASALT, BASALT, hex(0, 2), 2);
+        place(state, fm, BASALT, BASALT, hex(0, 2), Direction.SW);
         useSpecies(state, SNAIL, OCTOPUS);
 
         // player 0: D/M at ((3,-1),4), away from the Basalt, then a group of three Snails from (-1,1) B2
-        place(state, fm, DIFFUSE, MAT, hex(3, -1), 4, snail(hex(-1, 1)));
+        place(state, fm, DIFFUSE, MAT, hex(3, -1), Direction.NW, snail(hex(-1, 1)));
         assertEquals(VentlifeGameState.Phase.PLACE_CREATURES, state.getGamePhase());
         assertEquals(0, state.getCurrentPlayer());
         // only Snails in the follow-on, though Octopus is in play
@@ -211,7 +213,7 @@ public class VentlifeGameFlowTest {
         // player 1: tile 5 M/D at ((0,0),1) covers the Snail on (-1,1) B2: its only lower neighbour (-1,2) is taken
         // (the others are level 2 or 3, or uncovered), so it returns
         giveTile(state, 1, MAT, DIFFUSE);
-        fm.next(state, placeTile(state, hex(0, 0), 1));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.SE));
         Creature s = new Creature(SNAIL, 0, 1);
         assertEquals(Map.of(hex(-1, 2), s, hex(-1, 3), s), state.getCreatures());
         assertEquals(4, state.getSupply(0, SNAIL));
@@ -366,7 +368,7 @@ public class VentlifeGameFlowTest {
         Random rnd = new Random(seed);
         int steps = 0, plateaus = 0, creaturesPlaced = 0, returns = 0, decisions = 0, multiSnailTurns = 0;
         // the Volcano Snails placed in the current turn, in order
-        List<Hex> snailsThisTurn = new ArrayList<>();
+        List<HexCoord> snailsThisTurn = new ArrayList<>();
         while (state.isNotTerminal() && steps++ < 5000) {
             int supplyBefore = totalSupply(state);
             if (state.getGamePhase() == VentlifeGameState.Phase.PLACE_CREATURES)
@@ -414,7 +416,7 @@ public class VentlifeGameFlowTest {
             // while an owner decides where a covered creature goes, it is held by the decision, not on the field
             if (!state.isActionInProgress())
                 assertTokensConserved(state, "step " + steps);
-            for (Map.Entry<Hex, Creature> e : state.getCreatures().entrySet()) {
+            for (Map.Entry<HexCoord, Creature> e : state.getCreatures().entrySet()) {
                 Creature c = e.getValue();
                 HexCell cell = state.getCell(e.getKey());
                 String where = c.species() + " at " + e.getKey() + " on " + cell;
@@ -466,7 +468,7 @@ public class VentlifeGameFlowTest {
      * If StopPlacing is offered (the Snail follow-on): at least one Snail was placed this turn, and every other action
      * is a Snail on an empty Basalt hex next to one of them.
      */
-    private static void assertSnailFollowOn(VentlifeGameState state, List<AbstractAction> actions, List<Hex> snailsThisTurn) {
+    private static void assertSnailFollowOn(VentlifeGameState state, List<AbstractAction> actions, List<HexCoord> snailsThisTurn) {
         if (!actions.contains(new StopPlacing()))
             return;
         assertFalse("StopPlacing before any snail: " + actions, snailsThisTurn.isEmpty());
@@ -474,7 +476,7 @@ public class VentlifeGameFlowTest {
             if (a instanceof StopPlacing)
                 continue;
             assertTrue("not a snail in the follow-on: " + a, a instanceof PlaceCreature pc && pc.species == SNAIL);
-            Hex h = ((PlaceCreature) a).hex;
+            HexCoord h = ((PlaceCreature) a).hex;
             assertTrue("follow-on snail off empty Basalt: " + a,
                     state.isEmptyHex(h) && state.getCell(h).terrain() == BASALT);
             assertTrue("follow-on snail not next to this turn's: " + a,
