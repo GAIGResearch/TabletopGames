@@ -5,6 +5,8 @@ import games.terraformingmars.TMTypes;
 import games.terraformingmars.actions.PayForAction;
 import games.terraformingmars.actions.TMAction;
 
+import java.util.Objects;
+
 public class PayForActionEffect extends Effect {
     public int minCost;
     public TMTypes.ActionType actionType;
@@ -25,6 +27,18 @@ public class PayForActionEffect extends Effect {
         PayForAction action = (PayForAction) actionTaken;
         if (actionType != null) return action.actionType == actionType;
         return action.getCost() >= minCost;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!super.equals(o)) return false;
+        PayForActionEffect that = (PayForActionEffect) o;
+        return minCost == that.minCost && actionType == that.actionType;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), minCost, actionType);
     }
 
     @Override

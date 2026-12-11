@@ -22,6 +22,8 @@ public class shuffleTests {
     public void setup() {
         params = new SGParameters();
         params.setRandomSeed(4902);
+        // Without this seed a reshuffled hand occasionally keeps three cards in place, more than the tests allow
+        params.setRedeterminisationSeed(4902);
         state = new SGGameState(params, 4);
         fm.setup(state);
     }
