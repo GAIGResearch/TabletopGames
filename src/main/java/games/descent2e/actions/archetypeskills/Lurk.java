@@ -41,6 +41,7 @@ public class Lurk extends Search {
         if (f.getAttribute(Figure.Attribute.Fatigue).isMaximum()) return false;
         DescentCard card = (DescentCard) gs.getComponentById(cardID);
         if (card == null) return false;
+        if (f instanceof Hero hero && !hero.getSkills().contains(card)) return false;
         if (f.isExhausted(card)) return false;
         return super.canExecute(gs);
     }
