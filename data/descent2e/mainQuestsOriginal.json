@@ -176,6 +176,11 @@
       ["MysteryObjective", "???", "4", ["random"], "Effect:PickupObjective"],
       ["Other", "Escape", "1", [""], ""]
     ],
+    "doors": [
+      ["unlocked", "closed", "13B:5;6", "horizontal"],
+      ["unlocked", "closed", "3B:2;6", "horizontal"],
+      ["unlocked", "closed", "24B:1;6", "horizontal"]
+    ],
     "rules": [
       ["overlord reinforcements", "END_TURN", "SpawnMonster:Goblin Archer:1:entrance1B"],
       ["Token:Search", "START_GAME", "ComponentName:Stolen Treasure:Random"],

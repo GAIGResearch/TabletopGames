@@ -1,6 +1,7 @@
 package games.descent2e.concepts;
 
 import games.descent2e.components.tokens.DToken;
+import games.descent2e.components.tokens.Door;
 import utilities.Vector2D;
 
 import java.util.*;
@@ -12,6 +13,7 @@ public class Quest {
     private List<String> monsterTraits; // categories for randomly choosing which open groups to spawn
     private List<String[]> monsters;  // name, tile, bonus effects for each monster type
     private List<DToken.DTokenDef> tokens;  // token, meaning, how many, where
+    private List<String[]> doors; // doors, positions, open/closed/unlocked
     private List<String[]> rules; // reinforcements, fatigue increases/decreases, when, how much, where
     private List<GameOverCondition> gameOverConditions;  // How does the game end?
 //    private ArrayList<DescentRule> rules;  // define these in code
@@ -105,8 +107,14 @@ public class Quest {
     public void setTokens(List<DToken.DTokenDef> tokens) {
         this.tokens = tokens;
     }
+    public void setDoors(List<String[]> doors) {
+        this.doors = doors;
+    }
     public List<DToken.DTokenDef> getTokens() {
         return tokens;
+    }
+    public List<String[]> getDoors() {
+        return doors;
     }
     public void setRules(List<String[]> rules) {
         this.rules = rules;
@@ -174,6 +182,11 @@ public class Quest {
                 q.tokens.add(d.copy());
             }
         }
+        if (doors != null)
+        {
+            q.doors = new ArrayList<>(Collections.nCopies(doors.size(), null));
+                Collections.copy(q.doors, doors);
+        }
         if (randomLocations != null)
         {
             q.randomLocations = new ArrayList<>(List.copyOf(randomLocations));
@@ -238,7 +251,8 @@ public class Quest {
         return act == quest.act && startingXP == quest.startingXP && gold == quest.gold &&
                 Objects.equals(name, quest.name) && Objects.equals(monsters, quest.monsters) &&
                 Objects.equals(monsterTraits, quest.monsterTraits) && Objects.equals(tokens, quest.tokens) &&
-                Objects.equals(rules, quest.rules) && Objects.equals(gameOverConditions, quest.gameOverConditions) &&
+                Objects.equals(doors, quest.doors) && Objects.equals(rules, quest.rules) &&
+                Objects.equals(gameOverConditions, quest.gameOverConditions) &&
                 Objects.equals(overlordRewards, quest.overlordRewards) && Objects.equals(heroRewards, quest.heroRewards) &&
                 Objects.equals(commonRewards, quest.commonRewards) && Objects.equals(boards, quest.boards) &&
                 Objects.equals(startingLocations, quest.startingLocations) && Objects.equals(startingTile, quest.startingTile) &&
@@ -248,7 +262,7 @@ public class Quest {
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, monsters, monsterTraits, tokens, rules, gameOverConditions, overlordRewards, heroRewards,
+        return Objects.hash(name, monsters, monsterTraits, tokens, doors, rules, gameOverConditions, overlordRewards, heroRewards,
                 commonRewards, boards, startingLocations, startingTile, randomLocations, nextMainQuests, nextSideQuests, act, startingXP, gold);
     }
 }

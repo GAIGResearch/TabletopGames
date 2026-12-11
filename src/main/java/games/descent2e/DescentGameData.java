@@ -10,6 +10,7 @@ import games.descent2e.components.cards.RelicCard;
 import games.descent2e.components.cards.SearchCard;
 import games.descent2e.components.cards.ShopCard;
 import games.descent2e.components.tokens.DToken;
+import games.descent2e.components.tokens.Door;
 import games.descent2e.concepts.DescentReward;
 import games.descent2e.concepts.GameOverCondition;
 import games.descent2e.concepts.Quest;
@@ -299,6 +300,17 @@ public class DescentGameData extends AbstractGameData {
                         qTokens.add(def);
                     }
                     q.setTokens(qTokens);
+                }
+
+                // Find doors
+                ArrayList<String[]> qDoors = new ArrayList<>();
+                JSONArray ds = (JSONArray) obj.get("doors");
+                if (ds != null) {
+                    for (Object o1 : ds) {
+                        JSONArray dDef = (JSONArray) o1;
+                        qDoors.add((String[]) dDef.toArray(new String[0]));
+                    }
+                    q.setDoors(qDoors);
                 }
 
                 // Find special rules

@@ -51,7 +51,7 @@ public class Figure extends Token {
     // Note: size remains constant and never changes. For finding spaces when orientation % 2 == 1 for medium monsters,
     // size dimensions should be swapped (in a copy of the pair to leave this the same).
     Vector2D position;
-    Pair<Integer,Integer> size;
+    Pair<Integer,Integer> size; // Width, Height
 
     Set<DescentTypes.DescentCondition> conditions;  // TODO: clear every quest + when figure exhausted?
     Set<DescentTypes.SkillBonus> bonuses;

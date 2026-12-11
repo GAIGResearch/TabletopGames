@@ -34,6 +34,7 @@ import games.descent2e.actions.tokens.Search;
 import games.descent2e.actions.tokens.TokenAction;
 import games.descent2e.components.*;
 import games.descent2e.components.tokens.DToken;
+import games.descent2e.components.tokens.Door;
 import games.descent2e.concepts.*;
 import org.sparkproject.guava.collect.Iterables;
 import utilities.Pair;
@@ -399,6 +400,28 @@ public class DescentForwardModel extends StandardForwardModel {
                 }
                 token.setComponentName(def.getAltName());
                 dgs.tokens.add(token);
+            }
+        }
+
+        // Set up doors
+        dgs.doors = new ArrayList<>();
+        if (firstQuest.getDoors() != null) {
+            for (String[] def : firstQuest.getDoors()) {
+                // Unlocked/Locked, Open/Closed, Connecting Tiles Pair
+                boolean unlocked = def[0].equalsIgnoreCase("unlocked");
+                boolean open = def[1].equalsIgnoreCase("open");
+
+                Map<Vector2D, Vector2D> tile = dgs.gridReferences.get(def[2].split(":")[0]);
+
+                String coords = def[2].split(":")[1];
+                Vector2D pos = new Vector2D(Integer.parseInt(coords.split(";")[0]), Integer.parseInt(coords.split(";")[1]));
+                List<Vector2D> possible = List.copyOf(tile.values());
+
+                if (possible.contains(pos)) {
+                    Vector2D location = (Vector2D) tile.keySet().toArray()[possible.indexOf(pos)];
+                    Door door = new Door(location, open, unlocked, def[3]);
+                    dgs.doors.add(door);
+                }
             }
         }
 
@@ -1259,7 +1282,17 @@ public class DescentForwardModel extends StandardForwardModel {
                 }
             }
 
-            // - Open/close a door TODO
+            // - Open/close a door
+            if (!dgs.getDoors().isEmpty()) {
+                for (Door door : dgs.getDoors()) {
+                    OpenDoor open = new OpenDoor(door.getComponentID());
+                    CloseDoor close = new CloseDoor(door.getComponentID());
+                    if (open.canExecute(dgs))
+                        actions.add(open);
+                    if (close.canExecute(dgs))
+                        actions.add(close);
+                }
+            }
 
             // Hero Only Actions
             // Rest

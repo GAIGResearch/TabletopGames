@@ -50,6 +50,7 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
     Figure heroesSide;
     List<List<Monster>> monsters;
     List<List<Monster>> monstersOriginal;
+    List<Figure> otherFigures;
     List<Integer> monstersPerGroup;
     List<String> monsterGroups;
     List<Integer> webMonstersIDs;   // Monsters with the Web passive ability
@@ -83,6 +84,7 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
         defenceDicePool = new DicePool(Collections.emptyList());
         attributeDicePool = new DicePool(Collections.emptyList());
 
+        otherFigures = new ArrayList<>();
         doors = new ArrayList<>();
         heroes = new ArrayList<>();
         monsters = new ArrayList<>();
@@ -136,6 +138,7 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
         components.addAll(defeated);
         components.add(overlord);
         components.addAll(doors);
+        components.addAll(otherFigures);
         //components.add(heroesSide);   // TODO This breaks it for some reason
         // TODO
         return components;
@@ -162,6 +165,10 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
         copy.doors = new ArrayList<>();
         for (Door d : doors) {
             copy.doors.add(d.copy());
+        }
+        copy.otherFigures = new ArrayList<>();
+        for (Figure f : otherFigures) {
+            copy.otherFigures.add(f.copy());
         }
         copy.monsters = new ArrayList<>();
         for (List<Monster> ma : monsters) {
@@ -321,7 +328,8 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
                 Objects.equals(attributeDicePool, that.attributeDicePool) &&
                 Objects.equals(heroes, that.heroes) && Objects.equals(overlord, that.overlord) &&
                 Objects.equals(monsters, that.monsters) && Objects.equals(tokens, that.tokens) &&
-                Objects.equals(doors, that.doors) && Objects.equals(monstersOriginal, that.monstersOriginal) &&
+                Objects.equals(doors, that.doors) && Objects.equals(otherFigures, that.otherFigures) &&
+                Objects.equals(monstersOriginal, that.monstersOriginal) &&
                 Objects.equals(monstersPerGroup, that.monstersPerGroup) &&
                 Objects.equals(monsterGroups, that.monsterGroups) &&
                 Objects.equals(webMonstersIDs, that.webMonstersIDs) &&
@@ -340,7 +348,7 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
     @Override
     public int hashCode() {
         int result = Objects.hash(super.hashCode(), data, tiles, gridReferences, initData, setup, reinforcing, searchCards, act1ShopCards, act2ShopCards, relicCards,
-                masterBoard, attackDicePool, defenceDicePool, attributeDicePool, heroes, overlord, doors, heroesSide,
+                masterBoard, attackDicePool, defenceDicePool, attributeDicePool, heroes, overlord, doors, otherFigures, heroesSide,
                 monsters, monstersOriginal, monstersPerGroup, monsterGroups, webMonstersIDs, overlordPlayer, tokens, currentQuest, activated,
                 defeatedFigures, defeated, reinforcements, reinforcementPositions, interruptAttacks, monsterActingNext, heroActingNext, monsterGroupActingNext);
         result = 31 * result + Arrays.deepHashCode(tileReferences);
@@ -364,6 +372,7 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
                 attributeDicePool.hashCode(),
                 heroes.hashCode(),
                 doors.hashCode(),
+                otherFigures.hashCode(),
                 overlord.hashCode(),
                 heroesSide.hashCode(),
                 monsters.hashCode(),
@@ -695,6 +704,18 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
 
     public List<Door> getDoors() {
         return doors;
+    }
+
+    public void addDoor(Door d) {
+        doors.add(d);
+    }
+
+    public List<Figure> getOtherFigures() {
+        return otherFigures;
+    }
+
+    public void addOtherFigure(Figure f) {
+        otherFigures.add(f);
     }
 
     public Quest getCurrentQuest() {

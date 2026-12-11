@@ -12,6 +12,7 @@ import games.descent2e.components.Figure;
 import games.descent2e.components.Hero;
 import games.descent2e.components.tokens.DToken;
 import games.descent2e.components.Monster;
+import games.descent2e.components.tokens.Door;
 import gui.IScreenHighlight;
 import gui.views.ComponentView;
 import utilities.ImageIO;
@@ -266,14 +267,24 @@ public class DescentGridBoardView extends ComponentView implements IScreenHighli
 
         if (gameState != null) {
 
+            // Draw doors
+            for (Door door : gameState.getDoors()) {
+                if (door.getPosition() != null) {
+                    String imgPath = dataPath + door.getImgPath();
+                    Image img = ImageIO.GetInstance().getImage(imgPath);
+                    switch (door.getOrientation()) {
+                        case horizontal -> g.drawImage(img, offset + panX + door.getPosition().getX() * descentItemSize, offset + panY + (int)((door.getPosition().getY() + 0.85) * descentItemSize), 2 * descentItemSize, (int)(0.3 * descentItemSize), null);
+                        case vertical -> g.drawImage(img, offset + panX + (int)((door.getPosition().getX() + 0.85) * descentItemSize), offset + panY + door.getPosition().getY() * descentItemSize, (int)(0.3 * descentItemSize), 2 * descentItemSize, null);
+                    }
+                }
+            }
+
             // Draw tokens
             for (DToken dt : gameState.getTokens()) {
                 if (dt.getPosition() != null) {
                     String imgPath = dataPath + dt.getDescentTokenType().getImgPath(new Random(gameState.getGameParameters().getRandomSeed()));
                     Image img = ImageIO.GetInstance().getImage(imgPath);
                     g.drawImage(img, offset + panX + dt.getPosition().getX() * descentItemSize, offset + panY + dt.getPosition().getY() * descentItemSize, descentItemSize, descentItemSize, null);
-
-                    // TODO ugly version
                 }
             }
             Stroke s = g.getStroke();
@@ -355,9 +366,9 @@ public class DescentGridBoardView extends ComponentView implements IScreenHighli
                         int health = m.getAttributeValue(Figure.Attribute.Health);
                         int maxHealth = m.getAttributeMax(Figure.Attribute.Health);
                         g.setColor(Color.red);
-                        g.fillRect(offset + panX + loc.getX() * descentItemSize, offset + panY + loc.getY() * descentItemSize, (int) (descentItemSize * health * 1.0 / maxHealth), 5);
+                        g.fillRect(offset + panX + loc.getX() * descentItemSize, offset + panY + loc.getY() * descentItemSize, (int) (m.getSize().a * descentItemSize * health * 1.0 / maxHealth), 5);
                         g.setColor(Color.black);
-                        g.drawRect(offset + panX + loc.getX() * descentItemSize, offset + panY + loc.getY() * descentItemSize, (int) (descentItemSize * health * 1.0 / maxHealth), 5);
+                        g.drawRect(offset + panX + loc.getX() * descentItemSize, offset + panY + loc.getY() * descentItemSize, (int) (m.getSize().a * descentItemSize * health * 1.0 / maxHealth), 5);
                     }
                 }
             }
