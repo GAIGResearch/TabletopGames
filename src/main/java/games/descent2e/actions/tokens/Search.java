@@ -126,15 +126,20 @@ public class Search extends TokenAction<Search> {
                                 if (token.getOwnerId() != -1) return false;
                                 // If there's a random chance, we have to roll for it
                                 if (rule[2].split(":").length > 2) {
-                                    if (rule[2].split(":")[2].equalsIgnoreCase("Random")) {
+                                    String targetName = rule[2].split(":")[2];
+                                    if (targetName.equalsIgnoreCase("Random")) {
                                         List<DToken> searches = dgs.getTokens().stream().filter(t -> t.getTokenType().equals(((DToken) dgs.getComponentById(tokenID)).getTokenType())).toList();
                                         List<DToken> remaining = new java.util.ArrayList<>(searches.stream().filter(t -> t.getPosition() != null).toList());
                                         Collections.shuffle(remaining);
                                         if (remaining.get(0).getComponentID() != tokenID)
                                             return false;
                                     }
+                                    else {
+                                        if (!dgs.getComponentById(tokenID).getComponentName().equalsIgnoreCase(targetName))
+                                            return false;
+                                    }
                                 }
-                                token.setOwnerId(f.getComponentID());
+                                token.setOwnerId(f.getComponentID(), dgs);
                                 return true;
                             }
                         }

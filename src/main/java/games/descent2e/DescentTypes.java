@@ -224,6 +224,7 @@ public class DescentTypes {
             add(RedObjective);
             add(WhiteObjective);
             add(MysteryObjective);
+            add(SearchSpecial);
         }};
 
         public static boolean isObjective(DescentToken objective) {

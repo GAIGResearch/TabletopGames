@@ -166,7 +166,7 @@
     "monsters": [
       ["Lord Merick Farrow:lieutenant", "13B"],
       ["Goblin Archer:group", "19B"],
-      ["Elemental:group", "3B"]
+      ["Open:group", "3B"]
     ],
     "tokens": [
       ["Search", "Search action", "nHeroes;3", ["13B:4;4"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
@@ -178,8 +178,8 @@
     ],
     "rules": [
       ["overlord reinforcements", "END_TURN", "SpawnMonster:Goblin Archer:1:entrance1B"],
-      ["Token:MysteryObjective", "START_GAME", "ComponentName:Key:Random"],
-      ["Token:Search", "SEARCH", "Give:SearchSpecial:Random"],
+      ["Token:Search", "START_GAME", "ComponentName:Stolen Treasure:Random"],
+      ["Token:Search", "SEARCH", "Give:SearchSpecial:Stolen Treasure"],
       ["Token:SearchSpecial", "ESCAPE", "Escape:exit1B"]
     ],
     "game-over": [
@@ -209,7 +209,7 @@
           "attribute": "Fatigue",
           "figureNameContains": "Overlord"
         },
-        "target": 6,
+        "target": 16,
         "comparison-type": "More",
         "result-heroes": "LOSE_GAME",
         "result-overlord": "WIN_GAME"
