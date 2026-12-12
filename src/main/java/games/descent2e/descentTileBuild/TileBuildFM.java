@@ -26,7 +26,7 @@ public class TileBuildFM extends StandardForwardModel {
 
         // By default filled with plain, and with a null border
         //BoardNode bn = new BoardNode(-1, "plain");
-        tbs.tile = new GridBoard(size, size);
+        tbs.tile = GridBoard.instantiateEmpty(size, size, "Tile");
         for (int i = 0; i < size; i++) {
             for (int j = 0; j < size; j++) {
 
