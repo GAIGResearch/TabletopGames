@@ -3,12 +3,9 @@ package players.heuristics;
 import core.AbstractGameState;
 import core.actions.AbstractAction;
 import core.interfaces.*;
-import evaluation.features.AutomatedFeatures;
-import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -65,9 +62,9 @@ public class LinearActionHeuristic extends GLMHeuristic implements IActionHeuris
         // Much the same logic as LinearStateHeuristic
         // except that the state features are optional
         if (json.get("features") != null)
-            this.features = JSONUtils.loadClassFromJSON((JSONObject) json.get("features"));
+            this.features = JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("features"));
         if (json.get("actionFeatures") != null)
-            this.actionFeatures = JSONUtils.loadClassFromJSON((JSONObject) json.get("actionFeatures"));
+            this.actionFeatures = JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("actionFeatures"));
         setUpNames();
         loadCoefficientsFromJSON(json);
     }

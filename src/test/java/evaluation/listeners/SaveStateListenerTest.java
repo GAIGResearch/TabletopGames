@@ -9,7 +9,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.util.List;
@@ -49,7 +49,7 @@ public class SaveStateListenerTest {
         assertTrue("unexpected name: " + files[0].getName(),
                 files[0].getName().matches("CantStop-\\d+-\\d+-\\d+\\.json"));
 
-        JsonNode snapshot = Json.mapper().readTree(files[0]);
+        JsonNode snapshot = JsonUtilsJackson.mapper().readTree(files[0]);
         assertEquals("CantStop", snapshot.get("gameType").asText());
         assertEquals(2, snapshot.get("nPlayers").asInt());
         assertTrue(snapshot.has("completedColumns"));

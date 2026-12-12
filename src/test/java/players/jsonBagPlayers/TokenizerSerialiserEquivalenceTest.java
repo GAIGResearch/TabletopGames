@@ -12,7 +12,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import players.simple.RandomPlayer;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.util.*;
 import java.util.regex.Pattern;
@@ -22,7 +22,7 @@ import static org.junit.Assert.*;
 
 /**
  * JSON-Bag tokens must not depend on the JSON library. For each game with a container, a mid-game
- * container is serialised by Gson (the library the bags were built with) and by {@link Json}, in the
+ * container is serialised by Gson (the library the bags were built with) and by {@link JsonUtilsJackson}, in the
  * same process, and the two token maps must be identical. Comparing two serialisations of one object
  * avoids cross-run noise: component IDs and some game content vary between separately launched JVMs.
  * <p>
@@ -31,7 +31,7 @@ import static org.junit.Assert.*;
 @RunWith(Parameterized.class)
 public class TokenizerSerialiserEquivalenceTest {
 
-    /** Identity and derived values that must never become tokens; see {@link Json}. */
+    /** Identity and derived values that must never become tokens; see {@link JsonUtilsJackson}. */
     static final Pattern IDENTITY_TOKEN = Pattern.compile(
             "(^|[.\\[])(componentID|ownerId|numProperties|visibilityMode|gridValues|@id)([.\\[]|$)");
 
@@ -67,7 +67,7 @@ public class TokenizerSerialiserEquivalenceTest {
     public void gsonAndJacksonGiveIdenticalTokens() throws Exception {
         AbstractGameStateContainer container = midGameContainer();
         Map<String, Integer> viaGson = Tokenizer.tokenize(new Gson().toJson(container));
-        Map<String, Integer> viaJackson = Tokenizer.tokenize(Json.mapper().writeValueAsString(container));
+        Map<String, Integer> viaJackson = Tokenizer.tokenize(JsonUtilsJackson.mapper().writeValueAsString(container));
         assertFalse(viaGson.isEmpty());
 
         Set<String> onlyGson = new TreeSet<>(viaGson.keySet());
@@ -82,7 +82,7 @@ public class TokenizerSerialiserEquivalenceTest {
     @Test
     public void objectAndStringEntryPointsAgree() throws Exception {
         AbstractGameStateContainer container = midGameContainer();
-        assertEquals(Tokenizer.tokenize(Json.mapper().writeValueAsString(container), "", true, "both", true,
+        assertEquals(Tokenizer.tokenize(JsonUtilsJackson.mapper().writeValueAsString(container), "", true, "both", true,
                         false, false, false, null, false),
                 Tokenizer.tokenize(container));
     }

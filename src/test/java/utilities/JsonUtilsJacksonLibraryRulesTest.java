@@ -14,11 +14,11 @@ import java.util.stream.Stream;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Jackson, through {@link Json}, is TAG's JSON library (JSONSimple remains for config and parameter files).
+ * Jackson, through {@link JsonUtilsJackson}, is TAG's JSON library (JSONSimple remains for config and parameter files).
  * Gson still arrives in the jar through other libraries, so these rules are checked on the sources rather
  * than left to the dependency list.
  */
-public class JsonLibraryRulesTest {
+public class JsonUtilsJacksonLibraryRulesTest {
 
     /** Compares Gson's serialisation with Jackson's, so it is the one place Gson may still be used. */
     private static final Set<String> GSON_ALLOWED = Set.of(

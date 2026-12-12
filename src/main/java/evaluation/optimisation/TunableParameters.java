@@ -5,7 +5,7 @@ import core.interfaces.ITunableParameters;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.FileReader;
 import java.util.*;
@@ -117,7 +117,7 @@ public abstract class TunableParameters<T> extends AbstractParameters implements
             return null;
         Object data = (finalData instanceof Long) ? Integer.valueOf(((Long) finalData).intValue()) : finalData;
         if (finalData instanceof JSONObject subJson) {
-            K retValue = JSONUtils.loadClassFromJSON(subJson);
+            K retValue = JsonUtilsSimple.loadClassFromJSON(subJson);
             if (retValue instanceof TunableParameters<?> subParams) {
                 //       TunableParameters.loadFromJSON(subParams, subJson);
                 params.setParameterValue(name, subParams);
@@ -137,7 +137,7 @@ public abstract class TunableParameters<T> extends AbstractParameters implements
             }
             throw new AssertionError("No Enum match found for " + name + " [" + data + "] in " + Arrays.toString(requiredClass.getEnumConstants()));
         } else if (data.getClass() == String.class) {
-            return JSONUtils.loadClass(data.toString());
+            return JsonUtilsSimple.loadClass(data.toString());
         }
         System.out.println("Warning: parsing param " + name + "; couldn't find correct type, assigning default value: " + defaultValue);
         return defaultValue;
@@ -413,7 +413,7 @@ public abstract class TunableParameters<T> extends AbstractParameters implements
 
     @Override
     public ITunableParameters<T> instanceFromJSON(JSONObject jsonObject) {
-        return JSONUtils.loadClassFromJSON(jsonObject);
+        return JsonUtilsSimple.loadClassFromJSON(jsonObject);
     }
 
     public void setRawJSON(JSONObject json) {
@@ -451,7 +451,7 @@ public abstract class TunableParameters<T> extends AbstractParameters implements
                             value instanceof Boolean)) {
                         // in this case we need to extract from the original rawJSON
                         if (rawJSON == null) {
-                            if (JSONUtils.areValuesEqual(value, getDefaultParameterValue(name)))
+                            if (JsonUtilsSimple.areValuesEqual(value, getDefaultParameterValue(name)))
                                 continue; // in this case we have the default, so no need to pull in
                             throw new AssertionError("No rawJSON available to extract value for " + name);
                         }
@@ -461,7 +461,7 @@ public abstract class TunableParameters<T> extends AbstractParameters implements
                         }
                     }
                     // check for defaults
-                    if (excludeDefaults && JSONUtils.areValuesEqual(value, getDefaultParameterValue(name))) {
+                    if (excludeDefaults && JsonUtilsSimple.areValuesEqual(value, getDefaultParameterValue(name))) {
                         continue;
                     }
                 }
@@ -473,7 +473,7 @@ public abstract class TunableParameters<T> extends AbstractParameters implements
             for (Object key : rawJSON.keySet()) {
                 if (key instanceof String && !settings.containsKey(key) && !retValue.containsKey(key)) {
                     // check for default
-                    if (excludeDefaults && JSONUtils.areValuesEqual(rawJSON.get(key), getDefaultParameterValue(key.toString()))) {
+                    if (excludeDefaults && JsonUtilsSimple.areValuesEqual(rawJSON.get(key), getDefaultParameterValue(key.toString()))) {
                         continue;
                     }
                     retValue.put(key, rawJSON.get(key));

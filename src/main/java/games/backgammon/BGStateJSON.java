@@ -5,7 +5,7 @@ import core.components.Token;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.*;
 
@@ -17,10 +17,10 @@ public class BGStateJSON {
         String phaseStr = (String) abstractGS.get("gamePhase");
         state.setGamePhase(BGGamePhase.valueOf(phaseStr));
 
-        state.piecesBorneOff = JSONUtils.intArrayFromJSON((JSONArray) json.get("piecesBorneOff"));
-        state.blots = JSONUtils.intArrayFromJSON((JSONArray) json.get("blots"));
-        state.diceUsed = JSONUtils.booleanArrayFromJSON((JSONArray) json.get("diceUsed"));
-        state.availableDiceValues = JSONUtils.intArrayFromJSON((JSONArray) json.get("availableDiceValues"));
+        state.piecesBorneOff = JsonUtilsSimple.intArrayFromJSON((JSONArray) json.get("piecesBorneOff"));
+        state.blots = JsonUtilsSimple.intArrayFromJSON((JSONArray) json.get("blots"));
+        state.diceUsed = JsonUtilsSimple.booleanArrayFromJSON((JSONArray) json.get("diceUsed"));
+        state.availableDiceValues = JsonUtilsSimple.intArrayFromJSON((JSONArray) json.get("availableDiceValues"));
 
         JSONArray diceArray = (JSONArray) json.get("dice");
         state.dice = new Dice[diceArray.size()];
@@ -51,7 +51,7 @@ public class BGStateJSON {
             }
         }
 
-        state.playerTrackMapping = JSONUtils.intMatrixFromJSON((JSONArray) json.get("playerTrackMapping"));
+        state.playerTrackMapping = JsonUtilsSimple.intMatrixFromJSON((JSONArray) json.get("playerTrackMapping"));
     }
 
     @SuppressWarnings("unchecked")
@@ -62,10 +62,10 @@ public class BGStateJSON {
         // this includes parameters and game phase
         json.put("abstractGameState", state.abstractGameStateToJSON());
 
-        json.put("piecesBorneOff", JSONUtils.intArrayToJSON(state.piecesBorneOff));
-        json.put("blots", JSONUtils.intArrayToJSON(state.blots));
-        json.put("diceUsed", JSONUtils.booleanArrayToJSON(state.diceUsed));
-        json.put("availableDiceValues", JSONUtils.intArrayToJSON(state.availableDiceValues));
+        json.put("piecesBorneOff", JsonUtilsSimple.intArrayToJSON(state.piecesBorneOff));
+        json.put("blots", JsonUtilsSimple.intArrayToJSON(state.blots));
+        json.put("diceUsed", JsonUtilsSimple.booleanArrayToJSON(state.diceUsed));
+        json.put("availableDiceValues", JsonUtilsSimple.intArrayToJSON(state.availableDiceValues));
 
         JSONArray dice = new JSONArray();
         for (Dice d : state.dice) {
@@ -88,7 +88,7 @@ public class BGStateJSON {
             movedThisTurn.add(t.getComponentID());
         }
         json.put("movedThisTurn", movedThisTurn);
-        json.put("playerTrackMapping", JSONUtils.intMatrixToJSON(state.playerTrackMapping));
+        json.put("playerTrackMapping", JsonUtilsSimple.intMatrixToJSON(state.playerTrackMapping));
 
         return json;
     }

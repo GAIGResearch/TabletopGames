@@ -2,24 +2,20 @@ package evaluation.tournaments;
 
 import core.AbstractParameters;
 import core.AbstractPlayer;
-import core.interfaces.ITunableParameters;
 import evaluation.RunArg;
 import evaluation.RunArg.Usage;
 import evaluation.listeners.IGameListener;
 import evaluation.optimisation.ITPSearchSpace;
 import evaluation.optimisation.NTBEA;
 import evaluation.optimisation.NTBEAParameters;
-import evaluation.optimisation.TunableParameters;
 import games.GameType;
 import players.IAnyTimePlayer;
 import players.PlayerFactory;
-import utilities.JSONUtils;
 import utilities.Pair;
 
 import java.io.File;
 import java.util.*;
 
-import static evaluation.RunArg.evalGames;
 import static evaluation.RunArg.parseConfig;
 
 /**

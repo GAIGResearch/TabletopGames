@@ -1,9 +1,8 @@
 package evaluation.optimisation.ntbea;
 
 import evaluation.optimisation.ITPSearchSpace;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
-import java.io.File;
 import java.util.*;
 
 public abstract class AgentSearchSpace<T> implements SearchSpace {
@@ -25,7 +24,7 @@ public abstract class AgentSearchSpace<T> implements SearchSpace {
                 if (setting instanceof String str) {
                     if (str.endsWith(".json")) {
                         // we load from the file
-                        setting = JSONUtils.loadClassFromFile(str);
+                        setting = JsonUtilsSimple.loadClassFromFile(str);
                     }
                 }
                 if (setting.getClass() == Long.class) {

@@ -7,7 +7,7 @@ import utilities.Pair;
 import java.io.*;
 import java.util.*;
 
-import static utilities.JSONUtils.loadJSONFile;
+import static utilities.JsonUtilsSimple.loadJSONFile;
 
 public interface ICoefficients {
 

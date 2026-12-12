@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 
@@ -23,7 +23,7 @@ public class EvolutionaryHeuristicGeneratorTest {
         RootHeuristic evaluated = (RootHeuristic) first.getNextHeuristic();
         first.updateFitness(evaluated, 42.0);
 
-        JsonNode saved = Json.mapper().readTree(file);
+        JsonNode saved = JsonUtilsJackson.mapper().readTree(file);
         JsonNode population = saved.get("generations").get(0).get("population");
         assertEquals(4, population.size());
         assertEquals(42.0, population.get(0).get("fitness").asDouble(), 0.0);
@@ -32,7 +32,7 @@ public class EvolutionaryHeuristicGeneratorTest {
         EvolutionaryHeuristicGenerator reloaded = new EvolutionaryHeuristicGenerator(4,
                 EvolutionaryHeuristicGenerator.crossoverTypes.UNIFORM, file.getPath());
         RootHeuristic next = (RootHeuristic) reloaded.getNextHeuristic();
-        assertArrayEquals(Json.mapper().treeToValue(population.get(1).get("weights"), double[].class),
+        assertArrayEquals(JsonUtilsJackson.mapper().treeToValue(population.get(1).get("weights"), double[].class),
                 next.getWeights(), 0.0);
     }
 }

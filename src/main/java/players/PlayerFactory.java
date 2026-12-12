@@ -2,8 +2,6 @@ package players;
 
 import core.AbstractPlayer;
 import evaluation.optimisation.TunableParameters;
-import org.json.simple.JSONObject;
-import org.json.simple.parser.ParseException;
 import players.basicMCTS.BasicMCTSPlayer;
 import players.rhea.RHEAParams;
 import players.rhea.RHEAPlayer;
@@ -11,14 +9,10 @@ import players.rmhc.RMHCParams;
 import players.rmhc.RMHCPlayer;
 import players.simple.OSLAPlayer;
 import players.simple.RandomPlayer;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
-import java.lang.reflect.Constructor;
 import java.util.*;
-import java.util.function.Function;
-
-import static utilities.JSONUtils.parser;
 
 /**
  * Factory class for creating AbstractPlayers from JSON configuration file.
@@ -52,7 +46,7 @@ public class PlayerFactory {
     public static AbstractPlayer createPlayer(String data) {
         File f = new File(data);
         if (f.exists()) {
-            Object instantiatedObject = JSONUtils.loadClassFromFile(data);
+            Object instantiatedObject = JsonUtilsSimple.loadClassFromFile(data);
             if (instantiatedObject instanceof TunableParameters<?> parameters) {
                 instantiatedObject = parameters.instantiate();
             }

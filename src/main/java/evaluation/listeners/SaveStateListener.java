@@ -6,7 +6,7 @@ import core.Game;
 import evaluation.containers.GameStateContainerFactory;
 import evaluation.metrics.Event;
 import core.interfaces.IGameEvent;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -114,7 +114,7 @@ public class SaveStateListener implements IGameListener {
                 + state.getRoundCounter() + "-" + state.getTurnCounter() + ".json";
         File target = new File(outputDir, fileName);
         try (FileWriter writer = new FileWriter(target)) {
-            Json.prettyWriter().writeValue(writer, container);
+            JsonUtilsJackson.prettyWriter().writeValue(writer, container);
         } catch (IOException e) {
             throw new RuntimeException("Failed to write game state to " + target, e);
         }

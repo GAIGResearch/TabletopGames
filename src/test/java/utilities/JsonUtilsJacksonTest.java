@@ -7,7 +7,7 @@ import java.util.*;
 
 import static org.junit.Assert.*;
 
-public class JsonTest {
+public class JsonUtilsJacksonTest {
 
     static int counter = 0;
 
@@ -50,7 +50,7 @@ public class JsonTest {
 
     @Test
     public void transientFieldWithGetterIsNotSerialised() {
-        JsonNode node = Json.toTree(new Fixture());
+        JsonNode node = JsonUtilsJackson.toTree(new Fixture());
         assertFalse(node.has("id"));
         assertFalse(node.has("special"));
         assertFalse(node.has("derived"));
@@ -58,14 +58,14 @@ public class JsonTest {
 
     @Test
     public void allNonTransientFieldsAreSerialised() {
-        JsonNode node = Json.toTree(new Fixture());
+        JsonNode node = JsonUtilsJackson.toTree(new Fixture());
         assertEquals(3, node.get("visible").asInt());
         assertEquals("n", node.get("name").asText());
     }
 
     @Test
     public void nullsAreOmittedIncludingMapValues() {
-        JsonNode node = Json.toTree(new Fixture());
+        JsonNode node = JsonUtilsJackson.toTree(new Fixture());
         assertFalse(node.has("nothing"));
         assertEquals(1, node.get("withNull").size());
         assertEquals(1, node.get("withNull").get("a").asInt());
@@ -77,30 +77,30 @@ public class JsonTest {
         map.put(Colour.GREEN, 2);
         map.put(Colour.RED, 1);
         // enum keys sort in declaration order, their natural order
-        assertEquals("{\"RED\":1,\"GREEN\":2}", Json.mapper().writeValueAsString(map));
+        assertEquals("{\"RED\":1,\"GREEN\":2}", JsonUtilsJackson.mapper().writeValueAsString(map));
 
         Map<String, Integer> unsorted = new LinkedHashMap<>();
         unsorted.put("b", 1);
         unsorted.put("a", 2);
-        assertEquals("{\"a\":2,\"b\":1}", Json.mapper().writeValueAsString(unsorted));
+        assertEquals("{\"a\":2,\"b\":1}", JsonUtilsJackson.mapper().writeValueAsString(unsorted));
     }
 
     @Test
     public void enumValuesUseName() throws Exception {
-        assertEquals("\"RED\"", Json.mapper().writeValueAsString(Colour.RED));
+        assertEquals("\"RED\"", JsonUtilsJackson.mapper().writeValueAsString(Colour.RED));
     }
 
     @Test
     public void recordsRoundTrip() throws Exception {
         Progress p = new Progress(new int[]{1, 2}, 0.5);
-        Progress back = Json.mapper().readValue(Json.mapper().writeValueAsString(p), Progress.class);
+        Progress back = JsonUtilsJackson.mapper().readValue(JsonUtilsJackson.mapper().writeValueAsString(p), Progress.class);
         assertArrayEquals(p.rows(), back.rows());
         assertEquals(p.rate(), back.rate(), 0.0);
     }
 
     @Test
     public void unknownPropertiesAreIgnoredOnRead() throws Exception {
-        Progress back = Json.mapper().readValue("{\"rows\":[1],\"rate\":1.0,\"extra\":7}", Progress.class);
+        Progress back = JsonUtilsJackson.mapper().readValue("{\"rows\":[1],\"rate\":1.0,\"extra\":7}", Progress.class);
         assertEquals(1.0, back.rate(), 0.0);
     }
 
@@ -116,7 +116,7 @@ public class JsonTest {
 
     @Test
     public void lambdasAndAnonymousClassesAreNotSerialised() {
-        JsonNode node = Json.toTree(new Holder());
+        JsonNode node = JsonUtilsJackson.toTree(new Holder());
         assertFalse(node.has("lambda"));
         assertFalse(node.has("anonymous"));
         assertEquals(2, node.get("list").size());
@@ -125,7 +125,7 @@ public class JsonTest {
 
     @Test
     public void mapsWithIncomparableKeysAreWrittenUnsorted() {
-        assertEquals(2, Json.toTree(new Holder()).get("incomparableKeys").size());
+        assertEquals(2, JsonUtilsJackson.toTree(new Holder()).get("incomparableKeys").size());
     }
 
     static class Sets {
@@ -135,7 +135,7 @@ public class JsonTest {
 
     @Test
     public void hashSetsAndMapsAreReadAsLinkedOnes() throws Exception {
-        Sets sets = Json.mapper().readValue("{\"set\":[\"GREEN\",\"RED\"],\"map\":{\"GREEN\":1}}", Sets.class);
+        Sets sets = JsonUtilsJackson.mapper().readValue("{\"set\":[\"GREEN\",\"RED\"],\"map\":{\"GREEN\":1}}", Sets.class);
         assertEquals(LinkedHashSet.class, sets.set.getClass());
         assertEquals(List.of(Colour.GREEN, Colour.RED), new ArrayList<>(sets.set));
         assertEquals(LinkedHashMap.class, sets.map.getClass());
@@ -152,13 +152,13 @@ public class JsonTest {
     @Test
     public void aShadowedFieldIsRefusedNotSilentlyDropped() {
         try {
-            Json.mapper().writeValueAsString(new Shadowing());
+            JsonUtilsJackson.mapper().writeValueAsString(new Shadowing());
             fail("expected the duplicate field x to be refused");
         } catch (Exception e) {
             assertTrue(e.getMessage(), e.getMessage().contains("multiple JSON fields named x"));
         }
         try {
-            Json.mapper().readValue("{\"x\":3}", Shadowing.class);
+            JsonUtilsJackson.mapper().readValue("{\"x\":3}", Shadowing.class);
             fail("expected the duplicate field x to be refused");
         } catch (Exception e) {
             assertTrue(e.getMessage(), e.getMessage().contains("multiple JSON fields named x"));
@@ -167,6 +167,6 @@ public class JsonTest {
 
     @Test
     public void emptyObjectsSerialise() throws Exception {
-        assertEquals("{}", Json.mapper().writeValueAsString(new Object()));
+        assertEquals("{}", JsonUtilsJackson.mapper().writeValueAsString(new Object()));
     }
 }

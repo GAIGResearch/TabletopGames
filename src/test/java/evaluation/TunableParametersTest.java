@@ -15,7 +15,7 @@ import players.mcts.MCTSPlayer;
 import players.simple.BoltzmannActionParams;
 import players.simple.BoltzmannActionPlayer;
 import players.simple.RandomPlayer;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -228,7 +228,7 @@ public class TunableParametersTest {
 
     @Test
     public void toJSONWithParameterisedJSONObject() {
-        JSONObject json = JSONUtils.loadJSONFile("src/test/java/evaluation/MCTSSearch_Heuristic.json");
+        JSONObject json = JsonUtilsSimple.loadJSONFile("src/test/java/evaluation/MCTSSearch_Heuristic.json");
         params.setRawJSON(json);
         JSONObject secondHeuristic = (JSONObject) ((JSONArray) json.get("heuristic")).get(1);
         params.setParameterValue("rolloutPolicyParams", bap);
@@ -243,7 +243,7 @@ public class TunableParametersTest {
     public void settingsFromJSONSuccessful() {
         ITPSearchSpace<MCTSPlayer> itp = new ITPSearchSpace(params, "src/test/java/evaluation/MCTSSearch_Heuristic.json");
         int[] settings = itp.settingsFromJSON("src/test/java/evaluation/MCTSSearch_HeuristicSample.json");
-        JSONObject json = JSONUtils.loadJSONFile("src/test/java/evaluation/MCTSSearch_HeuristicSample.json");
+        JSONObject json = JsonUtilsSimple.loadJSONFile("src/test/java/evaluation/MCTSSearch_HeuristicSample.json");
         for (int i = 0; i < settings.length; i++) {
             String parameterName = itp.name(i);
             Object value = itp.value(i, settings[i]);
@@ -252,10 +252,10 @@ public class TunableParametersTest {
                 // pick up default
                 jsonValue = params.getDefaultParameterValue(parameterName);
             }
-            if (!JSONUtils.areValuesEqual(value, jsonValue)) {
+            if (!JsonUtilsSimple.areValuesEqual(value, jsonValue)) {
                 System.out.println(parameterName + " " + value + " " + jsonValue);
             }
-            assertTrue(JSONUtils.areValuesEqual(value, jsonValue));
+            assertTrue(JsonUtilsSimple.areValuesEqual(value, jsonValue));
         }
     }
 
@@ -293,7 +293,7 @@ public class TunableParametersTest {
     public void settingsFromNestedJSONSuccessful() {
         ITPSearchSpace<AbstractPlayer> itp = new ITPSearchSpace<>(params, "src/test/java/evaluation/MCTSSearch_MASTRollout.json");
         int[] settings = itp.settingsFromJSON("src/test/java/evaluation/MCTSSearch_MASTRolloutSample.json");
-        JSONObject json = JSONUtils.loadJSONFile("src/test/java/evaluation/MCTSSearch_MASTRolloutSample.json");
+        JSONObject json = JsonUtilsSimple.loadJSONFile("src/test/java/evaluation/MCTSSearch_MASTRolloutSample.json");
         for (int i = 0; i < settings.length; i++) {
             String parameterName = itp.name(i);
             // now account for nested parameters
@@ -311,7 +311,7 @@ public class TunableParametersTest {
                 jsonValue = params.getDefaultParameterValue(parameterName);
             }
             System.out.println(parameterName + " " + value + " " + jsonValue);
-            assertTrue(JSONUtils.areValuesEqual(value, jsonValue));
+            assertTrue(JsonUtilsSimple.areValuesEqual(value, jsonValue));
         }
     }
 

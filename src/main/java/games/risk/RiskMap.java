@@ -8,7 +8,7 @@ import games.risk.components.RiskCard;
 import games.risk.components.RiskMission;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.*;
 
@@ -37,7 +37,7 @@ public class RiskMap {
 
     public RiskMap(String fileName) {
         this.fileName = fileName;
-        JSONObject json = JSONUtils.loadJSONFile(fileName);
+        JSONObject json = JsonUtilsSimple.loadJSONFile(fileName);
         board = new GraphBoard();
         board.loadBoard(json);
 

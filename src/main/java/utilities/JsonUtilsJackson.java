@@ -28,20 +28,19 @@ import java.util.function.Supplier;
  * The one configured Jackson {@link ObjectMapper} for TAG. Code under {@code src/} must not create
  * its own {@code new ObjectMapper()}; a test ({@code JsonLibraryRulesTest}) enforces this.
  * <p>
- * Objects are serialised from their fields, as Gson did, not from their getters:
+ * Objects are serialised from their fields not from their getters:
  * <ul>
  *     <li>All non-static, non-transient fields are written, whatever their visibility.</li>
  *     <li>Getters and is-getters are never treated as properties. With them on, Jackson would publish
  *     {@code Component.getComponentID()}, {@code getOwnerId()}, {@code GridBoard.getGridValues()} etc.,
  *     and {@code transient} would no longer keep those values out of the output.</li>
- *     <li>A class that declares two such fields with the same name, one shadowing the other, is refused, as
- *     Gson refused it; Jackson would otherwise silently write only one of them.</li>
+ *     <li>A class that declares two such fields with the same name, one shadowing the other, is refused;
+ *     Jackson would otherwise silently write only one of them.</li>
  *     <li>Null properties and null map values are omitted.</li>
  *     <li>Map entries are written in key order where the keys are comparable. Enum keys are written by
- *     {@code name()}, so they read back; other keys by {@code toString()}, as Gson did.</li>
- *     <li>Lambdas and anonymous or local classes are not serialised, as Gson did: a property holding one is
- *     omitted, and an array element holding one is written as {@code null}. Their captured variables are
- *     implementation detail, not data.</li>
+ *     {@code name()}, so they read back; other keys by {@code toString()}.</li>
+ *     <li>Lambdas and anonymous or local classes are not serialised; a property holding one is
+ *     omitted, and an array element holding one is written as {@code null}.</li>
  * </ul>
  * Reading fills a {@code HashSet} or {@code HashMap} field with a {@code LinkedHashSet} or {@code LinkedHashMap},
  * so that iterating over what was read (enum keys, say) does not change from one JVM launch to the next.
@@ -50,7 +49,7 @@ import java.util.function.Supplier;
  * <p>
  * The returned mapper is shared: do not reconfigure it. Use {@code mapper().copy()} for a variant.
  */
-public final class Json {
+public final class JsonUtilsJackson {
 
     private static final JsonSerializer<Object> NULL_WRITER = new JsonSerializer<>() {
         @Override
@@ -62,7 +61,7 @@ public final class Json {
     private static final ObjectMapper MAPPER = build();
     private static final ObjectWriter PRETTY = MAPPER.writerWithDefaultPrettyPrinter();
 
-    private Json() {
+    private JsonUtilsJackson() {
     }
 
     private static ObjectMapper build() {
@@ -92,7 +91,7 @@ public final class Json {
         });
         module.addValueInstantiator(HashSet.class, instantiator(HashSet.class, LinkedHashSet::new));
         module.addValueInstantiator(HashMap.class, instantiator(HashMap.class, LinkedHashMap::new));
-        ObjectMapper mapper = new ObjectMapper()
+        return new ObjectMapper()
                 .setVisibility(PropertyAccessor.ALL, JsonAutoDetect.Visibility.NONE)
                 .setVisibility(PropertyAccessor.FIELD, JsonAutoDetect.Visibility.ANY)
                 .setVisibility(PropertyAccessor.CREATOR, JsonAutoDetect.Visibility.ANY)
@@ -103,7 +102,6 @@ public final class Json {
                 .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true)
                 .configure(SerializationFeature.FAIL_ON_ORDER_MAP_BY_INCOMPARABLE_KEY, false)
                 .registerModule(module);
-        return mapper;
     }
 
     private static ValueInstantiator instantiator(Class<?> type, Supplier<Object> create) {

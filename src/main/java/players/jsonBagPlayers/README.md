@@ -7,7 +7,7 @@ The point of going through JSON is that the same code works for any game, as lon
 ## Pipeline
 
 ```
-AbstractGameState  ->  XGameStateContainer  ->  JSON (utilities.Json)  ->  tokens  ->  Map<String,Integer>
+AbstractGameState  ->  XGameStateContainer  ->  JSON (utilities.JsonUtilsJackson)  ->  tokens  ->  Map<String,Integer>
 ```
 
 The container is the piece you write per game. Everything downstream is game-agnostic.
@@ -89,7 +89,7 @@ Lookup is by exact `GameType`, so a game with variants needs one line per varian
 
 ### 3. Make sure the container serialises
 
-`Tokenizer` serialises the container from its fields with the shared Jackson mapper in `utilities.Json` (getters are ignored, `transient` fields are skipped). A field that cannot be written fails at runtime, and the most common failure is a name collision inside a component:
+`Tokenizer` serialises the container from its fields with the shared Jackson mapper in `utilities.JsonUtilsJackson` (getters are ignored, `transient` fields are skipped). A field that cannot be written fails at runtime, and the most common failure is a name collision inside a component:
 
 ```
 games.uno.cards.UnoCard declares multiple JSON fields named type (in games.uno.cards.UnoCard and core.components.Component)

@@ -17,7 +17,7 @@ import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Pair;
 
 import java.util.*;
@@ -33,10 +33,10 @@ public class TestAutomatedFeatures {
     JSONObject coefficients;
 
     LinearStateHeuristic linearStateHeuristic = new LinearStateHeuristic(
-            JSONUtils.loadJSONFile("src/test/java/players/heuristics/stateHeuristicWithAutomatedFeatures.json")
+            JsonUtilsSimple.loadJSONFile("src/test/java/players/heuristics/stateHeuristicWithAutomatedFeatures.json")
     );
     LogisticActionHeuristic logisticActionHeuristic = new LogisticActionHeuristic(
-            JSONUtils.loadJSONFile("src/test/java/players/heuristics/actionHeuristicWithAutomatedFeatures.json")
+            JsonUtilsSimple.loadJSONFile("src/test/java/players/heuristics/actionHeuristicWithAutomatedFeatures.json")
     );
 
     @Before
@@ -177,7 +177,7 @@ public class TestAutomatedFeatures {
     @Test
     public void JSONLoadingI() {
         LogisticActionHeuristic actionHeuristic = new LogisticActionHeuristic(
-                JSONUtils.loadJSONFile("src/test/java/players/heuristics/NonFilteredHeuristic.json")
+                JsonUtilsSimple.loadJSONFile("src/test/java/players/heuristics/NonFilteredHeuristic.json")
         );
         JSONObject json = actionHeuristic.toJSON();
         assertEquals("players.heuristics.LogisticActionHeuristic", json.get("class"));

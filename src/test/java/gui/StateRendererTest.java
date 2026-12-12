@@ -6,7 +6,7 @@ import games.explodingkittens.ExplodingKittensGameState;
 import games.explodingkittens.ExplodingKittensParameters;
 import org.json.simple.JSONObject;
 import org.junit.Test;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -71,7 +71,7 @@ public class StateRendererTest {
         Path tmpDir = Files.createTempDirectory("staterender-ek");
         File stateFile = new File(tmpDir.toFile(), "ek_state.json");
         JSONObject json = state.toJSON();
-        JSONUtils.writeJSON(json, stateFile.getAbsolutePath());
+        JsonUtilsSimple.writeJSON(json, stateFile.getAbsolutePath());
 
         // Board-only (the central deck/discard area) and the full panel (info + board + actions).
         BufferedImage board = StateRenderer.renderToImage(GameType.ExplodingKittens, stateFile, false);

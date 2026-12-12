@@ -25,7 +25,7 @@
     <artifactId>ModernBoardGame</artifactId>
     <version>1.0-SNAPSHOT</version>
 
-    <!-- Jackson is TAG's JSON library (utilities.Json). The BOM pins all Jackson modules to the
+    <!-- Jackson is TAG's JSON library (utilities.JsonUtilsJackson). The BOM pins all Jackson modules to the
          version that Spark and langchain4j resolve to, so there is one Jackson on the classpath. -->
     <dependencyManagement>
         <dependencies>

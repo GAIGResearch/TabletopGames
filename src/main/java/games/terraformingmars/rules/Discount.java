@@ -7,14 +7,14 @@ import utilities.Pair;
 
 /** Written to JSON as {@code {"requirement": ..., "amount": n}}. */
 @JsonIgnoreProperties({"a", "b"})
-public class Discount extends Pair<Requirement, Integer> {
+public class Discount extends Pair<Requirement<?>, Integer> {
     @JsonCreator
-    public Discount(@JsonProperty("requirement") Requirement a, @JsonProperty("amount") Integer b) {
-        super(a, b);
+    public Discount(@JsonProperty("requirement") Requirement<?> requirement, @JsonProperty("amount") Integer amount) {
+        super(requirement, amount);
     }
 
     @JsonProperty("requirement")
-    Requirement requirement() {
+    Requirement<?> requirement() {
         return a;
     }
 

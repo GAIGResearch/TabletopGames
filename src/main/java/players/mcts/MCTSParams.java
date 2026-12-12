@@ -8,7 +8,7 @@ import players.PlayerParameters;
 import players.heuristics.GameDefaultHeuristic;
 import players.heuristics.NullActionHeuristic;
 import players.simple.RandomPlayer;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -302,7 +302,7 @@ public class MCTSParams extends PlayerParameters {
             case MAST -> new MASTPlayer(MASTActionKey, MASTBoltzmann, 0.0, getRandomSeed(), MASTDefaultValue);
             case CLASS ->
                 // we have a bespoke Class to instantiate (for anything other than an AbstractPlayer we could just rely on the core JSON loading)
-                    JSONUtils.loadClass(details);
+                    JsonUtilsSimple.loadClass(details);
             case PARAMS -> throw new AssertionError("PolicyParameters have not been set");
             default -> throw new AssertionError("Unknown strategy type : " + type);
         };

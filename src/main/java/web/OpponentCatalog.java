@@ -7,21 +7,21 @@ import evaluation.optimisation.TunableParameters;
 import games.GameType;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
-import utilities.JSONUtils;
+import utilities.JsonUtilsJackson;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
 import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import utilities.Json;
 
 /**
  * The agents a browser player can play against: the agent JSON files in the server's agent directory, and any in the
  * game's {@code data/<game>/agents} directory (the game's name in lower case). An agent's id is its file name without ".json".
  * <p>
  * The id is also the agent's name, on the start page and in the game. Besides what
- * {@link utilities.JSONUtils#loadClassFromJSON} reads, an agent file may have a {@code label}, a description shown
+ * {@link JsonUtilsSimple#loadClassFromJSON} reads, an agent file may have a {@code label}, a description shown
  * after the name on the start page, and {@code "default": true} to be the opponent chosen when a setup names none
  * (else the first agent is).
  */
@@ -31,7 +31,7 @@ class OpponentCatalog {
         AbstractPlayer create() {
             Object loaded;
             try {
-                loaded = JSONUtils.loadClassFromJSON(agentJson(file));
+                loaded = JsonUtilsSimple.loadClassFromJSON(agentJson(file));
                 if (loaded instanceof TunableParameters<?> params) loaded = params.instantiate();
             } catch (RuntimeException | AssertionError e) {
                 // JSONUtils reports a bad file with an AssertionError
@@ -80,10 +80,10 @@ class OpponentCatalog {
     }
 
     ArrayNode describe(GameType game) {
-        ArrayNode result = Json.array();
+        ArrayNode result = JsonUtilsJackson.array();
         String defaultId = forGame(game).isEmpty() ? null : defaultFor(game);
         for (Opponent o : forGame(game)) {
-            ObjectNode j = Json.object();
+            ObjectNode j = JsonUtilsJackson.object();
             j.put("id", o.id());
             if (!o.description().isEmpty()) j.put("description", o.description());
             if (o.id().equals(defaultId)) j.put("default", true);

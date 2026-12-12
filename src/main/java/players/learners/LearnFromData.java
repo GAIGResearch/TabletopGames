@@ -4,18 +4,16 @@ import core.interfaces.*;
 import org.json.simple.JSONObject;
 import evaluation.features.AutomatedFeatures;
 import players.heuristics.GLMHeuristic;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Utils;
 
 import java.io.File;
 import java.io.FileWriter;
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static evaluation.features.AutomatedFeatures.featureType.*;
 import static java.util.stream.Collectors.joining;
-import static players.learners.AbstractLearner.Target.*;
 
 public class LearnFromData {
 
@@ -36,9 +34,9 @@ public class LearnFromData {
     public static void main(String[] args) {
 
         String stateClassString = Utils.getArg(args, "state", "");
-        IStateFeatureVector stateFeatures = stateClassString.isEmpty() ? null : JSONUtils.loadClass(stateClassString);
+        IStateFeatureVector stateFeatures = stateClassString.isEmpty() ? null : JsonUtilsSimple.loadClass(stateClassString);
         String actionClassString = Utils.getArg(args, "action", "");
-        IActionFeatureVector actionFeatures = actionClassString.isEmpty() ? null : JSONUtils.loadClass(actionClassString);
+        IActionFeatureVector actionFeatures = actionClassString.isEmpty() ? null : JsonUtilsSimple.loadClass(actionClassString);
 
         if (stateFeatures == null && actionFeatures == null) {
             System.out.println("Need to specify a state or action feature vector");
@@ -51,7 +49,7 @@ public class LearnFromData {
             System.out.println("Need to specify a learner");
             System.exit(0);
         }
-        AbstractLearner learner = JSONUtils.loadClass(learnerFile);
+        AbstractLearner learner = JsonUtilsSimple.loadClass(learnerFile);
 
         String data = Utils.getArg(args, "data", "");
         if (data.isEmpty()) {
@@ -124,10 +122,10 @@ public class LearnFromData {
         }
         if (learnedThing instanceof IToJSON toJSON) {
             JSONObject json = toJSON.toJSON();
-            JSONUtils.writeJSON(json, outputFileName);
+            JsonUtilsSimple.writeJSON(json, outputFileName);
             // this next line is to ensure that the filtering of INTERACTIVE features is taken account of in the returned heuristic
             // toJSON has also filtered the ASF into two components, one for the state values and one for action values
-            learnedThing = JSONUtils.loadClassFromJSON(json);
+            learnedThing = JsonUtilsSimple.loadClassFromJSON(json);
         }
         // write the coefficients to a file
         if (learnedThing instanceof ICoefficients coefficients) {

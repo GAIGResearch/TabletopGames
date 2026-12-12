@@ -8,7 +8,7 @@ import core.components.PartialObservableDeck;
 import games.seasaltpaper.actions.*;
 import games.seasaltpaper.cards.*;
 import games.seasaltpaper.SeaSaltPaperGameState.TurnPhase;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 import utilities.Pair;
 
 import java.io.FileWriter;
@@ -265,7 +265,7 @@ public class SeaSaltPaperForwardModel extends StandardForwardModel {
         String fileName = "ssp-" + gs.getGameID() + "-" + gs.getRoundCounter() + "-" + gs.getTurnCounter() + ".json";
         String fileDir = params.dataPath + "/gameStates/";
         try (FileWriter f = new FileWriter(fileDir + fileName)) {
-            Json.prettyWriter().writeValue(f, gsContainer);
+            JsonUtilsJackson.prettyWriter().writeValue(f, gsContainer);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

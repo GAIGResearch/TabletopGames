@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 /**
  * Serves TAG games to a browser. The game, its AI players and its Swing GUI all run here; the GUI is drawn into a
@@ -185,7 +185,7 @@ public class WebServer {
      * @param code for the page: "gone" for a game it cannot reconnect to, "moved" for one taken over by another window
      */
     private static void sendError(Sender sender, String message, String code) {
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "error");
         msg.put("message", message);
         if (code != null) msg.put("code", code);
