@@ -26,7 +26,7 @@ import static org.junit.Assert.*;
  * same process, and the two token maps must be identical. Comparing two serialisations of one object
  * avoids cross-run noise: component IDs and some game content vary between separately launched JVMs.
  * <p>
- * This test is the one place Gson may still be imported (see {@code JsonLibraryRulesTest}).
+ * This test is the one place Gson may still be imported (see {@code JsonUtilsJacksonLibraryRulesTest}).
  */
 @RunWith(Parameterized.class)
 public class TokenizerSerialiserEquivalenceTest {

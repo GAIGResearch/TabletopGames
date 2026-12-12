@@ -34,7 +34,7 @@ class OpponentCatalog {
                 loaded = JsonUtilsSimple.loadClassFromJSON(agentJson(file));
                 if (loaded instanceof TunableParameters<?> params) loaded = params.instantiate();
             } catch (RuntimeException | AssertionError e) {
-                // JSONUtils reports a bad file with an AssertionError
+                // JsonUtilsSimple reports a bad file with an AssertionError
                 throw new IllegalArgumentException("The agent " + id + " (" + file + ") could not be loaded: " + e.getMessage(), e);
             }
             if (!(loaded instanceof AbstractPlayer player))
@@ -102,7 +102,7 @@ class OpponentCatalog {
         return json;
     }
 
-    // not JSONUtils.loadJSONFile, which shares one parser and requests are read on several threads
+    // not JsonUtilsSimple.loadJSONFile, which shares one parser and requests are read on several threads
     private static JSONObject readJson(File file) {
         try (FileReader reader = new FileReader(file)) {
             return (JSONObject) new JSONParser().parse(reader);

@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 
 /**
  * The one configured Jackson {@link ObjectMapper} for TAG. Code under {@code src/} must not create
- * its own {@code new ObjectMapper()}; a test ({@code JsonLibraryRulesTest}) enforces this.
+ * its own {@code new ObjectMapper()}; a test ({@code JsonUtilsJacksonLibraryRulesTest}) enforces this.
  * <p>
  * Objects are serialised from their fields not from their getters:
  * <ul>
