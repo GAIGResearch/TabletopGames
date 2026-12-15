@@ -277,9 +277,29 @@ public class DescentForwardModel extends StandardForwardModel {
             }
         }
 
-        // Overlord chooses monster groups // TODO, for now randomly selected
-        // Create and place monsters
-        createMonsters(dgs, firstQuest, _data, rnd, nActionsPerFigure);
+        // Set up 'neutral' Figures
+        dgs.otherFigures = new ArrayList<>();
+        for (String[] figure : firstQuest.getOtherFigures()) {
+            for (int i = 0; i < Integer.parseInt(figure[1]); i++) {
+                Figure f = new Figure(figure[0], Integer.parseInt(figure[2]));
+                f.setAttribute(Health, new Counter(Integer.parseInt(figure[3]), 0, Integer.parseInt(figure[3]), "Health"));
+                f.setAttribute(Fatigue, new Counter(0, 0, Integer.parseInt(figure[4]), "Fatigue"));
+                String location = figure[5].split(",")[i];
+                Map<Vector2D, Vector2D> tile = dgs.gridReferences.get(location.split(":")[0]);
+                String coords = location.split(":")[1];
+                Vector2D pos = new Vector2D(Integer.parseInt(coords.split(";")[0]), Integer.parseInt(coords.split(";")[1]));
+                List<Vector2D> possible = List.copyOf(tile.values());
+                if (possible.contains(pos)) {
+                    Vector2D setPos = (Vector2D) tile.keySet().toArray()[possible.indexOf(pos)];
+                    f.setPosition(setPos);
+
+                    // Tell the board there's a figure there
+                    PropertyInt prop = new PropertyInt("players", f.getComponentID());
+                    dgs.masterBoard.getElement(setPos).setProperty(prop);
+                }
+                dgs.otherFigures.add(f);
+            }
+        }
 
         // Set up tokens
         dgs.tokens = new ArrayList<>();
@@ -402,6 +422,10 @@ public class DescentForwardModel extends StandardForwardModel {
                 dgs.tokens.add(token);
             }
         }
+
+        // Overlord chooses monster groups // TODO, for now randomly selected
+        // Create and place monsters
+        createMonsters(dgs, firstQuest, _data, rnd, nActionsPerFigure);
 
         // Set up doors
         dgs.doors = new ArrayList<>();
@@ -649,42 +673,63 @@ public class DescentForwardModel extends StandardForwardModel {
                 // Check for any rules that occur at the start of turn (that are not Fatigue related)
                 for (String[] rule : dgs.getCurrentQuest().getRules()) {
                     if (!rule[1].toUpperCase().contains("START_TURN")) continue;
-                    if (!rule[0].contains("Replace")) continue;
-                    String tokenType = rule[0].split(":")[1];
-                    List<DToken> allTokens = dgs.getTokens();
-                    List<DToken> tokens = allTokens.stream().filter(t -> t.getTokenType().equals(tokenType)).filter(t -> t.getOwnerId() == -1).toList();
-                    if (tokens.isEmpty()) continue;
-                    int index = dgs.getRnd().nextInt(tokens.size());
-                    String swapRule = rule[2].split(":")[0];
-                    DToken token = tokens.get(index);
-                    String swapTo = "";
-                    if (token.getComponentName().toLowerCase().contains(swapRule.split(";")[0].toLowerCase()))
-                        swapTo = swapRule.split(";")[1];
-                    else if (swapRule.length() - swapRule.replace(";", "").length() == 2)
-                        swapTo = swapRule.split(";")[2];
-                    if (Objects.equals(swapTo, "")) continue;
-                    List<Vector2D> positions = new ArrayList<>();
-                    for (DToken t : allTokens) {
-                        if (t.getPosition() != null) {
-                            positions.add(t.getPosition());
-                            continue;
+
+                    if (rule[0].contains("monsters")) {
+                        if (rule[2].contains("GiveEffects:")) {
+                            String name = rule[2].split(":")[1];
+                            List<DescentAction> actions = new ArrayList<>();
+                            for (DToken token : dgs.getTokens()) {
+                                if (token.getComponentName().contains(name))
+                                    actions.addAll(token.getEffects());
+                            }
+                            if (!actions.isEmpty()) {
+                                for (Monster monster : dgs.getAllMonsters()) {
+                                    for (DescentAction action : actions) {
+                                        if (!monster.hasAbility(action))
+                                            monster.addAbility(action);
+                                    }
+                                }
+                            }
                         }
-                        if (!t.getTokenType().contains(swapTo)) continue;
-                        String tile = rule[2].split(":")[1];
-                        String terrain = "plain";
-                        if (tile.contains(";")) {
-                            terrain = tile.split(";")[1];
-                            tile = tile.split(";")[0];
+                    }
+
+                    if (rule[0].contains("Replace")) {
+                        String tokenType = rule[0].split(":")[1];
+                        List<DToken> allTokens = dgs.getTokens();
+                        List<DToken> tokens = allTokens.stream().filter(t -> t.getTokenType().equals(tokenType)).filter(t -> t.getOwnerId() == -1).toList();
+                        if (tokens.isEmpty()) continue;
+                        int index = dgs.getRnd().nextInt(tokens.size());
+                        String swapRule = rule[2].split(":")[0];
+                        DToken token = tokens.get(index);
+                        String swapTo = "";
+                        if (token.getComponentName().toLowerCase().contains(swapRule.split(";")[0].toLowerCase()))
+                            swapTo = swapRule.split(";")[1];
+                        else if (swapRule.length() - swapRule.replace(";", "").length() == 2)
+                            swapTo = swapRule.split(";")[2];
+                        if (Objects.equals(swapTo, "")) continue;
+                        List<Vector2D> positions = new ArrayList<>();
+                        for (DToken t : allTokens) {
+                            if (t.getPosition() != null) {
+                                positions.add(t.getPosition());
+                                continue;
+                            }
+                            if (!t.getTokenType().contains(swapTo)) continue;
+                            String tile = rule[2].split(":")[1];
+                            String terrain = "plain";
+                            if (tile.contains(";")) {
+                                terrain = tile.split(";")[1];
+                                tile = tile.split(";")[0];
+                            }
+                            List<Vector2D> possible = new ArrayList<>(dgs.getGridReferences().get(tile).keySet());
+                            Vector2D spawn;
+                            do {
+                                spawn = possible.get(dgs.getRnd().nextInt(possible.size()));
+                            } while (positions.contains(spawn)
+                                    || !dgs.getMasterBoard().getElement(spawn).getComponentName().equals(terrain));
+                            t.setPosition(spawn);
+                            allTokens.remove(token);
+                            break;
                         }
-                        List<Vector2D> possible = new ArrayList<>(dgs.getGridReferences().get(tile).keySet());
-                        Vector2D spawn;
-                        do {
-                            spawn = possible.get(dgs.getRnd().nextInt(possible.size()));
-                        } while (positions.contains(spawn)
-                                || !dgs.getMasterBoard().getElement(spawn).getComponentName().equals(terrain));
-                        t.setPosition(spawn);
-                        allTokens.remove(token);
-                        break;
                     }
                 }
 
@@ -719,6 +764,7 @@ public class DescentForwardModel extends StandardForwardModel {
     private void endOverlordPlayerTurn(DescentGameState dgs)
     {
         // We check to see if we need to end the overlord turn (and hence also the round)
+        checkEndOfActivation(dgs);
         int nextMonster = dgs.nextMonster();
         if (nextMonster == -1) {
             // Check if we need to respawn any reinforcements
@@ -891,6 +937,39 @@ public class DescentForwardModel extends StandardForwardModel {
         }
     }
 
+    private void checkEndOfActivation(DescentGameState dgs) {
+        Figure f = dgs.getActingFigure();
+        List<String[]> rules = dgs.getCurrentQuest().getRules();
+        for (String[] rule : rules) {
+            if (!rule[0].contains(f.getComponentName().replace("Hero: ", ""))) continue;
+            if (!rule[1].toUpperCase().contains("END_TURN"))
+                    continue;
+            if (rule[2].contains(";")) {
+                if (rule[2].contains("if(")) {
+                    String[] conditions = rule[2].split("\\(");
+                    switch (conditions[1]) {
+                        case "adjacent" -> {
+                            String target = conditions[2].split(",")[0].split("\\)")[0];
+                            Vector2D position = f.getPosition();
+                            for (BoardNode node : dgs.getMasterBoard().getElement(position).getNeighbours().keySet()) {
+                                if (checkDoors(dgs, position, ((PropertyVector2D) node.getProperty("coordinates")).values)) {
+                                    int id = ((PropertyInt) node.getProperty(playersHash)).value;
+                                    if (id != -1) {
+                                        Figure other = (Figure) dgs.getComponentById(id);
+                                        if (other.getComponentName().contains(target)) {
+                                            forcedFatigue(dgs, other, f.getName());
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private void overlordCheckFatigue(DescentGameState dgs, boolean startOfTurn) {
         // Don't apply during Setup Mode
         if (dgs.inSetup()) return;
@@ -904,9 +983,9 @@ public class DescentForwardModel extends StandardForwardModel {
 
             // Only make sure we're properly looking at Start/End Turns when appropriate
             if (startOfTurn) {
-                if (!rule[1].toUpperCase().contains("START")) continue;
+                if (!rule[1].toUpperCase().contains("START_TURN")) continue;
             } else {
-                if (!rule[1].toUpperCase().contains("END")) continue;
+                if (!rule[1].toUpperCase().contains("END_TURN")) continue;
             }
 
             // Check for any if clauses for changing Fatigue

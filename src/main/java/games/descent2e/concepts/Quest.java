@@ -12,6 +12,7 @@ public class Quest {
     private String name;
     private List<String> monsterTraits; // categories for randomly choosing which open groups to spawn
     private List<String[]> monsters;  // name, tile, bonus effects for each monster type
+    private List<String[]> otherFigures; // name, corresponding token, attribute stats
     private List<DToken.DTokenDef> tokens;  // token, meaning, how many, where
     private List<String[]> doors; // doors, positions, open/closed/unlocked
     private List<String[]> rules; // reinforcements, fatigue increases/decreases, when, how much, where
@@ -79,6 +80,12 @@ public class Quest {
     }
     public List<String[]> getMonsters() {
         return monsters;
+    }
+    public void setOtherFigures(List<String[]> figures) {
+        this.otherFigures = figures;
+    }
+    public List<String[]> getOtherFigures() {
+        return otherFigures;
     }
     public void setMonsterTraits(List<String> monsterTraits) {
         this.monsterTraits = monsterTraits;
@@ -168,6 +175,10 @@ public class Quest {
             q.monsters = new ArrayList<>(Collections.nCopies(monsters.size(), null));
             Collections.copy(q.monsters, monsters);
         }
+        if (otherFigures != null) {
+            q.otherFigures = new ArrayList<>(Collections.nCopies(otherFigures.size(), null));
+            Collections.copy(q.otherFigures, otherFigures);
+        }
         if (monsterTraits != null) {
             q.monsterTraits = new ArrayList<>(Collections.nCopies(monsterTraits.size(), null));
             Collections.copy(q.monsterTraits, monsterTraits);
@@ -252,7 +263,7 @@ public class Quest {
                 Objects.equals(name, quest.name) && Objects.equals(monsters, quest.monsters) &&
                 Objects.equals(monsterTraits, quest.monsterTraits) && Objects.equals(tokens, quest.tokens) &&
                 Objects.equals(doors, quest.doors) && Objects.equals(rules, quest.rules) &&
-                Objects.equals(gameOverConditions, quest.gameOverConditions) &&
+                Objects.equals(gameOverConditions, quest.gameOverConditions) && Objects.equals(otherFigures, quest.otherFigures) &&
                 Objects.equals(overlordRewards, quest.overlordRewards) && Objects.equals(heroRewards, quest.heroRewards) &&
                 Objects.equals(commonRewards, quest.commonRewards) && Objects.equals(boards, quest.boards) &&
                 Objects.equals(startingLocations, quest.startingLocations) && Objects.equals(startingTile, quest.startingTile) &&
@@ -262,7 +273,7 @@ public class Quest {
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, monsters, monsterTraits, tokens, doors, rules, gameOverConditions, overlordRewards, heroRewards,
+        return Objects.hash(name, monsters, monsterTraits, otherFigures, tokens, doors, rules, gameOverConditions, overlordRewards, heroRewards,
                 commonRewards, boards, startingLocations, startingTile, randomLocations, nextMainQuests, nextSideQuests, act, startingXP, gold);
     }
 }

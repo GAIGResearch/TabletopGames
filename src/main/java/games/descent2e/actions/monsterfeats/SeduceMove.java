@@ -7,8 +7,6 @@ import games.descent2e.components.Figure;
 import games.descent2e.components.Monster;
 import utilities.Vector2D;
 
-import static games.descent2e.DescentHelper.figureDeath;
-
 public class SeduceMove extends ForcedMove{
     public SeduceMove(int target, int source, Vector2D startPosition, Vector2D whereTo, int distance) {
         super(target, source, startPosition, whereTo, distance);

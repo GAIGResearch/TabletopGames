@@ -172,8 +172,11 @@
       ["Search", "Search action", "nHeroes;3", ["13B:4;4"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
       ["Search", "Search action", "3", ["13B:1;2","13B:1;4","13B:3;1"], "Effect:Search; Effect:Greedy:Skill; Effect:Lurk:Skill"],
       ["SearchSpecial", "Stolen Treasure", "1", [""], "Effect:Escape"],
-      ["BlueObjective", "Pillar", "4", ["3B:4;4", "24B:1;5", "19B:3;5", "endcap1B-1:2;1"], ""],
+      ["BlueObjective", "Pillar", "4", ["3B:4;4", "24B:1;5", "19B:3;5", "endcap1B-1:2;1"], "Effect:WeakenPillar; Figure:Count-4:Name-Pillar:Actions-0:HP-4:Fatigue-0"],
       ["MysteryObjective", "???", "4", ["random"], "Effect:PickupObjective"],
+      ["WhiteObjective", "Staff", "1", ["player"], "Effect:PickupObjective"],
+      ["GreenObjective", "Teleport", "1", [""], "Test:Teleport"],
+      ["RedObjective", "Scramble", "2", [""], "Test:Scramble"],
       ["Other", "Escape", "1", [""], ""]
     ],
     "doors": [
@@ -182,10 +185,15 @@
       ["unlocked", "closed", "24B:1;6", "horizontal"]
     ],
     "rules": [
+      ["monsters", "START_TURN", "GiveEffects:Pillar"],
       ["overlord reinforcements", "END_TURN", "SpawnMonster:Goblin Archer:1:entrance1B"],
+      ["Lord Merick Farrow", "END_TURN", "if(adjacent(Pillar));AttributeModifier:Fatigue:+1"],
+      ["overlord fatigue", "END_TURN", "AttributeModifier:Fatigue:+1"],
       ["Token:Search", "START_GAME", "ComponentName:Stolen Treasure:Random"],
       ["Token:Search", "SEARCH", "Give:SearchSpecial:Stolen Treasure"],
-      ["Token:SearchSpecial", "ESCAPE", "Escape:exit1B"]
+      ["Token:SearchSpecial", "ESCAPE", "Escape:exit1B"],
+      ["Token:WhiteObjective", "PICKUP", "Give:Relic:Staff"],
+      ["Token:WhiteObjective", "DEFEAT", "DropToken"]
     ],
     "game-over": [
       {
@@ -210,12 +218,11 @@
       {
         "id": "CountGameOver",
         "count": {
-          "type": "Attribute",
-          "attribute": "Fatigue",
-          "figureNameContains": "Overlord"
+          "type": "NFiguresAlive",
+          "figureNameContains": "Pillar"
         },
-        "target": 16,
-        "comparison-type": "More",
+        "target": 0,
+        "comparison-type": "Equal",
         "result-heroes": "LOSE_GAME",
         "result-overlord": "WIN_GAME"
       }

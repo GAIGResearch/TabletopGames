@@ -12,10 +12,7 @@ import java.util.List;
 import static games.descent2e.actions.Triggers.*;
 
 /**
- * If the hero carrying the acolyte ends turn adjacent to 1 or more wounded clergy (villager tokens),
- * choose 1 adjacent wounded clergy to escort
- * TODO: effect does not cost action points and is automatically triggered at the end of the hero's turn
- * TODO: player choice which one to get if multiple options (currently first token found)
+ * Grants the Escape token to the figure if they are within the rules-defined escape tile
  */
 public class Escape extends TokenAction<Escape> {
 

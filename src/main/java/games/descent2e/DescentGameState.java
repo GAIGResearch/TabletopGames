@@ -718,6 +718,10 @@ public class DescentGameState extends AbstractGameState implements IPrintable {
         otherFigures.add(f);
     }
 
+    public void removeOtherFigure(Figure f) {
+        otherFigures.remove(f);
+    }
+
     public Quest getCurrentQuest() {
         return currentQuest;
     }

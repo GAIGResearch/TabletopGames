@@ -1034,10 +1034,8 @@ public class DescentHelper {
         {
             return dgs.getHeroes().indexOf(f);
         }
-        else
+        else if (f instanceof Monster m)
         {
-            Monster m = (Monster) f;
-
             for (List<Monster> monsterGroup: dgs.getMonsters()) {
                 if (monsterGroup.contains(m)) {
                     int index = monsterGroup.indexOf(m);
@@ -1198,13 +1196,29 @@ public class DescentHelper {
 
         //System.out.println(defender.getComponentName() + " defeated!");
 
+        for (String[] rule : dgs.currentQuest.getRules()) {
+            if (rule[1].contains("DEFEAT")) {
+                if (rule[0].contains("Token")) {
+                    String tokenType = rule[0].split(":")[1];
+                    List<DToken> tokens = dgs.getTokens().stream().filter(t -> t.getTokenType().equals(tokenType)).toList();
+                    for (DToken token : tokens) {
+                        if (token.getOwnerId() == f.getComponentID()) {
+                            token.setOwnerId(-1, dgs);
+                            if (rule[2].equals("DropToken")) {
+                                token.setPosition(f.getPosition());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // and the Figure is now defeated
         if (f instanceof Hero) {
             ((Hero)f).setDefeated(dgs,true);
             // Overlord may draw a card TODO
-        } else {
+        } else if (f instanceof Monster m) {
             // A monster
-            Monster m = (Monster) f;
 
             m.setAttributeToMin(Health);
 
@@ -1222,6 +1236,17 @@ public class DescentHelper {
                     dgs.addDefeated(m);
                 }
             }
+        }
+        else {
+            f.setAttribute(Health, 0);
+            for (DToken token : dgs.getTokens()) {
+                if (token.getComponentName().equals(f.getComponentName())) {
+                    if (token.getPosition() == null) continue;
+                    if (token.getPosition().equals(f.getPosition()))
+                        token.setPosition(null);
+                }
+            }
+            Move.remove(dgs, f);
         }
     }
 

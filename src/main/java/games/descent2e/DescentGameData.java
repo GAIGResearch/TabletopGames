@@ -267,6 +267,7 @@ public class DescentGameData extends AbstractGameData {
                 ArrayList<DToken.DTokenDef> qTokens = new ArrayList<>();
                 JSONArray ts = (JSONArray) obj.get("tokens");
                 if (ts != null) {
+                    List<String[]> figures = new ArrayList<>();
                     for (Object o1 : ts) {
                         JSONArray tDef = (JSONArray) o1;
                         DToken.DTokenDef def = new DToken.DTokenDef();
@@ -293,6 +294,16 @@ public class DescentGameData extends AbstractGameData {
                                 } catch (ClassNotFoundException | InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
                                     e.printStackTrace();
                                 }
+                            } else if (rule.contains("Figure")) {
+                                // Create an additional Figure based on the rules
+                                String[] split = rule.split(":");
+                                String count = split[1].split("-")[1];
+                                String name = split[2].split("-")[1];
+                                String actions = split[3].split("-")[1];
+                                String hp = split[4].split("-")[1];
+                                String fatigue = split[5].split("-")[1];
+                                String[] figure = { name, count, actions, hp, fatigue, String.join(",", def.getLocations()) };
+                                figures.add(figure);
                             }
                         }
                         def.setEffects(effects);
@@ -300,6 +311,8 @@ public class DescentGameData extends AbstractGameData {
                         qTokens.add(def);
                     }
                     q.setTokens(qTokens);
+                    if (!figures.isEmpty())
+                        q.setOtherFigures(figures);
                 }
 
                 // Find doors

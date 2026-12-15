@@ -22,8 +22,6 @@ import static utilities.Utils.getNeighbourhood;
 /**
  * If the hero carrying the acolyte ends turn adjacent to 1 or more wounded clergy (villager tokens),
  * choose 1 adjacent wounded clergy to escort
- * TODO: effect does not cost action points and is automatically triggered at the end of the hero's turn
- * TODO: player choice which one to get if multiple options (currently first token found)
  */
 public class AcolyteAction extends TokenAction<AcolyteAction> implements IExtendedSequence {
 
