@@ -112,7 +112,7 @@ public class HeroicFeat {
                 for (Hero ally : dgs.getHeroes()) {
                     if (ally.getComponentID() == f.getComponentID())
                         continue;
-                    if (DescentHelper.inRange(f.getPosition(), ally.getPosition(), 3)) {
+                    if (DescentHelper.inRange(dgs, f.getPosition(), ally.getPosition(), 3)) {
                         feat = new HeroicFeatExtraMovement(f.getComponentID(), ally.getComponentID());
                         if (feat.canExecute(dgs)) myFeats.add(feat);
                     }

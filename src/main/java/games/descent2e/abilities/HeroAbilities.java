@@ -44,7 +44,7 @@ public class HeroAbilities {
                 if (hero.getAbility().equals(StunAdjacent)) {
                     Vector2D position = actingFigure.getPosition();
                     Vector2D other = hero.getPosition();
-                    if (DescentHelper.inRange(position, other, 1)) {
+                    if (DescentHelper.inRange(dgs, position, other, 1)) {
                         hero.setUsedHeroAbility(true);
                         actingFigure.addCondition(DescentTypes.DescentCondition.Stun);
                     }
@@ -63,7 +63,7 @@ public class HeroAbilities {
                 Vector2D position = actingFigure.getPosition();
                 Vector2D other = hero.getPosition();
                 SurgeAttackAction surge = new SurgeAttackAction(Surge.RECOVER_1_HEART, actingFigure.getComponentID());
-                if (actingFigure.equals(hero) || (DescentHelper.inRange(position, other, 3)))
+                if (actingFigure.equals(hero) || (DescentHelper.inRange(dgs, position, other, 3)))
                 {
                     hero.setUsedHeroAbility(true);
                     if (!actingFigure.getAbilities().contains(surge)) {
@@ -87,7 +87,7 @@ public class HeroAbilities {
             if (hero.getAbility().equals(DamageMinusOne)) {
                 Vector2D position = actingFigure.getPosition();
                 Vector2D other = hero.getPosition();
-                if (DescentHelper.inRange(position, other, 3)) {
+                if (DescentHelper.inRange(dgs, position, other, 3)) {
                     hero.setUsedHeroAbility(true);
                     // Leoric can only reduce damage to a minimum of 1
                     if (damage > 1)
@@ -160,7 +160,7 @@ public class HeroAbilities {
         if (hero.getAbility().equals(CopyAllyDefense)) {
             Vector2D position = hero.getPosition();
             Vector2D otherPosition = other.getPosition();
-            if (DescentHelper.inRange(position, otherPosition, 1)) {
+            if (DescentHelper.inRange(dgs, position, otherPosition, 1)) {
                 hero.setUsedHeroAbility(true);
                 DicePool allyDefensePool = other.getDefenceDice();
                 List<DescentDice> allDice = new ArrayList<>(defensePool.getComponents());

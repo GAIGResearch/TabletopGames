@@ -8,19 +8,9 @@ import games.descent2e.DescentTypes;
 import games.descent2e.actions.AttributeTest;
 import games.descent2e.actions.TriggerAttributeTest;
 import games.descent2e.actions.attack.MeleeAttack;
-import games.descent2e.actions.monsterfeats.ForcedMove;
-import games.descent2e.actions.monsterfeats.MonsterAbilities;
-import games.descent2e.actions.monsterfeats.SeduceMove;
-import games.descent2e.actions.monsterfeats.SeduceTest;
 import games.descent2e.components.Figure;
-import games.descent2e.components.Monster;
-import utilities.Vector2D;
 
-import java.util.ArrayList;
 import java.util.List;
-
-import static games.descent2e.DescentHelper.getForcedMovePositions;
-import static games.descent2e.DescentHelper.inRange;
 
 public class ZoreksFavor extends TriggerAttributeTest {
 

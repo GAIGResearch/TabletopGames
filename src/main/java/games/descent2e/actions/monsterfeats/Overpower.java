@@ -57,7 +57,7 @@ public class Overpower extends TriggerAttributeTest {
             Figure target = (Figure) dgs.getComponentById(targetId);
             if (target == null) return false;
             if (inRange) continue;
-            if (!target.isOffMap() && inRange(f.getPosition(), target.getPosition(), range)) {
+            if (!target.isOffMap() && inRange(dgs, f.getPosition(), target.getPosition(), range)) {
                 inRange = true;
             }
         }

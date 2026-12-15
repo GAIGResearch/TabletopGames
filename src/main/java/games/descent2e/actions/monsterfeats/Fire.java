@@ -2,9 +2,7 @@ package games.descent2e.actions.monsterfeats;
 
 import core.AbstractGameState;
 import games.descent2e.DescentGameState;
-import games.descent2e.DescentHelper;
 import games.descent2e.actions.archetypeskills.PrayerOfPeace;
-import games.descent2e.actions.attack.MultiAttack;
 import games.descent2e.actions.herofeats.AttackAllAdjacent;
 import games.descent2e.components.Figure;
 import games.descent2e.components.Hero;
@@ -12,7 +10,6 @@ import games.descent2e.components.Hero;
 import java.util.List;
 
 import static games.descent2e.DescentHelper.checkAdjacent;
-import static games.descent2e.DescentHelper.inRange;
 
 public class Fire extends AttackAllAdjacent {
 

@@ -30,8 +30,8 @@ public class Wail extends TriggerAttributeTest {
     }
 
     @Override
-    public TriggerAttributeTest copy() {
-        Howl retVal = new Howl(getAttackingFigure(), getTargets());
+    public Wail copy() {
+        Wail retVal = new Wail(getAttackingFigure(), getTargets());
         copyComponentTo(retVal);
         return retVal;
     }

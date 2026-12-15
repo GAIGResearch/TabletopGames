@@ -9,7 +9,6 @@ import games.descent2e.components.Monster;
 import java.util.List;
 
 import static games.descent2e.DescentHelper.checkAllSpaces;
-import static games.descent2e.DescentHelper.inRange;
 
 public class CryHavocAttack extends MultiAttack {
 

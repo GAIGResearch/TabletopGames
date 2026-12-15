@@ -76,7 +76,7 @@ public class HealAllInRange extends DescentAction {
         List<Hero> heroesInRange = new ArrayList<>();
         for(Hero hero : dgs.getHeroes())
         {
-            if (DescentHelper.inRange(f.getPosition(), hero.getPosition(), range)) {
+            if (DescentHelper.inRange(dgs, f.getPosition(), hero.getPosition(), range)) {
             heroesInRange.add(hero);
             }
         }

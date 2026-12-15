@@ -2,13 +2,10 @@ package games.descent2e.actions.herofeats;
 
 import core.AbstractGameState;
 import games.descent2e.DescentGameState;
-import games.descent2e.DescentHelper;
 import games.descent2e.actions.attack.FreeAttack;
 import games.descent2e.actions.monsterfeats.Air;
-import games.descent2e.actions.monsterfeats.MonsterAbilities;
 import games.descent2e.components.Figure;
 import games.descent2e.components.Hero;
-import games.descent2e.components.Monster;
 
 import static games.descent2e.DescentHelper.*;
 
@@ -46,7 +43,7 @@ public class HeroicFeatExtraAttack extends FreeAttack {
                 return false;
             }
 
-            return hasLineOfSight(dgs, f.getPosition(), target.getPosition()) && inRange(f.getPosition(), target.getPosition(), getRange());
+            return hasLineOfSight(dgs, f.getPosition(), target.getPosition()) && inRange(dgs, f.getPosition(), target.getPosition(), getRange());
         }
         return false;
     }

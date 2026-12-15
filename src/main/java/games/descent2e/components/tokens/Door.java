@@ -16,6 +16,10 @@ public class Door extends DToken {
     }
 
     List<Vector2D> location = new ArrayList<>();
+    List<Vector2D> north = new ArrayList<>();
+    List<Vector2D> south = new ArrayList<>();
+    List<Vector2D> east = new ArrayList<>();
+    List<Vector2D> west = new ArrayList<>();
     boolean open = false;
     boolean unlocked = true;
     Orientation orientation = Orientation.horizontal;
@@ -37,13 +41,55 @@ public class Door extends DToken {
     }
 
     public void setLocation(Vector2D position) {
-        for (int i = 0; i < 2; i++)
-            for (int j = 0; j < 2; j++)
-                location.add(new Vector2D(position.getX()+i, position.getY()+j));
+        int mini = 0;
+        int minj = 0;
+        int maxi = 2;
+        int maxj = 2;
+
+        switch (orientation) {
+            case horizontal -> { mini = -1; maxi = 3; }
+            case vertical -> { minj = -1; maxj = 3; }
+        }
+
+        for (int i = mini; i < maxi; i++)
+            for (int j = minj; j < maxj; j++) {
+                Vector2D newPos = new Vector2D(position.getX() + i, position.getY() + j);
+                location.add(newPos);
+                switch (orientation) {
+                    case horizontal -> {
+                        if (j == minj)
+                            north.add(newPos);
+                        else
+                            south.add(newPos);
+                    }
+                    case vertical -> {
+                        if (i == mini)
+                            west.add(newPos);
+                        else
+                            east.add(newPos);
+                    }
+                }
+            }
     }
 
     public List<Vector2D> getLocation(){
         return location;
+    }
+
+    public List<Vector2D> getNorth() {
+        return north;
+    }
+
+    public List<Vector2D> getEast() {
+        return east;
+    }
+
+    public List<Vector2D> getSouth() {
+        return south;
+    }
+
+    public List<Vector2D> getWest() {
+        return west;
     }
 
     public Orientation getOrientation(){
@@ -80,10 +126,10 @@ public class Door extends DToken {
 
         switch (orientation) {
             case horizontal -> {
-                return start.getX() == finish.getX();
+                return start.getY() == finish.getY();
             }
             case vertical -> {
-                return start.getY() == finish.getY();
+                return start.getX() == finish.getX();
             }
         }
 
@@ -102,13 +148,20 @@ public class Door extends DToken {
 
     @Override
     public Door copy() {
-        Door copy = new Door(position.copy(), componentID, open, unlocked, orientation);
-        copy.location = List.copyOf(location);
-        return copy;
+        return new Door(position.copy(), componentID, open, unlocked, orientation);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), location, open, unlocked, orientation);
+        return Objects.hash(super.hashCode(), open, unlocked, orientation, location, north, south, east, west);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Door door && super.equals(o) &&
+                open == door.open && unlocked == door.unlocked &&
+                orientation == door.orientation && Objects.equals(location, door.location) &&
+                Objects.equals(north, door.north) && Objects.equals(south, door.south) &&
+                Objects.equals(east, door.east) && Objects.equals(west, door.west);
     }
 }

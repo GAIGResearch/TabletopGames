@@ -14,6 +14,7 @@ import games.descent2e.actions.attack.EndCurrentPhase;
 import games.descent2e.actions.monsterfeats.MonsterAbilities;
 import games.descent2e.components.Figure;
 import games.descent2e.components.Monster;
+import games.descent2e.components.tokens.Door;
 import utilities.Pair;
 import utilities.Utils;
 import utilities.Vector2D;
@@ -123,6 +124,13 @@ public class Move extends AbstractAction implements IExtendedSequence {
         // We should not finish on the same space that we started on
         Vector2D finalPosition = positionsTraveled.get(positionsTraveled.size()-1);
         BoardNode node = dgs.getMasterBoard().getElement(finalPosition.getX(), finalPosition.getY());
+
+        for (int i = 0; i < positionsTraveled.size(); i++) {
+            Vector2D previous;
+            previous = i > 0 ? positionsTraveled.get(i-1) : f.getPosition();
+            if (!checkDoors(dgs, previous, positionsTraveled.get(i)))
+                return false;
+        }
 
         // We can only end our movement on a space that is not occupied by another figure
         // This is not important if we are considered off the map

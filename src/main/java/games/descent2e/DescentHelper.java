@@ -15,6 +15,7 @@ import games.descent2e.actions.monsterfeats.MonsterAbilities;
 import games.descent2e.actions.searchcards.UseWardingTalisman;
 import games.descent2e.components.*;
 import games.descent2e.components.tokens.DToken;
+import games.descent2e.components.tokens.Door;
 import utilities.LineOfSight;
 import utilities.Pair;
 import utilities.Vector2D;
@@ -51,6 +52,84 @@ public class DescentHelper {
         return false;
     }
 
+    public static Boolean checkDoorsPath(DescentGameState dgs, Vector2D start, Vector2D finish) {
+        if (dgs.getDoors().isEmpty()) return true;
+        for (Door door : dgs.getDoors()) {
+            // If our doors are open, skip
+            if (door.isOpen()) continue;
+
+            // Eliminate scenarios where we're adjacent to the door
+            switch (door.getOrientation()) {
+                case horizontal -> {
+                    if (door.getNorth().contains(start)) {
+                        if (finish.getY() > start.getY())
+                            return false;
+                        continue;
+                    }
+                    if (door.getNorth().contains(finish)) {
+                        if (start.getY() > finish.getY())
+                            return false;
+                        continue;
+                    }
+                    if (door.getSouth().contains(start)) {
+                        if (finish.getY() < start.getY())
+                            return false;
+                        continue;
+                    }
+                    if (door.getSouth().contains(finish)) {
+                        if (start.getY() < finish.getY())
+                            return false;
+                        continue;
+                    }
+                }
+                case vertical -> {
+                    if (door.getWest().contains(start)) {
+                        if (finish.getX() > start.getX())
+                            return false;
+                        continue;
+                    }
+                    if (door.getWest().contains(finish)) {
+                        if (start.getX() > finish.getX())
+                            return false;
+                        continue;
+                    }
+                    if (door.getEast().contains(start)) {
+                        if (finish.getX() < start.getX())
+                            return false;
+                        continue;
+                    }
+                    if (door.getEast().contains(finish)) {
+                        if (start.getX() < finish.getX())
+                            return false;
+                        continue;
+                    }
+                }
+            }
+
+            // We only care about a closed door that lies in-between the two points
+            for (Vector2D position : door.getLocation()) {
+                long crossProduct = (long) (position.getY() - start.getY()) * (finish.getX() - start.getX()) - (long) (finish.getY() - start.getY()) * (position.getX() - start.getX());
+                if (crossProduct != 0) continue;
+                if (position.getX() >= Math.min(start.getX(), finish.getX()) && position.getX() <= Math.max(start.getX(), finish.getX())
+                && position.getY() >= Math.min(start.getY(), finish.getY()) && position.getY() <= Math.max(start.getY(), finish.getY()))
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    public static Boolean checkDoors(DescentGameState dgs, Vector2D start, Vector2D finish) {
+        if (dgs.getDoors().isEmpty()) return true;
+        for (Door door : dgs.getDoors()) {
+            List<Vector2D> locations = door.getLocation();
+            if (!locations.contains(start) || !locations.contains(finish)) continue;
+            if (!door.canTraverse(start, finish)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static Set<BoardNode> getAdjacentTiles(DescentGameState dgs, Figure f) {
 
         Set<BoardNode> tiles = new HashSet<>();
@@ -76,7 +155,8 @@ public class DescentHelper {
             for (BoardNode neighbour : neighbours)
             {
                 if (neighbour == null) continue;
-                tiles.add(neighbour);
+                if (checkDoors(dgs, ((PropertyVector2D) currentTile.getProperty("coordinates")).values, ((PropertyVector2D) neighbour.getProperty("coordinates")).values))
+                    tiles.add(neighbour);
             }
 
         }
@@ -300,7 +380,7 @@ public class DescentHelper {
                 position = ((PropertyVector2D) iTile.getProperty("coordinates")).values;
                 for (BoardNode jTile : defendingTiles) {
                     targetPosition = ((PropertyVector2D) jTile.getProperty("coordinates")).values;
-                    if (inRange(position, targetPosition, reach) &&
+                    if (inRange(dgs, position, targetPosition, reach) &&
                             (!lineOfSight || hasLineOfSight(dgs, position, targetPosition))) {
                         // As long as at least one setup is valid, the whole Attack is valid
                         return true;
@@ -310,7 +390,7 @@ public class DescentHelper {
         }
 
         // If it's just a simple 1x1 vs 1x1, don't bother with all of that
-        return inRange(position, targetPosition, reach) &&
+        return inRange(dgs, position, targetPosition, reach) &&
                 (!lineOfSight || hasLineOfSight(dgs, position, targetPosition));
     }
 
@@ -380,6 +460,7 @@ public class DescentHelper {
         // 1) Does the coordinate have its board node
         // 2) Is the board node empty (no character on location)
         // 3) Is the board node connected to previously checked board node
+        // 4) Is there a closed door
         // If any of these are false, then there is no LOS
         for (int i = 1; i < containedPoints.size(); i++){
 
@@ -409,6 +490,12 @@ public class DescentHelper {
             // Check 3) Is the board node connected to previous board node
             BoardNode previousTile = dgs.masterBoard.getElement(previousPoint.getX(), previousPoint.getY());
             if (!previousTile.getNeighbours().containsKey(currentTile)){
+                hasLineOfSight = false;
+                break;
+            }
+
+            // Check 4) Is there a closed door in the way
+            if (!checkDoors(dgs, previousPoint, point)) {
                 hasLineOfSight = false;
                 break;
             }
@@ -685,8 +772,12 @@ public class DescentHelper {
         return possibleRotations;
     }
 
-    public static boolean inRange(Vector2D origin, Vector2D target, int range) {
-        return (Math.abs(origin.getX() - target.getX()) <= range) && (Math.abs(origin.getY() - target.getY()) <= range);
+    public static boolean inRange(DescentGameState dgs, Vector2D origin, Vector2D target, int range) {
+        // Obviously, if the point lies out of range, we can't access it
+        if ((Math.abs(origin.getX() - target.getX()) <= range) && (Math.abs(origin.getY() - target.getY()) <= range))
+            // But if our doors aren't open, we can't access it either
+            return checkDoorsPath(dgs, origin, target);
+        return false;
     }
     public static Vector2D getRange(Vector2D origin, Vector2D target) {
         return new Vector2D(Math.abs(origin.getX() - target.getX()), Math.abs(origin.getY() - target.getY()));
@@ -991,6 +1082,7 @@ public class DescentHelper {
 
         for (BoardNode neighbour : neighbours) {
             if (neighbour == null) continue;
+            if (!checkDoors(dgs, position, ((PropertyVector2D) neighbour.getProperty("coordinates")).values)) continue;
             int neighbourID = ((PropertyInt) neighbour.getProperty(playersHash)).value;
             if (neighbourID != -1) {
                 if (webMonsters.contains(neighbourID)) {
@@ -1014,8 +1106,8 @@ public class DescentHelper {
             int neighbourID = ((PropertyInt) tile.getProperty(playersHash)).value;
             // Continue only if the tile is occupied by the target Figure
             if (neighbourID != -1 && neighbourID == target.getComponentID()) {
-                // If we are adjacent to the target Figure, return true
-                return true;
+                // If we are adjacent to the target Figure, check there isn't a door in the way
+                return checkDoors(dgs, f.getPosition(), ((PropertyVector2D) tile.getProperty("coordinates")).values);
             }
         }
 
@@ -1054,7 +1146,10 @@ public class DescentHelper {
         tiles.add(startNode);
 
         if (distance <= 1) {
-            tiles.addAll(startNode.getNeighbours().keySet());
+            for (BoardNode neighbour : startNode.getNeighbours().keySet()) {
+                if (checkDoors(dgs, position, ((PropertyVector2D) neighbour.getProperty("coordinates")).values))
+                    tiles.add(neighbour);
+            }
             return tiles;
         }
         else
@@ -1065,7 +1160,11 @@ public class DescentHelper {
                 // Ignore any invalid tile or ones already checked
                 if (neighbour == null) continue;
 
-                Set<BoardNode> subNeighbours = getNeighboursInRange(dgs, ((PropertyVector2D) neighbour.getProperty("coordinates")).values, distance - 1);
+                Vector2D newPos = ((PropertyVector2D) neighbour.getProperty("coordinates")).values;
+
+                if (!checkDoors(dgs, position, newPos)) continue;
+
+                Set<BoardNode> subNeighbours = getNeighboursInRange(dgs, newPos, distance - 1);
                 tiles.addAll(subNeighbours);
             }
         }

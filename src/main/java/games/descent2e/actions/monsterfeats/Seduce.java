@@ -33,7 +33,7 @@ public class Seduce extends TriggerAttributeTest {
         if (getTargets().isEmpty()) return false;
         Figure target = (Figure) dgs.getComponentById(getTargets().get(0));
         if (target == null) return false;
-        return inRange(f.getPosition(), target.getPosition(), 3) && !target.isOffMap();
+        return inRange(dgs, f.getPosition(), target.getPosition(), 3) && !target.isOffMap();
     }
 
     @Override

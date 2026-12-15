@@ -46,7 +46,7 @@ public class TombleCopyDefence extends DescentAction {
         Figure ally = (Figure) dgs.getComponentById(this.ally);
         Vector2D position = tomble.getPosition();
         Vector2D otherPosition = ally.getPosition();
-        if (DescentHelper.inRange(position, otherPosition, 1)) {
+        if (DescentHelper.inRange(dgs, position, otherPosition, 1)) {
 
             // This is to check if any new dice have been added yet, to ensure we only copy one ally's pool per attack
             // On the first attempt, the current Defence Pool should be identical to Tomble's personal Defence Pool

@@ -97,7 +97,7 @@ public class MonsterAbilities {
                             for (Hero h : heroes) {
                                 if (targets.contains(h.getComponentID())) continue;
                                 Vector2D other = h.getPosition();
-                                if (inRange(((PropertyVector2D) currentTile.getProperty("coordinates")).values, other, 3)) {
+                                if (inRange(dgs, ((PropertyVector2D) currentTile.getProperty("coordinates")).values, other, 3)) {
                                     targets.add(h.getComponentID());
                                 }
                             }
@@ -253,7 +253,7 @@ public class MonsterAbilities {
                     case SEDUCE:
 
                         for (Hero hero : heroes) {
-                            if (inRange(actingFigure.getPosition(), hero.getPosition(), 3) && !hero.isOffMap()) {
+                            if (inRange(dgs, actingFigure.getPosition(), hero.getPosition(), 3) && !hero.isOffMap()) {
                                 DescentAction seduce = new Seduce(actingFigure.getComponentID(), hero.getComponentID());
                                 if (seduce.canExecute(dgs))
                                     actions.add(seduce);
@@ -265,7 +265,7 @@ public class MonsterAbilities {
                     case WAIL:
 
                         for (Hero h : heroes) {
-                            if (inRange(actingFigure.getPosition(), h.getPosition(), 3)) {
+                            if (inRange(dgs, actingFigure.getPosition(), h.getPosition(), 3)) {
                                 targets.add(h.getComponentID());
                             }
                         }
@@ -301,7 +301,7 @@ public class MonsterAbilities {
                         range = f.getAttributeMax(Figure.Attribute.MovePoints) + f.getAttributeValue(Figure.Attribute.MovePoints);
                         for (Hero h : heroes)
                         {
-                            if (inRange(actingFigure.getPosition(), h.getPosition(), range) && !h.isOffMap()) {
+                            if (inRange(dgs, actingFigure.getPosition(), h.getPosition(), range) && !h.isOffMap()) {
                                 targets.add(h.getComponentID());
                             }
                         }

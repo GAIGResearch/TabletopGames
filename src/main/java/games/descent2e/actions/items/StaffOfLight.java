@@ -29,7 +29,7 @@ public class StaffOfLight extends DescentAction {
         f.addActionTaken(toString());
 
         for (Hero h : dgs.getHeroes()) {
-            if (DescentHelper.inRange(f.getPosition(), h.getPosition(), range)) {
+            if (DescentHelper.inRange(dgs, f.getPosition(), h.getPosition(), range)) {
                 h.getAttribute(Figure.Attribute.Health).increment();
                 h.getAttribute(Figure.Attribute.Fatigue).decrement();
             }
@@ -88,7 +88,7 @@ public class StaffOfLight extends DescentAction {
         // Check that there is at least one Hero in range who either is not at full Health or has Fatigue
         // There's no point using this action if it wouldn't help out anyone
         for (Hero h : dgs.getHeroes()) {
-            if (!DescentHelper.inRange(f.getPosition(), h.getPosition(), range)) continue;
+            if (!DescentHelper.inRange(dgs, f.getPosition(), h.getPosition(), range)) continue;
             if (!h.getAttribute(Figure.Attribute.Health).isMaximum()) return true;
             if (!h.getAttribute(Figure.Attribute.Fatigue).isMinimum()) return true;
         }

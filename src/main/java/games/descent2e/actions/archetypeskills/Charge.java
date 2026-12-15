@@ -5,24 +5,14 @@ import core.AbstractGameState;
 import core.actions.AbstractAction;
 import core.components.BoardNode;
 import core.components.GridBoard;
-import core.interfaces.IExtendedSequence;
 import core.properties.PropertyInt;
 import core.properties.PropertyVector2D;
 import games.descent2e.DescentGameState;
 import games.descent2e.DescentHelper;
 import games.descent2e.DescentTypes;
-import games.descent2e.actions.DescentAction;
 import games.descent2e.actions.Move;
-import games.descent2e.actions.StopMove;
-import games.descent2e.actions.Triggers;
-import games.descent2e.actions.attack.EndCurrentPhase;
-import games.descent2e.actions.attack.FreeAttack;
 import games.descent2e.actions.attack.MeleeAttack;
-import games.descent2e.actions.attack.RangedAttack;
 import games.descent2e.actions.monsterfeats.CryHavoc;
-import games.descent2e.actions.monsterfeats.CryHavocAttack;
-import games.descent2e.actions.monsterfeats.Land;
-import games.descent2e.actions.monsterfeats.MonsterAbilities;
 import games.descent2e.components.Figure;
 import games.descent2e.components.Hero;
 import games.descent2e.components.Monster;
@@ -32,12 +22,10 @@ import utilities.Vector2D;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 import static core.CoreConstants.playersHash;
 import static games.descent2e.DescentHelper.*;
-import static games.descent2e.actions.archetypeskills.PrayerOfPeace.canAttackPrayer;
 
 public class Charge extends CryHavoc {
 
@@ -220,7 +208,7 @@ public class Charge extends CryHavoc {
                                 terrain == DescentTypes.TerrainType.Block) {
                             continue;
                         }
-                        if (inRange(f.getPosition(), ((PropertyVector2D) node.getProperty("coordinates")).values, range))
+                        if (inRange(dgs, f.getPosition(), ((PropertyVector2D) node.getProperty("coordinates")).values, range))
                             if (hasLineOfSight(dgs, ((PropertyVector2D) node.getProperty("coordinates")).values, ((PropertyVector2D) tile.getProperty("coordinates")).values))
                                 return true;
                     }

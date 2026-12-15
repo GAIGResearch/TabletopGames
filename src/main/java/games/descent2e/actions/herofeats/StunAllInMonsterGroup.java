@@ -60,7 +60,7 @@ public class StunAllInMonsterGroup extends DescentAction {
         Vector2D position = dgs.getActingFigure().getPosition();
         for(int monster : monsters) {
             Vector2D monPos = ((Monster) dgs.getComponentById(monster)).getPosition();
-            if(DescentHelper.inRange(position, monPos, range)) {
+            if(DescentHelper.inRange(dgs, position, monPos, range)) {
                 return true;
             }
         }
