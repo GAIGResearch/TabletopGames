@@ -36,6 +36,8 @@ public class WeakenPillar extends TokenAction<WeakenPillar> {
     public boolean canExecute(DescentGameState dgs) {
         Figure f = dgs.getActingFigure();
         // Cannot be the last action we took
+        if (f.getActionsTaken().isEmpty())
+            return false;
         if (f.getActionsTaken().get(f.getActionsTaken().size()-1).contains("Weaken Pillar"))
             return false;
         // And must be the last Overlord monster
@@ -68,7 +70,6 @@ public class WeakenPillar extends TokenAction<WeakenPillar> {
         Figure f = dgs.getActingFigure();
         f.addActionTaken(getString(dgs));
         DToken token = (DToken) dgs.getComponentById(tokenID);
-        System.out.println(tokenID);
         for (Figure pillar : dgs.getOtherFigures()) {
             if (token.getPosition().equals(pillar.getPosition())) {
                 DescentHelper.forcedFatigue(dgs, pillar, "Overlord End Turn");

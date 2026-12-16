@@ -764,7 +764,8 @@ public class DescentForwardModel extends StandardForwardModel {
     private void endOverlordPlayerTurn(DescentGameState dgs)
     {
         // We check to see if we need to end the overlord turn (and hence also the round)
-        checkEndOfActivation(dgs);
+        if (!dgs.reinforcing)
+            checkEndOfActivation(dgs);
         int nextMonster = dgs.nextMonster();
         if (nextMonster == -1) {
             // Check if we need to respawn any reinforcements
@@ -831,6 +832,7 @@ public class DescentForwardModel extends StandardForwardModel {
             }
 
             String[] split = rule[2].split(":");
+            boolean isLieutenant = split[0].toLowerCase().contains("lieutenant");
             String monsterName = split[1];
             String tile = split[3];
 
@@ -843,14 +845,17 @@ public class DescentForwardModel extends StandardForwardModel {
                 List<Monster> mon = dgs.getMonsters().get(i);
                 if (mon.size() < maxMonsters.get(i)) {
                     canSpawn = true;
-                    noToSpawn = Math.min(maxMonsters.get(i) - mon.size(), Integer.parseInt(split[2]));
+                    if (isLieutenant)
+                        noToSpawn = 1;
+                    else
+                        noToSpawn = Math.min(maxMonsters.get(i) - mon.size(), Integer.parseInt(split[2]));
                 }
             }
             else { System.out.println("Error: Unidentifiable monster: " + monsterName); }
 
             if (canSpawn) {
                 //System.out.println("Spawning " + noToSpawn + " " + monsterName + "s");
-                spawnReinforcements(dgs, i, noToSpawn, tile);
+                spawnReinforcements(dgs, i, noToSpawn, tile, isLieutenant);
             }
         }
     }
@@ -866,10 +871,23 @@ public class DescentForwardModel extends StandardForwardModel {
         return -1;
     }
 
-    private void spawnReinforcements(DescentGameState dgs, int index, int noToSpawn, String tile) {
+    private void spawnReinforcements(DescentGameState dgs, int index, int noToSpawn, String tile, boolean isLieutenant) {
         boolean masterExists = false;     // Checks if a Master monster originally spawned
         boolean canSpawnMaster = true;    // Checks if the Master monster is dead
         boolean minionExists = false;     // Checks if a Minion monster originally spawned
+
+        if (isLieutenant) {
+            Monster monster = dgs.getOriginalMonsters().get(index).get(0).copyNewID();
+            monster.setPosition(null);
+            monster.setOffMap(true);
+            dgs.monsters.get(index).add(monster);
+            // If the Monster has the Web passive, add it to our GameState list
+            if (monster.hasPassive(MonsterAbilities.MonsterPassive.WEB)) {
+                dgs.webMonstersIDs.add(monster.getComponentID());
+            }
+            dgs.addReinforcement(monster, tile);
+            return;
+        }
 
         // Assuming spawning a Master takes priority over spawning a Minion
         // We assume that we can always spawn a Minion
@@ -1738,7 +1756,21 @@ public class DescentForwardModel extends StandardForwardModel {
         List<Place> placement = new ArrayList<>();
 
         String tile = dgs.getReinforcementPositions().get(dgs.getReinforcements().indexOf(m));
-        List<Vector2D> monsterStartingPositions = new ArrayList<>(dgs.getGridReferences().get(tile).keySet());
+
+        List<Vector2D> monsterStartingPositions = new ArrayList<>();
+
+        if (tile.contains("Token")) {
+            String name = tile.split("-")[1];
+            for (DToken token : dgs.getTokens()) {
+                if (token.getPosition() == null) continue;
+                if (!Objects.equals(token.getComponentName(), name)) continue;
+                for (BoardNode node : dgs.getMasterBoard().getElement(token.getPosition()).getNeighbours().keySet())
+                    if (((PropertyInt) node.getProperty(playersHash)).value == -1)
+                        monsterStartingPositions.add(((PropertyVector2D) node.getProperty("coordinates")).values);
+            }
+        }
+        else
+            monsterStartingPositions.addAll(dgs.getGridReferences().get(tile).keySet());
         monsterStartingPositions.sort(Comparator.comparingInt(Vector2D::getX).thenComparingInt(Vector2D::getY));
 
         Pair<Integer, Integer> size = m.getSize();

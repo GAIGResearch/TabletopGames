@@ -4,10 +4,12 @@ import core.AbstractGameState;
 import core.components.BoardNode;
 import core.components.GridBoard;
 import core.properties.PropertyInt;
+import core.properties.PropertyVector2D;
 import games.descent2e.DescentGameState;
 import games.descent2e.DescentTypes;
 import games.descent2e.components.Figure;
 import games.descent2e.components.Monster;
+import games.descent2e.components.tokens.DToken;
 import utilities.Pair;
 import utilities.Vector2D;
 
@@ -111,8 +113,21 @@ public class Place extends DescentAction{
         BoardNode node = board.getElement(position);
         if (node == null) return false;
 
-        List<Vector2D> possible = new ArrayList<>(dgs.getGridReferences().get(tile).keySet());
-        if (!possible.contains(position)) return false;
+        List<Vector2D> possible = new ArrayList<>();
+        if (tile.contains("Token")) {
+            String name = tile.split("-")[1];
+            for (DToken token : dgs.getTokens()) {
+                if (token.getPosition() == null) continue;
+                if (!Objects.equals(token.getComponentName(), name)) continue;
+                for (BoardNode n : dgs.getMasterBoard().getElement(token.getPosition()).getNeighbours().keySet())
+                    if (((PropertyInt) node.getProperty(playersHash)).value == -1)
+                        possible.add(((PropertyVector2D) n.getProperty("coordinates")).values);
+            }
+        }
+        else {
+            possible.addAll(dgs.getGridReferences().get(tile).keySet());
+            if (!possible.contains(position)) return false;
+        }
 
         if (f instanceof Monster m) {
             Pair<Integer, Integer> size = m.getSize();
