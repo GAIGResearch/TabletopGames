@@ -1,0 +1,10 @@
+{
+  "class": "players.mcs.MCSParams",
+  "rolloutsPerLevel": "100,1",
+  "budgetType": "BUDGET_FMANDCOPY_CALLS",
+  "budget": 1000000,
+  "rolloutLength": 1000,
+  "commonRandomNumbers": true,
+  "rolloutPolicy": "RANDOM",
+  "opponentPolicy": "RANDOM"
+}

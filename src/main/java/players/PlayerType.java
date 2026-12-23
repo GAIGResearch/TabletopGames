@@ -4,6 +4,8 @@ import core.*;
 import players.human.ActionController;
 import players.human.HumanConsolePlayer;
 import players.human.HumanGUIPlayer;
+import players.mcs.MCSParams;
+import players.mcs.MCSPlayer;
 import players.mcts.MCTSParams;
 import players.mcts.MCTSPlayer;
 import players.rmhc.RMHCParams;
@@ -34,7 +36,8 @@ public enum PlayerType {
     Random (new ArrayList<Property>() {{ add(Simple); add(Stochastic); }}),
     OSLA (new ArrayList<Property>() {{ add(Simple); add(Stochastic); add(ForwardPlanning); add(Greedy); }}),
     MCTS (new ArrayList<Property>() {{ add(Stochastic); add(ForwardPlanning); add(TreeSearch); }}),
-    RMHC (new ArrayList<Property>() {{ add(Stochastic); add(ForwardPlanning); add(EvolutionaryAlgorithm); }});
+    RMHC (new ArrayList<Property>() {{ add(Stochastic); add(ForwardPlanning); add(EvolutionaryAlgorithm); }}),
+    MCS (new ArrayList<Property>() {{ add(Stochastic); add(ForwardPlanning); }});
 
     /**
      * Converts a given string to the enum type corresponding to the player.
@@ -50,6 +53,8 @@ public enum PlayerType {
                 return OSLA;
             case "mcts":
                 return MCTS;
+            case "mcs":
+                return MCS;
             case "rmhc":
                 return RMHC;
             case "console":
@@ -95,6 +100,11 @@ public enum PlayerType {
                 }
                 player = new MCTSPlayer((MCTSParams) params);
                 break;
+            case MCS:
+                if (params == null) params = new MCSParams();
+                params.setParameterValue("randomSeed", (int) seed);
+                player = new MCSPlayer((MCSParams) params);
+                break;
             case RMHC:
                 if (params == null) {
                     params = new RMHCParams();
@@ -112,6 +122,8 @@ public enum PlayerType {
                 return new MCTSParams();
             case RMHC:
                 return new RMHCParams();
+            case MCS:
+                return new MCSParams();
             default:
                 return null;
         }

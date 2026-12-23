@@ -337,6 +337,20 @@ public abstract class AbstractGameState {
      * @return - reduced copy of the game state.
      */
     public final AbstractGameState copy(int playerId) {
+        return copy(playerId, gameParameters.redeterminisationSeed > 0);
+    }
+
+    /**
+     * Create a copy using an explicit seed for the redeterminisation stream. This seeds the
+     * source's copy stream, so call it on an agent-owned simulation state. The source's game
+     * event RNG and game data are unaffected. Useful for common random numbers in search.
+     */
+    public final AbstractGameState copy(int playerId, long redeterminisationSeed) {
+        redeterminisationRnd.setSeed(redeterminisationSeed);
+        return copy(playerId, true);
+    }
+
+    private AbstractGameState copy(int playerId, boolean seedCopiedStream) {
         AbstractGameState s = _copy(playerId);
         // Copy super class things
         s.allComponents = allComponents.emptyCopy();
@@ -355,7 +369,7 @@ public abstract class AbstractGameState {
         // the same if we start with the same seed
         s.rnd = new Random(redeterminisationRnd.nextLong());
         // so that copies of this copy are seeded too
-        if (gameParameters.redeterminisationSeed > 0)
+        if (seedCopiedStream)
             s.redeterminisationRnd = new Random(redeterminisationRnd.nextLong());
 
         if (!coreGameParameters.competitionMode) {

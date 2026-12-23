@@ -1,0 +1,10 @@
+{
+  "class": "players.mcs.MCSParams",
+  "rolloutsPerLevel": "100",
+  "budgetType": "BUDGET_ITERATIONS",
+  "budget": 100,
+  "rolloutLength": 1000,
+  "commonRandomNumbers": true,
+  "rolloutPolicy": "RANDOM",
+  "opponentPolicy": "RANDOM"
+}
