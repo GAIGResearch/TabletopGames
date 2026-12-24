@@ -1,9 +1,11 @@
 package games.lexyz;
 
 import core.AbstractParameters;
+import core.components.grid.SquareCoord;
 import evaluation.optimisation.TunableParameters;
 import games.lexyz.components.LexyzDictionary;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class LexyzParameters extends TunableParameters<LexyzParameters> {
@@ -12,13 +14,6 @@ public class LexyzParameters extends TunableParameters<LexyzParameters> {
 
     // the letters with one card in the deck, then those with two cards, and so on
     private static final String[] LETTERS_BY_COUNT = {"WVZXJQ", "CYHGBKF", "DUPM", "RLTN", "SEAOI"};
-    private static final int[] LETTER_COUNTS = new int[LexyzUtils.N_CODES];
-
-    static {
-        for (int i = 0; i < LETTERS_BY_COUNT.length; i++)
-            for (char letter : LETTERS_BY_COUNT[i].toCharArray())
-                LETTER_COUNTS[LexyzUtils.code(letter)] = i + 1;
-    }
 
     public int boardSize = 5;
     public int pointsFor2Letters = 1;
@@ -35,6 +30,8 @@ public class LexyzParameters extends TunableParameters<LexyzParameters> {
 
     // indexed by word length
     private int[] wordPoints;
+    // shared by all the actions and boards, to save creating them again
+    private List<SquareCoord> cells;
     private LexyzDictionary dictionary;
 
     public LexyzParameters() {
@@ -67,6 +64,11 @@ public class LexyzParameters extends TunableParameters<LexyzParameters> {
         maxAdjacentRepeats = (int) getParameterValue("maxAdjacentRepeats");
         dictionaryFile = (String) getParameterValue("dictionaryFile");
         dictionary = null;
+        List<SquareCoord> newCells = new ArrayList<>();
+        for (int y = 0; y < boardSize; y++)
+            for (int x = 0; x < boardSize; x++)
+                newCells.add(new SquareCoord(x, y));
+        cells = List.copyOf(newCells);
     }
 
     public LexyzDictionary getDictionary() {
@@ -85,6 +87,17 @@ public class LexyzParameters extends TunableParameters<LexyzParameters> {
      */
     public int getNCells() {
         return boardSize * boardSize;
+    }
+
+    /**
+     * The cells of a board, row by row from the top left.
+     */
+    public List<SquareCoord> getCells() {
+        return cells;
+    }
+
+    public boolean isOnBoard(SquareCoord cell) {
+        return cell.x() >= 0 && cell.y() >= 0 && cell.x() < boardSize && cell.y() < boardSize;
     }
 
     public int getWordPoints(int length) {
@@ -111,10 +124,12 @@ public class LexyzParameters extends TunableParameters<LexyzParameters> {
     }
 
     /**
-     * The number of cards of each letter in the deck, indexed by letter code.
+     * The number of cards in the deck with the letter.
      */
-    public int[] getLetterCounts() {
-        return LETTER_COUNTS.clone();
+    public int getLetterCount(char letter) {
+        for (int i = 0; i < LETTERS_BY_COUNT.length; i++)
+            if (LETTERS_BY_COUNT[i].indexOf(letter) >= 0) return i + 1;
+        return 0;
     }
 
     @Override

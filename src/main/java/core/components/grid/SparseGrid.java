@@ -18,8 +18,8 @@ import java.util.*;
  */
 public class SparseGrid<C extends GridCoord<C>, T> extends Component implements IComponentContainer<Component> {
 
-    // the extra room of empty spaces added on each side when the grid is first created
-    // the grid may later be grown if the board grows beyond this margin
+    // The extra room of empty spaces added on each side of the first position set, if the grid was not given its
+    // corners. The grid may later be grown if the board grows beyond this margin
     private static final int MARGIN = 4;
 
     // values and positions cover a rectangle of width by height positions, row by row from (minFirst, minSecond).
@@ -44,6 +44,20 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
 
     public static <C extends GridCoord<C>, T> SparseGrid<C, T> instantiateFullyObservable(String name) {
         return new SparseGrid<>(name);
+    }
+
+    /**
+     * A grid for a board of known size, which takes less memory and is faster to copy than one that has to grow.
+     *
+     * @param min the lowest first() and second() of any position on the board
+     * @param max the highest first() and second() of any position on the board
+     */
+    public static <C extends GridCoord<C>, T> SparseGrid<C, T> instantiateFullyObservable(String name, C min, C max) {
+        if (max.first() < min.first() || max.second() < min.second())
+            throw new IllegalArgumentException(max + " is before " + min);
+        SparseGrid<C, T> grid = new SparseGrid<>(name);
+        grid.allocate(min.first(), min.second(), max.first(), max.second());
+        return grid;
     }
 
     /**
@@ -119,6 +133,16 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
         return old;
     }
 
+    // empty arrays for the positions from (newMinFirst, newMinSecond) to (newMaxFirst, newMaxSecond)
+    private void allocate(int newMinFirst, int newMinSecond, int newMaxFirst, int newMaxSecond) {
+        minFirst = newMinFirst;
+        minSecond = newMinSecond;
+        width = newMaxFirst - newMinFirst + 1;
+        height = newMaxSecond - newMinSecond + 1;
+        values = new Object[width * height];
+        positions = new Object[width * height];
+    }
+
     private void growToInclude(C pos) {
         int newMinFirst, newMinSecond, newMaxFirst, newMaxSecond;
         if (width == 0) {
@@ -137,12 +161,7 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
         }
         Object[] oldValues = values, oldPositions = positions;
         int oldMinFirst = minFirst, oldMinSecond = minSecond, oldWidth = width;
-        minFirst = newMinFirst;
-        minSecond = newMinSecond;
-        width = newMaxFirst - newMinFirst + 1;
-        height = newMaxSecond - newMinSecond + 1;
-        values = new Object[width * height];
-        positions = new Object[width * height];
+        allocate(newMinFirst, newMinSecond, newMaxFirst, newMaxSecond);
         for (int i = 0; i < oldValues.length; i++)
             if (oldValues[i] != null) {
                 int j = index(oldMinFirst + i % oldWidth, oldMinSecond + i / oldWidth);

@@ -16,5 +16,4 @@ The deals match only while the vowel and repeat limits in `LexyzParameters` have
 ## Experiments
 
 - A solo player is always given a win, so compare agents by their final scores on the same seeds, not by wins or position.
-- The board and the deal are arrays rather than Components, so metrics that count hidden Components report none.
 - Disqualifying players for illegal or late actions is not supported. The default, which plays a random action instead, is.

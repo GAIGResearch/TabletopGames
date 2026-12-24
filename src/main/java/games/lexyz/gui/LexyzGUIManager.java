@@ -4,11 +4,13 @@ import core.AbstractGameState;
 import core.AbstractPlayer;
 import core.Game;
 import core.actions.AbstractAction;
+import core.components.grid.SparseGrid;
+import core.components.grid.SquareCoord;
 import games.GameType;
 import games.lexyz.LexyzGameState;
 import games.lexyz.LexyzParameters;
-import games.lexyz.LexyzUtils;
 import games.lexyz.actions.PlaceLetter;
+import games.lexyz.components.LetterCard;
 import games.lexyz.components.LexyzDictionary.WordMatch;
 import gui.AbstractGUIManager;
 import gui.ClickRegion;
@@ -38,7 +40,7 @@ public class LexyzGUIManager extends AbstractGUIManager {
 
     LexyzBoardView[] boardViews;
     private JLabel letterLabel;
-    // indexed by letter code
+    // for A to Z
     private JLabel[] unseenLabels;
     private LexyzGameState shown;
 
@@ -84,7 +86,7 @@ public class LexyzGUIManager extends AbstractGUIManager {
         boardViews = new LexyzBoardView[state.getNPlayers()];
         for (int p = 0; p < boardViews.length; p++) {
             int player = p;
-            LexyzBoardView view = new LexyzBoardView(p, state.getBoardSize());
+            LexyzBoardView view = new LexyzBoardView(p, state);
             view.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
@@ -100,10 +102,10 @@ public class LexyzGUIManager extends AbstractGUIManager {
 
     private JPanel createUnseenPanel() {
         JPanel counts = new JPanel(new GridLayout(2, 0, 4, 4));
-        unseenLabels = new JLabel[LexyzUtils.N_CODES];
-        for (int code = 1; code < unseenLabels.length; code++) {
-            unseenLabels[code] = new JLabel("", SwingConstants.CENTER);
-            counts.add(unseenLabels[code]);
+        unseenLabels = new JLabel['Z' - 'A' + 1];
+        for (int i = 0; i < unseenLabels.length; i++) {
+            unseenLabels[i] = new JLabel("", SwingConstants.CENTER);
+            counts.add(unseenLabels[i]);
         }
         JPanel unseen = new JPanel(new BorderLayout());
         unseen.setPreferredSize(new Dimension(width, UNSEEN_HEIGHT));
@@ -122,11 +124,12 @@ public class LexyzGUIManager extends AbstractGUIManager {
     protected void _update(AbstractPlayer player, AbstractGameState gameState) {
         if (gameState == null || boardViews == null) return;
         shown = (LexyzGameState) gameState;
-        letterLabel.setText(shown.isNotTerminal() ? "Letter to place: " + LexyzUtils.letter(shown.getCurrentLetter()) : "Game over");
-        int[] unseen = shown.getUnseenCounts();
-        for (int code = 1; code < unseenLabels.length; code++) {
-            unseenLabels[code].setText(LexyzUtils.letter((byte) code) + ": " + unseen[code]);
-            unseenLabels[code].setEnabled(unseen[code] > 0);
+        letterLabel.setText(shown.isNotTerminal() ? "Letter to place: " + shown.getCurrentLetter() : "Game over");
+        for (int i = 0; i < unseenLabels.length; i++) {
+            char letter = (char) ('A' + i);
+            int unseen = shown.getUnseenCount(letter);
+            unseenLabels[i].setText(letter + ": " + unseen);
+            unseenLabels[i].setEnabled(unseen > 0);
         }
         for (int p = 0; p < boardViews.length; p++) {
             boardViews[p].setBorder(BorderFactory.createTitledBorder(
@@ -157,9 +160,9 @@ public class LexyzGUIManager extends AbstractGUIManager {
     /**
      * The action offered for the cell of the player's board, or null if there is none.
      */
-    private PlaceLetter actionFor(int player, int cell) {
-        if (player != clickable.player()) return null;
-        List<PlaceLetter> actions = clickable.matching(PlaceLetter.class, a -> a.cell == cell);
+    private PlaceLetter actionFor(int player, SquareCoord cell) {
+        if (cell == null || player != clickable.player()) return null;
+        List<PlaceLetter> actions = clickable.matching(PlaceLetter.class, a -> a.cell.equals(cell));
         return actions.isEmpty() ? null : actions.getFirst();
     }
 
@@ -182,28 +185,26 @@ public class LexyzGUIManager extends AbstractGUIManager {
     }
 
     private String toolTip(int player, MouseEvent e) {
-        int cell = boardViews[player].cellAt(e.getPoint());
-        if (shown == null || cell < 0) return null;
-        byte[] board = shown.getBoard(player);
-        LexyzParameters params = (LexyzParameters) shown.getGameParameters();
+        SquareCoord cell = boardViews[player].cellAt(e.getPoint());
+        if (shown == null || cell == null) return null;
+        SparseGrid<SquareCoord, LetterCard> board = shown.getBoard(player);
+        LexyzParameters params = shown.getParams();
         // on a letter, the words that it is part of
-        if (board[cell] != LexyzUtils.EMPTY)
+        if (board.contains(cell))
             return "<html>" + describe(wordsThrough(cell, shown.getMatches(player)), "Scores", "Not part of a word") + "</html>";
 
         PlaceLetter action = actionFor(player, cell);
         if (action == null) return null;
         // on an empty cell, the words that the letter would make there
-        board[cell] = action.letter;
-        List<WordMatch> made = wordsThrough(cell, params.getDictionary().matches(board, params));
+        SparseGrid<SquareCoord, LetterCard> after = board.copy();
+        after.set(cell, action.card);
+        List<WordMatch> made = wordsThrough(cell, params.getDictionary().matches(after, params));
         return "<html>Click to " + action.getString(shown).replaceFirst("Place", "place")
                 + "<br>" + describe(made, "Will score", "Makes no words yet") + "</html>";
     }
 
-    private static List<WordMatch> wordsThrough(int cell, List<WordMatch> words) {
-        return words.stream().filter(w -> {
-            int end = w.start() + (w.word().length() - 1) * w.stride();
-            return cell >= w.start() && cell <= end && (cell - w.start()) % w.stride() == 0;
-        }).toList();
+    private static List<WordMatch> wordsThrough(SquareCoord cell, List<WordMatch> words) {
+        return words.stream().filter(w -> w.covers(cell)).toList();
     }
 
     private static String describe(List<WordMatch> words, String prefix, String none) {

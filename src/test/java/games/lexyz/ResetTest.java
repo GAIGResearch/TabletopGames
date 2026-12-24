@@ -23,7 +23,7 @@ public class ResetTest {
             reused.run();
         }
         LexyzGameState state = (LexyzGameState) reused.getGameState();
-        assertEquals(25, state.nRevealed);
+        assertEquals(25, state.revealed.getSize());
         assertTrue(state.getGameScore(0) + state.getGameScore(1) > 0);
 
         reused.reset(players, SEED);
@@ -31,12 +31,12 @@ public class ResetTest {
         fresh.reset(players, SEED);
         LexyzGameState expected = (LexyzGameState) fresh.getGameState();
 
-        assertArrayEquals(expected.boards, state.boards);
+        assertEquals(2, state.boards.size());
+        for (var board : state.boards) assertTrue(board.isEmpty());
         assertArrayEquals(expected.scores, state.scores);
-        assertArrayEquals(expected.deal, state.deal);
-        assertEquals(1, state.nRevealed);
-        // the state holds no Components, so the whole states can be compared too
-        assertEquals(expected, state);
+        assertEquals(expected.drawDeck.getComponents(), state.drawDeck.getComponents());
+        assertEquals(expected.revealed.getComponents(), state.revealed.getComponents());
+        assertEquals(1, state.revealed.getSize());
         assertEquals(fresh.getForwardModel().computeAvailableActions(expected),
                 reused.getForwardModel().computeAvailableActions(state));
     }

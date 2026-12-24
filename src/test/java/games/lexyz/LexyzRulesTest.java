@@ -5,11 +5,10 @@ import core.actions.AbstractAction;
 import games.lexyz.actions.PlaceLetter;
 import org.junit.Test;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.IntStream;
 
+import static games.lexyz.LexyzTestUtils.*;
 import static org.junit.Assert.*;
 
 /**
@@ -19,26 +18,22 @@ public class LexyzRulesTest {
 
     private final LexyzForwardModel fm = new LexyzForwardModel();
 
-    private static LexyzParameters params(int size) {
-        LexyzParameters params = new LexyzParameters();
-        params.setParameterValue("boardSize", size);
-        return params;
-    }
-
-    private static byte[] codes(String letters) {
-        byte[] codes = new byte[letters.length()];
-        for (int i = 0; i < codes.length; i++) codes[i] = LexyzUtils.code(letters.charAt(i));
-        return codes;
-    }
-
     private static PlaceLetter place(char letter, int cell) {
-        return new PlaceLetter(cell, LexyzUtils.code(letter));
+        return LexyzTestUtils.place(letter, cell, 2);
     }
 
     private LexyzGameState smallGame(int nPlayers, String deal) {
         LexyzGameState state = new LexyzGameState(params(2), nPlayers);
         fm.setup(state);
-        state.deal = codes(deal);
+        // the rest of the deck follows the deal
+        LexyzParameters params = state.getParams();
+        StringBuilder rest = new StringBuilder();
+        for (char letter = 'A'; letter <= 'Z'; letter++) {
+            char l = letter;
+            rest.append(String.valueOf(l).repeat(params.getLetterCount(l) - (int) deal.chars().filter(c -> c == l).count()));
+        }
+        state.revealed.setComponents(cards(deal.substring(0, 1)));
+        state.drawDeck.setComponents(cards(deal.substring(1) + rest));
         return state;
     }
 
@@ -65,8 +60,8 @@ public class LexyzRulesTest {
 
         fm.next(state, place('T', 1));
         assertActions(state, place('T', 0), place('T', 1), place('T', 2));
-        assertArrayEquals(codes("AT"), Arrays.copyOf(state.getBoard(0), 2));
-        assertArrayEquals(new byte[]{0, 0, 0, LexyzUtils.code('A')}, state.getBoard(1));
+        assertEquals("AT..", letters(state, 0));
+        assertEquals("...A", letters(state, 1));
     }
 
     @Test
@@ -89,13 +84,13 @@ public class LexyzRulesTest {
 
     @Test
     public void wordsAreReadAcrossAndDownButNotBackwards() {
-        LexyzGameState state = smallGame(1, "ATCV");
-        // AX is a word, but XA is not
-        state.placeLetter(0, LexyzUtils.code('X'));
-        state.placeLetter(1, LexyzUtils.code('A'));
+        LexyzGameState state = smallGame(1, "YBYA");
+        // BY is a word, but YB is not
+        fm.next(state, place('Y', 0));
+        fm.next(state, place('B', 1));
         assertEquals(0, state.getGameScore(0), 0);
-        // X is now at the bottom of the second column, below A
-        state.placeLetter(3, LexyzUtils.code('X'));
+        // Y is now at the bottom of the second column, below B
+        fm.next(state, place('Y', 3));
         assertEquals(1, state.getGameScore(0), 0);
     }
 
@@ -139,39 +134,52 @@ public class LexyzRulesTest {
     }
 
     private void assertUnseen(LexyzGameState state, int s, int a, int q, int total) {
-        int[] counts = state.getUnseenCounts();
-        assertEquals(s, counts[LexyzUtils.code('S')]);
-        assertEquals(a, counts[LexyzUtils.code('A')]);
-        assertEquals(q, counts[LexyzUtils.code('Q')]);
-        assertEquals(total, Arrays.stream(counts).sum());
+        assertEquals(s, state.getUnseenCount('S'));
+        assertEquals(a, state.getUnseenCount('A'));
+        assertEquals(q, state.getUnseenCount('Q'));
+        assertEquals(total, IntStream.rangeClosed('A', 'Z').map(c -> state.getUnseenCount((char) c)).sum());
     }
 
     @Test
     public void deckHasTheRightNumberOfEachLetter() {
-        int[] expected = new int[LexyzUtils.N_CODES];
-        for (byte code : codes("SSSSSEEEEEAAAAAOOOOOIIIIIRRRRLLLLTTTTNNNNDDDUUUPPPMMMCCYYHHGGBBKKFFWVZXJQ")) expected[code]++;
-        assertArrayEquals(expected, new LexyzParameters().getLetterCounts());
+        char[] deck = letters(LexyzUtils.deckForSeed(42, params(5))).toCharArray();
+        Arrays.sort(deck);
+        char[] expected = "SSSSSEEEEEAAAAAOOOOOIIIIIRRRRLLLLTTTTNNNNDDDUUUPPPMMMCCYYHHGGBBKKFFWVZXJQ".toCharArray();
+        Arrays.sort(expected);
+        assertArrayEquals(expected, deck);
+    }
+
+    @Test
+    public void redeterminisedDealIsAcceptableWithTheLettersAlreadyRevealed() {
+        // 2 vowels is the most for 4 cells, so with 2 revealed there can be no more
+        LexyzGameState state = smallGame(1, "AETS");
+        fm.next(state, place('A', 0));
+        for (int trial = 0; trial < 50; trial++) {
+            LexyzGameState sample = (LexyzGameState) state.copy(0);
+            assertEquals("EA", letters(sample.revealed.getComponents()));
+            for (int i = 0; i < 2; i++) assertFalse(sample.drawDeck.get(i).isVowel());
+        }
     }
 
     @Test
     public void dealHasFrom8To12VowelsOnTheStandardBoard() {
         LexyzParameters params = params(5);
-        assertFalse(LexyzUtils.isAcceptable(dealWithVowels(7), params));
-        assertTrue(LexyzUtils.isAcceptable(dealWithVowels(8), params));
-        assertTrue(LexyzUtils.isAcceptable(dealWithVowels(12), params));
-        assertFalse(LexyzUtils.isAcceptable(dealWithVowels(13), params));
+        assertFalse(isAcceptable(dealWithVowels(7), params));
+        assertTrue(isAcceptable(dealWithVowels(8), params));
+        assertTrue(isAcceptable(dealWithVowels(12), params));
+        assertFalse(isAcceptable(dealWithVowels(13), params));
 
         params.setParameterValue("minVowelProportion", 0.28); // 7 of 25
         params.setParameterValue("maxVowelProportion", 0.52); // 13 of 25
-        assertTrue(LexyzUtils.isAcceptable(dealWithVowels(7), params));
-        assertTrue(LexyzUtils.isAcceptable(dealWithVowels(13), params));
+        assertTrue(isAcceptable(dealWithVowels(7), params));
+        assertTrue(isAcceptable(dealWithVowels(13), params));
     }
 
     // 25 letters with no adjacent repeats; Y is not a vowel
-    private static byte[] dealWithVowels(int n) {
+    private static String dealWithVowels(int n) {
         String vowels = "AEIOUAEIOUAEIOU".substring(0, n);
         String others = "YTYTYTYTYTYTYTYTYTYTYTYTY".substring(0, 25 - n);
-        return codes(vowels + others);
+        return vowels + others;
     }
 
     @Test
@@ -186,18 +194,17 @@ public class LexyzRulesTest {
     @Test
     public void dealHasAtMostOneAdjacentRepeat() {
         LexyzParameters params = params(3); // 3 or 4 vowels
-        assertTrue(LexyzUtils.isAcceptable(codes("AETTIOBCD"), params));
-        assertFalse(LexyzUtils.isAcceptable(codes("AETTIOBBD"), params));
-        assertFalse(LexyzUtils.isAcceptable(codes("AETTTIOBD"), params));
+        assertTrue(isAcceptable("AETTIOBCD", params));
+        assertFalse(isAcceptable("AETTIOBBD", params));
+        assertFalse(isAcceptable("AETTTIOBD", params));
         params.setParameterValue("maxAdjacentRepeats", 2);
-        assertTrue(LexyzUtils.isAcceptable(codes("AETTIOBBD"), params));
+        assertTrue(isAcceptable("AETTIOBBD", params));
     }
 
     @Test
     public void onlyTheLowerBitsOfTheSeedAreUsed() {
-        byte[] deal = LexyzUtils.dealForSeed(42, params(5));
-        assertArrayEquals(deal, LexyzUtils.dealForSeed(42 + (1L << 32), params(5)));
-        assertFalse(Arrays.equals(deal, LexyzUtils.dealForSeed(43, params(5))));
+        assertEquals(dealForSeed(42, 5), dealForSeed(42 + (1L << 32), 5));
+        assertNotEquals(dealForSeed(42, 5), dealForSeed(43, 5));
     }
 
     @Test

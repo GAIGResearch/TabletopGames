@@ -2,29 +2,26 @@ package games.lexyz.actions;
 
 import core.AbstractGameState;
 import core.actions.AbstractAction;
+import core.components.grid.SquareCoord;
 import games.lexyz.LexyzGameState;
-import games.lexyz.LexyzUtils;
-
-import java.util.Objects;
+import games.lexyz.components.LetterCard;
 
 public class PlaceLetter extends AbstractAction {
 
-    // counted row by row from the top left
-    public final int cell;
-    // a letter code (see LexyzUtils.code)
-    public final byte letter;
+    public final SquareCoord cell;
+    public final LetterCard card;
 
-    public PlaceLetter(int cell, byte letter) {
+    public PlaceLetter(SquareCoord cell, LetterCard card) {
         this.cell = cell;
-        this.letter = letter;
+        this.card = card;
     }
 
     @Override
     public boolean execute(AbstractGameState gs) {
         LexyzGameState state = (LexyzGameState) gs;
-        if (letter != state.getCurrentLetter())
-            throw new IllegalStateException("The letter to place is not " + LexyzUtils.letter(letter));
-        state.placeLetter(cell, letter);
+        if (!card.equals(state.getCurrentLetter()))
+            throw new IllegalStateException("The letter to place is not " + card);
+        state.placeCurrentLetter(cell);
         return true;
     }
 
@@ -35,22 +32,21 @@ public class PlaceLetter extends AbstractAction {
 
     @Override
     public boolean equals(Object obj) {
-        return obj instanceof PlaceLetter other && cell == other.cell && letter == other.letter;
+        return obj instanceof PlaceLetter other && cell.equals(other.cell) && card.equals(other.card);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(cell, letter) + 517303;
+        return 31 * cell.hashCode() + card.hashCode() + 517303;
     }
 
     @Override
     public String getString(AbstractGameState gs) {
-        int size = ((LexyzGameState) gs).getBoardSize();
-        return "Place " + LexyzUtils.letter(letter) + " at row " + (cell / size + 1) + ", column " + (cell % size + 1);
+        return toString();
     }
 
     @Override
     public String toString() {
-        return "Place " + LexyzUtils.letter(letter) + " at cell " + cell;
+        return "Place " + card.letter + " at row " + (cell.y() + 1) + ", column " + (cell.x() + 1);
     }
 }

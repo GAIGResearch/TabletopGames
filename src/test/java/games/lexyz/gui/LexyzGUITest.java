@@ -1,6 +1,7 @@
 package games.lexyz.gui;
 
 import core.Game;
+import core.components.grid.SquareCoord;
 import games.GameType;
 import games.lexyz.LexyzGameState;
 import games.lexyz.actions.PlaceLetter;
@@ -35,6 +36,11 @@ public class LexyzGUITest {
         update();
     }
 
+    // cells are numbered row by row from 0 at the top left
+    private static SquareCoord coord(int cell) {
+        return new SquareCoord(cell % 5, cell / 5);
+    }
+
     private void update() {
         int player = state.getCurrentPlayer();
         gui.update(game.getPlayers().get(player), state.copy(), true);
@@ -42,7 +48,7 @@ public class LexyzGUITest {
 
     private MouseEvent mouse(int player, int cell, int id) {
         LexyzBoardView view = gui.boardViews[player];
-        Rectangle r = view.cellShape(cell).getBounds();
+        Rectangle r = view.cellShape(coord(cell)).getBounds();
         return new MouseEvent(view, id, 0, 0, (int) r.getCenterX(), (int) r.getCenterY(), 1, false, MouseEvent.BUTTON1);
     }
 
@@ -62,7 +68,7 @@ public class LexyzGUITest {
             click(1, 7);
             assertFalse("the board of the other player", controller.hasAction());
             click(0, 7);
-            assertEquals(new PlaceLetter(7, state.getCurrentLetter()), controller.getActionsQueue().poll());
+            assertEquals(new PlaceLetter(coord(7), state.getCurrentLetter()), controller.getActionsQueue().poll());
             click(0, 8);
             assertFalse("a second click", controller.hasAction());
         });
@@ -72,7 +78,7 @@ public class LexyzGUITest {
     public void nothingIsClickableOnATurnOfANonHumanPlayer() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             createGUI();
-            game.getForwardModel().next(state, new PlaceLetter(7, state.getCurrentLetter()));
+            game.getForwardModel().next(state, new PlaceLetter(coord(7), state.getCurrentLetter()));
             update();
             assertTrue(gui.getClickRegions().isEmpty());
             click(0, 8);
@@ -87,8 +93,8 @@ public class LexyzGUITest {
             createGUI();
             // Seed 42 deals L, T, B and then O. B is placed in cell 0, so O in cell 1 will make BO.
             for (int cell : new int[]{24, 12, 0}) {
-                game.getForwardModel().next(state, new PlaceLetter(cell, state.getCurrentLetter()));
-                game.getForwardModel().next(state, new PlaceLetter(cell, state.getCurrentLetter()));
+                game.getForwardModel().next(state, new PlaceLetter(coord(cell), state.getCurrentLetter()));
+                game.getForwardModel().next(state, new PlaceLetter(coord(cell), state.getCurrentLetter()));
             }
             update();
             assertEquals("<html>Click to place O at row 1, column 2<br>Will score 1: BO 1</html>", toolTip(0, 1));
