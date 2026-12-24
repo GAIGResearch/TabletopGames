@@ -3,169 +3,212 @@ package games.lexyz.gui;
 import core.AbstractGameState;
 import core.AbstractPlayer;
 import core.Game;
-import games.lexyz.LexyzDictionary;
+import core.actions.AbstractAction;
+import games.GameType;
 import games.lexyz.LexyzGameState;
+import games.lexyz.LexyzParameters;
+import games.lexyz.LexyzUtils;
 import games.lexyz.actions.PlaceLetter;
+import games.lexyz.components.LexyzDictionary.WordMatch;
 import gui.AbstractGUIManager;
+import gui.ClickRegion;
 import gui.GamePanel;
+import gui.IScreenHighlight;
+import gui.views.RulesView;
 import players.human.ActionController;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** A clickable board for each player, with scoring words drawn under their letters. */
+import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.toSet;
+
+/**
+ * A human player places the letter by clicking on an empty cell of their board.
+ */
 public class LexyzGUIManager extends AbstractGUIManager {
-    private BoardView[] views;
+
+    private static final int MIN_WIDTH = 720, BOARD_WIDTH = 360, BOARD_HEIGHT = 380;
+    private static final int LETTER_HEIGHT = 40, UNSEEN_HEIGHT = 70, TABS_HEIGHT = 40;
+
+    LexyzBoardView[] boardViews;
     private JLabel letterLabel;
+    // indexed by letter code
     private JLabel[] unseenLabels;
+    private LexyzGameState shown;
 
     public LexyzGUIManager(GamePanel parent, Game game, ActionController ac, Set<Integer> human) {
         super(parent, game, ac, human);
-        if (game == null) return;
-        LexyzGameState state = (LexyzGameState) game.getGameState();
-        views = new BoardView[state.getNPlayers()];
-        JPanel boards = new JPanel(new GridLayout(1, views.length, 12, 0));
-        for (int p = 0; p < views.length; p++) {
-            views[p] = new BoardView(p, state.getBoardSize());
-            boards.add(views[p]);
-        }
-        width = Math.max(600, 360 * views.length);
-        height = 390;
-        JPanel header = new JPanel(new BorderLayout());
-        header.add(createGameStateInfoPanel("Lexyz", state, width, defaultInfoPanelHeight), BorderLayout.CENTER);
+        if (game == null || game.getGameState() == null) return;
+
+        LexyzGameState state = (LexyzGameState) game.getGameState().copy();
+        width = Math.max(MIN_WIDTH, BOARD_WIDTH * state.getNPlayers());
+        height = defaultInfoPanelHeight + LETTER_HEIGHT + BOARD_HEIGHT + UNSEEN_HEIGHT + defaultActionPanelHeight;
+
         letterLabel = new JLabel("", SwingConstants.CENTER);
         letterLabel.setFont(letterLabel.getFont().deriveFont(Font.BOLD, 28f));
-        header.add(letterLabel, BorderLayout.SOUTH);
-        parent.setBgColor(new Color(238, 238, 238));
-        parent.setLayout(new BorderLayout(8, 8));
-        parent.add(header, BorderLayout.NORTH);
-        parent.add(boards, BorderLayout.CENTER);
-        JPanel unseen = new JPanel(new BorderLayout());
-        unseen.add(new JLabel("Letters still out (including undealt cards)", SwingConstants.CENTER), BorderLayout.NORTH);
-        JPanel counts = new JPanel(new GridLayout(2, 13, 4, 4));
-        unseenLabels = new JLabel[26];
-        for (int i = 0; i < unseenLabels.length; i++) {
-            unseenLabels[i] = new JLabel("", SwingConstants.CENTER);
-            counts.add(unseenLabels[i]);
-        }
-        unseen.add(counts, BorderLayout.CENTER);
-        parent.add(unseen, BorderLayout.SOUTH);
-        parent.setPreferredSize(new Dimension(width, height + defaultInfoPanelHeight + 100));
+        letterLabel.setPreferredSize(new Dimension(width, LETTER_HEIGHT));
+
+        JPanel north = new JPanel(new BorderLayout());
+        north.add(createGameStateInfoPanel("Lexyz", state, width, defaultInfoPanelHeight), BorderLayout.CENTER);
+        north.add(letterLabel, BorderLayout.SOUTH);
+        JPanel south = new JPanel(new BorderLayout());
+        south.add(createUnseenPanel(), BorderLayout.CENTER);
+        south.add(createActionPanel(new IScreenHighlight[0], width, defaultActionPanelHeight), BorderLayout.SOUTH);
+
+        JPanel main = new JPanel(new BorderLayout());
+        main.add(north, BorderLayout.NORTH);
+        main.add(createBoards(state), BorderLayout.CENTER);
+        main.add(south, BorderLayout.SOUTH);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.add("Main", main);
+        RulesView.addTabs(tabs, GameType.Lexyz, state.getGameParameters(), height);
+
+        parent.setLayout(new BorderLayout());
+        parent.add(tabs, BorderLayout.CENTER);
+        parent.setPreferredSize(new Dimension(width + 20, height + TABS_HEIGHT));
+        parent.revalidate();
+        parent.setVisible(true);
+        parent.repaint();
         _update(null, state);
     }
 
+    private JPanel createBoards(LexyzGameState state) {
+        JPanel boards = new JPanel(new GridLayout(1, state.getNPlayers()));
+        boardViews = new LexyzBoardView[state.getNPlayers()];
+        for (int p = 0; p < boardViews.length; p++) {
+            int player = p;
+            LexyzBoardView view = new LexyzBoardView(p, state.getBoardSize());
+            view.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    clicked(player, e);
+                }
+            });
+            view.setToolTips(e -> toolTip(player, e));
+            boardViews[p] = view;
+            boards.add(view);
+        }
+        return boards;
+    }
+
+    private JPanel createUnseenPanel() {
+        JPanel counts = new JPanel(new GridLayout(2, 0, 4, 4));
+        unseenLabels = new JLabel[LexyzUtils.N_CODES];
+        for (int code = 1; code < unseenLabels.length; code++) {
+            unseenLabels[code] = new JLabel("", SwingConstants.CENTER);
+            counts.add(unseenLabels[code]);
+        }
+        JPanel unseen = new JPanel(new BorderLayout());
+        unseen.setPreferredSize(new Dimension(width, UNSEEN_HEIGHT));
+        unseen.add(new JLabel("Unseen letters (not all of them will be dealt)", SwingConstants.CENTER), BorderLayout.NORTH);
+        unseen.add(counts, BorderLayout.CENTER);
+        return unseen;
+    }
+
     @Override
-    public int getMaxActionSpace() { return 36; }
+    public int getMaxActionSpace() {
+        // one for each cell of the largest board
+        return LexyzParameters.MAX_BOARD_SIZE * LexyzParameters.MAX_BOARD_SIZE;
+    }
 
     @Override
     protected void _update(AbstractPlayer player, AbstractGameState gameState) {
-        LexyzGameState state = (LexyzGameState) gameState;
-        letterLabel.setText(state.isNotTerminal() ? "Place " + (char) ('A' + state.getCurrentLetter() - 1) : "Game complete");
-        int[] unseen = state.getUnseenCounts();
-        for (int i = 0; i < unseenLabels.length; i++) {
-            unseenLabels[i].setText((char) ('A' + i) + " ×" + unseen[i + 1]);
-            unseenLabels[i].setForeground(unseen[i + 1] == 0 ? Color.GRAY : Color.DARK_GRAY);
+        if (gameState == null || boardViews == null) return;
+        shown = (LexyzGameState) gameState;
+        letterLabel.setText(shown.isNotTerminal() ? "Letter to place: " + LexyzUtils.letter(shown.getCurrentLetter()) : "Game over");
+        int[] unseen = shown.getUnseenCounts();
+        for (int code = 1; code < unseenLabels.length; code++) {
+            unseenLabels[code].setText(LexyzUtils.letter((byte) code) + ": " + unseen[code]);
+            unseenLabels[code].setEnabled(unseen[code] > 0);
         }
-        for (BoardView view : views) {
-            view.enabled = false;
-            byte[] cells = state.getBoard(view.player);
-            view.display = new BoardDisplay(cells, LexyzDictionary.INSTANCE.matches(cells, view.size),
-                    (int) state.getGameScore(view.player), state.getCurrentLetter());
-            view.repaint();
+        for (int p = 0; p < boardViews.length; p++) {
+            boardViews[p].setBorder(BorderFactory.createTitledBorder(
+                    "Player " + p + " [" + agentName(p) + "]: " + (int) shown.getGameScore(p) + " points"));
+            boardViews[p].update(shown);
         }
+    }
+
+    private String agentName(int player) {
+        List<AbstractPlayer> players = game.getPlayers();
+        return player < players.size() ? players.get(player).toString() : "";
     }
 
     @Override
-    protected void updateActionButtons(AbstractPlayer player, AbstractGameState gameState) {
-        if (gameState.isNotTerminal() && humanPlayerIds.contains(gameState.getCurrentPlayer())) {
-            views[gameState.getCurrentPlayer()].enabled = true;
-            views[gameState.getCurrentPlayer()].repaint();
-        }
+    public void update(AbstractPlayer player, AbstractGameState gameState, boolean showActions) {
+        super.update(player, gameState, showActions);
+        // after the actions are offered (or withdrawn) for this state
+        showClickable();
+    }
+
+    private void clicked(int player, MouseEvent e) {
+        if (e.getButton() != MouseEvent.BUTTON1) return;
+        AbstractAction action = actionFor(player, boardViews[player].cellAt(e.getPoint()));
+        if (chooseClicked(action))
+            showClickable();
+    }
+
+    /**
+     * The action offered for the cell of the player's board, or null if there is none.
+     */
+    private PlaceLetter actionFor(int player, int cell) {
+        if (player != clickable.player()) return null;
+        List<PlaceLetter> actions = clickable.matching(PlaceLetter.class, a -> a.cell == cell);
+        return actions.isEmpty() ? null : actions.getFirst();
+    }
+
+    private void showClickable() {
+        if (boardViews == null) return;
+        for (int p = 0; p < boardViews.length; p++)
+            boardViews[p].setClickable(p != clickable.player() ? Set.of()
+                    : clickable.matching(PlaceLetter.class, a -> true).stream().map(a -> a.cell).collect(toSet()));
     }
 
     @Override
-    protected void resetActionButtons() {
-        if (views != null) for (BoardView view : views) {
-            view.enabled = false;
-            view.repaint();
+    public List<ClickRegion> getClickRegions() {
+        if (boardViews == null) return List.of();
+        List<ClickRegion> regions = new ArrayList<>();
+        for (PlaceLetter action : clickable.matching(PlaceLetter.class, a -> true)) {
+            LexyzBoardView view = boardViews[clickable.player()];
+            regions.add(new ClickRegion(view, view.cellShape(action.cell), List.of(action)));
         }
+        return regions;
     }
 
-    private record BoardDisplay(byte[] cells, List<LexyzDictionary.WordMatch> words, int score, byte letter) {}
+    private String toolTip(int player, MouseEvent e) {
+        int cell = boardViews[player].cellAt(e.getPoint());
+        if (shown == null || cell < 0) return null;
+        byte[] board = shown.getBoard(player);
+        LexyzParameters params = (LexyzParameters) shown.getGameParameters();
+        // on a letter, the words that it is part of
+        if (board[cell] != LexyzUtils.EMPTY)
+            return "<html>" + describe(wordsThrough(cell, shown.getMatches(player)), "Scores", "Not part of a word") + "</html>";
 
-    private class BoardView extends JPanel {
-        private final int player, size;
-        private volatile BoardDisplay display;
-        private volatile boolean enabled;
+        PlaceLetter action = actionFor(player, cell);
+        if (action == null) return null;
+        // on an empty cell, the words that the letter would make there
+        board[cell] = action.letter;
+        List<WordMatch> made = wordsThrough(cell, params.getDictionary().matches(board, params));
+        return "<html>Click to " + action.getString(shown).replaceFirst("Place", "place")
+                + "<br>" + describe(made, "Will score", "Makes no words yet") + "</html>";
+    }
 
-        BoardView(int player, int size) {
-            this.player = player;
-            this.size = size;
-            setPreferredSize(new Dimension(350, 350));
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mousePressed(MouseEvent event) {
-                    BoardDisplay snapshot = display;
-                    int step = cellSize();
-                    if (!enabled || snapshot == null || step <= 0) return;
-                    int x = event.getX() - left(), y = event.getY() - 36;
-                    if (x < 0 || y < 0 || x >= size * step || y >= size * step) return;
-                    int cell = y / step * size + x / step;
-                    if (snapshot.cells()[cell] == 0) {
-                        ac.addAction(new PlaceLetter(cell, snapshot.letter()));
-                        enabled = false;
-                        repaint();
-                    }
-                }
-            });
-        }
+    private static List<WordMatch> wordsThrough(int cell, List<WordMatch> words) {
+        return words.stream().filter(w -> {
+            int end = w.start() + (w.word().length() - 1) * w.stride();
+            return cell >= w.start() && cell <= end && (cell - w.start()) % w.stride() == 0;
+        }).toList();
+    }
 
-        private int cellSize() { return Math.max(1, Math.min(getWidth() - 12, getHeight() - 48) / size); }
-        private int left() { return (getWidth() - cellSize() * size) / 2; }
-
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
-            BoardDisplay snapshot = display;
-            if (snapshot == null) return;
-            Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int step = cellSize(), x0 = left(), y0 = 36;
-            g.setColor(Color.DARK_GRAY);
-            g.setFont(getFont().deriveFont(Font.BOLD, 16f));
-            g.drawString("Player " + player + " — " + snapshot.score() + " points", x0, 24);
-            for (int cell = 0; cell < size * size; cell++) {
-                int x = x0 + cell % size * step, y = y0 + cell / size * step;
-                g.setColor(snapshot.cells()[cell] == 0 && enabled ? new Color(226, 241, 225) : new Color(244, 241, 231));
-                g.fillRoundRect(x + 2, y + 2, step - 4, step - 4, 10, 10);
-                g.setColor(new Color(170, 170, 160));
-                g.drawRoundRect(x + 2, y + 2, step - 4, step - 4, 10, 10);
-            }
-            for (LexyzDictionary.WordMatch match : snapshot.words()) {
-                int x = x0 + match.start() % size * step, y = y0 + match.start() / size * step;
-                boolean across = match.stride() == 1;
-                g.setColor(across ? new Color(44, 134, 105, 80) : new Color(67, 111, 188, 80));
-                int length = match.word().length() * step;
-                int bar = Math.max(3, step / 8);
-                g.fillRoundRect(x + (across ? 4 : step - bar - 5), y + (across ? step - bar - 5 : 4),
-                        across ? length - 8 : bar, across ? bar : length - 8, bar, bar);
-            }
-            g.setColor(new Color(37, 48, 45));
-            g.setFont(getFont().deriveFont(Font.BOLD, Math.max(12f, step * 0.55f)));
-            FontMetrics metrics = g.getFontMetrics();
-            for (int cell = 0; cell < size * size; cell++) {
-                byte code = snapshot.cells()[cell];
-                if (code == 0) continue;
-                String letter = String.valueOf((char) ('A' + code - 1));
-                int x = x0 + cell % size * step + (step - metrics.stringWidth(letter)) / 2;
-                int y = y0 + cell / size * step + (step + metrics.getAscent() - metrics.getDescent()) / 2;
-                g.drawString(letter, x, y);
-            }
-            g.dispose();
-        }
+    private static String describe(List<WordMatch> words, String prefix, String none) {
+        if (words.isEmpty()) return none;
+        return prefix + " " + words.stream().mapToInt(WordMatch::points).sum() + ": "
+                + words.stream().map(w -> w.word() + " " + w.points()).collect(joining(", "));
     }
 }

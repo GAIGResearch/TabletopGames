@@ -27,6 +27,7 @@ import games.perudo.PerudoParameters;
 import games.cribbage.CribbageParameters;
 import games.pitch.PitchParameters;
 import games.president.PresidentParameters;
+import games.lexyz.LexyzParameters;
 import games.rummy.RummyParameters;
 import games.scarto.ScartoParameters;
 import games.scopa.ScopaParameters;
@@ -35,6 +36,14 @@ import games.sueca.SuecaParameters;
 import org.junit.Test;
 
 public class ForwardModelTestsWithRandom {
+
+    @Test
+    public void testLexyz() {
+        new ForwardModelTester("game=Lexyz", "nGames=2", "nPlayers=2");
+        LexyzParameters params = new LexyzParameters();
+        params.setParameterValue("boardSize", 4);
+        new ForwardModelTester(params, "game=Lexyz", "nGames=1", "nPlayers=1");
+    }
 
     @Test
     public void testSkitgubbe() {
