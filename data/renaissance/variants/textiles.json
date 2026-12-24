@@ -1,0 +1,17 @@
+{
+  "theme": "TEXTILES",
+  "recipeStyle": "SPECIALISED",
+  "catalogueSeed": 2,
+  "gathering": "MAXIMUM",
+  "gatherLimit": 3,
+  "maxSameMaterial": 3,
+  "repeatStockMinimum": 4,
+  "reservationSource": "PRIVATE_STOCK",
+  "reservationFee": 1,
+  "creditSupply": 6,
+  "startingCredits": 1,
+  "reservationCredit": 1,
+  "nobleRequiredCards": 5,
+  "nobleRequiredGuilds": 2,
+  "nobleFocusCards": 3
+}

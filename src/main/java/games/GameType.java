@@ -184,6 +184,10 @@ import games.powergrid.PowerGridForwardModel;
 import games.powergrid.PowerGridGameState;
 import games.powergrid.PowerGridParameters;
 import games.powergrid.gui.PowerGridGUI;
+import games.renaissance.RenaissanceForwardModel;
+import games.renaissance.RenaissanceGameState;
+import games.renaissance.RenaissanceParameters;
+import games.renaissance.gui.RenaissanceGUIManager;
 import games.resistance.ResForwardModel;
 import games.resistance.ResGameState;
 import games.resistance.ResParameters;
@@ -319,7 +323,7 @@ public enum GameType {
             GoFishParameters.class,
             GoFishGUIManager.class),
     LoveLetter(2, 4,
-            Arrays.asList(Cards, Deduction, Renaissance),
+            Arrays.asList(Cards, Deduction, Category.Renaissance),
             Arrays.asList(HandManagement, PlayerElimination),
             LoveLetterGameState.class, LoveLetterForwardModel.class, LoveLetterParameters.class, LoveLetterGUIManager.class),
     SeaSaltPaper(2, 4,
@@ -548,7 +552,9 @@ public enum GameType {
             SkitgubbeGameState.class, SkitgubbeForwardModel.class, SkitgubbeParameters.class, SkitgubbeGUIManager.class),
     Rummy(2, 6, Arrays.asList(Cards, Simple),
             Arrays.asList(SetCollection),
-            RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class);
+            RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class),
+    Renaissance(2, 4, List.of(Strategy, Economic, Category.Renaissance), List.of(EngineBuilding, TableauBuilding, SetCollection, Trading, Drafting),
+            RenaissanceGameState.class, RenaissanceForwardModel.class, RenaissanceParameters.class, RenaissanceGUIManager.class);
 
 
     // Core classes where the game is defined

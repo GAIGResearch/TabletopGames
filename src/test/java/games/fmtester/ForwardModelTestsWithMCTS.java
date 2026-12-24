@@ -30,6 +30,7 @@ import games.descent2e.DescentParameters;
 import games.pitch.PitchParameters;
 import games.president.PresidentParameters;
 import games.rummy.RummyParameters;
+import games.renaissance.RenaissanceParameters;
 import games.scarto.ScartoParameters;
 import games.scopa.ScopaParameters;
 import games.skitgubbe.SkitgubbeParameters;
@@ -42,6 +43,28 @@ import org.junit.Test;
 import java.util.List;
 
 public class ForwardModelTestsWithMCTS {
+
+    @Test
+    public void testRenaissance() {
+        new ForwardModelTester("game=Renaissance", "nGames=1", "nPlayers=2", "agent=json/players/mcts.json", "budget=20", "seed=42");
+        RenaissanceParameters params = new RenaissanceParameters();
+        params.setParameterValue("nobleRequiredCards", 3);
+        params.setParameterValue("nobleRequiredGuilds", 2);
+        params.setParameterValue("nobleFocusCards", 1);
+        params.setParameterValue("roundLimit", 12);
+        params.setParameterValue("targetPrestige", 12);
+        new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=4", "agent=json/players/mcts.json", "budget=20", "seed=43");
+        params = new RenaissanceParameters();
+        params.setParameterValue("reservationSource", RenaissanceParameters.ReservationSource.BOTH);
+        params.setParameterValue("reservationFee", 0);
+        params.setParameterValue("creditSupply", 6);
+        params.setParameterValue("reservationCredit", 1);
+        params.setParameterValue("patronAcquisition", RenaissanceParameters.PatronAcquisition.AUTOMATIC_ONE);
+        params.setParameterValue("gathering", RenaissanceParameters.Gathering.UP_TO_LIMIT);
+        params.setParameterValue("theme", games.renaissance.RenaissanceTheme.BAKERY);
+        params.setParameterValue("roundLimit", 10);
+        new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=3", "seed=44", "agent=json/players/mcts.json", "budget=20");
+    }
 
     @Test
     public void testSaboteur() {
