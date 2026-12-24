@@ -52,13 +52,20 @@ public class RenaissanceTest {
             for (WorkshopCard card : state.getMarket(tier).getComponents()) assertTrue(workshopIds.add(card.getCatalogueId()));
         }
         int nobles = state.getNobles().getSize();
+        int credits = state.getBankCredits();
         for (int p = 0; p < state.getNPlayers(); p++) {
             for (WorkshopCard card : state.getWorkshops(p).getComponents()) assertTrue(workshopIds.add(card.getCatalogueId()));
             for (WorkshopCard card : state.getReservations(p).getComponents()) assertTrue(workshopIds.add(card.getCatalogueId()));
+            if (params.privateReservations()) for (int tier = 1; tier <= 3; tier++) {
+                for (WorkshopCard card : state.getPrivateReservations(p, tier).getComponents()) assertTrue(workshopIds.add(card.getCatalogueId()));
+            }
+            credits += state.getCredits(p);
+            assertTrue(state.getCredits(p) >= 0);
             nobles += state.getPatrons(p).getSize();
         }
         assertEquals(5 * (params.apprenticeCards + params.artisanCards + params.masterCards), workshopIds.size());
         assertEquals(params.nobleCount, nobles);
+        assertEquals(params.creditSupply, credits);
     }
 
     @Test public void setupAndGatherRespectTunableParameters() {
@@ -306,4 +313,179 @@ public class RenaissanceTest {
         game.run();
         assertFalse(game.getGameState().isNotTerminal());
     }
+    @Test public void gatheringPoliciesAndRepeatStockAreConsistent() {
+        RenaissanceParameters params = new RenaissanceParameters();
+        params.setParameterValue("gathering", RenaissanceParameters.Gathering.UP_TO_LIMIT);
+        params.setParameterValue("repeatStockMinimum", 7);
+        params.setParameterValue("exchangeEnabled", false);
+        RenaissanceGameState state = state(params, 2, 15);
+        assertEquals(15, fm.computeAvailableActions(state).size());
+        GatherMaterials single = new GatherMaterials(new int[]{1, 0, 0, 0, 0});
+        GatherMaterials pair = new GatherMaterials(new int[]{2, 0, 0, 0, 0});
+        assertTrue(fm.computeAvailableActions(state).contains(single));
+        assertFalse(fm.computeAvailableActions(state).contains(pair));
+        assertThrows(IllegalArgumentException.class, () -> pair.execute(state));
+        fm.next(state, single);
+        assertConservation(state);
+
+        params = new RenaissanceParameters();
+        params.setParameterValue("gathering", RenaissanceParameters.Gathering.EXACT_LIMIT);
+        RenaissanceGameState exact = state(params, 2, 15);
+        exact.transferMaterial(0, Material.MARBLE, 6);
+        exact.transferMaterial(0, Material.TIMBER, 1);
+        assertFalse(fm.computeAvailableActions(exact).stream().anyMatch(a -> a instanceof GatherMaterials));
+        assertThrows(IllegalArgumentException.class, () -> single.execute(exact));
+    }
+
+    @Test public void automaticPatronsRespectPerTurnAndPlayerLimits() {
+        for (var acquisition : List.of(RenaissanceParameters.PatronAcquisition.AUTOMATIC_ONE,
+                RenaissanceParameters.PatronAcquisition.AUTOMATIC_ALL)) {
+            RenaissanceParameters params = new RenaissanceParameters();
+            params.setParameterValue("patronAcquisition", acquisition);
+            params.setParameterValue("nobleRequiredCards", 0);
+            params.setParameterValue("nobleRequiredGuilds", 0);
+            params.setParameterValue("nobleFocusCards", 0);
+            RenaissanceGameState state = state(params, 2, 42);
+            List<AbstractAction> actions = fm.computeAvailableActions(state);
+            assertFalse(actions.stream().anyMatch(a -> a instanceof PetitionNoble));
+            fm.next(state, actions.getFirst());
+            assertEquals(acquisition == RenaissanceParameters.PatronAcquisition.AUTOMATIC_ONE ? 1 : 2,
+                    state.getPatrons(0).getSize());
+            assertEquals(1, state.getCurrentPlayer());
+            assertConservation(state);
+        }
+    }
+
+    @Test public void privateReservationsAreResampledAndCreditsPayShortfalls() {
+        RenaissanceParameters params = new RenaissanceParameters();
+        params.setParameterValue("reservationSource", RenaissanceParameters.ReservationSource.BOTH);
+        params.setParameterValue("reservationFee", 0);
+        params.setParameterValue("creditSupply", 8);
+        params.setParameterValue("reservationCredit", 3);
+        params.setParameterValue("theme", RenaissanceTheme.BAKERY);
+        params.setRedeterminisationSeed(55L);
+        RenaissanceGameState state = state(params, 2, 42);
+        ReservePrivateWorkshop reserve = new ReservePrivateWorkshop(1, null);
+        assertTrue(fm.computeAvailableActions(state).contains(reserve));
+        fm.next(state, reserve);
+        WorkshopCard privateCard = state.getPrivateReservations(0, 1).get(0);
+        assertEquals(3, state.getCredits(0));
+        assertEquals(5, state.getBankCredits());
+        assertFalse(state.getUnknownComponentsIds(0).contains(privateCard.getComponentID()));
+        assertTrue(state.getUnknownComponentsIds(1).contains(privateCard.getComponentID()));
+        assertEquals(state, state.copy());
+        assertEquals(state.hashCode(), state.copy().hashCode());
+        Set<Integer> sampled = new HashSet<>();
+        for (int i = 0; i < 8; i++) {
+            RenaissanceGameState own = (RenaissanceGameState) state.copy(0);
+            RenaissanceGameState opponent = (RenaissanceGameState) state.copy(1);
+            assertEquals(privateCard, own.getPrivateReservations(0, 1).get(0));
+            assertEquals(state.getMarket(1), opponent.getMarket(1));
+            sampled.add(opponent.getPrivateReservations(0, 1).get(0).getCatalogueId());
+            assertConservation(own);
+            assertConservation(opponent);
+        }
+        assertTrue(sampled.size() > 1);
+        fm.next(state, fm.computeAvailableActions(state).getFirst());
+        int needed = Arrays.stream(state.payment(0, privateCard)).sum();
+        if (needed > state.getCredits(0)) {
+            Material material = Arrays.stream(Material.values()).filter(m -> privateCard.getCost(m) > 0).findFirst().orElseThrow();
+            state.transferMaterial(0, material, needed - state.getCredits(0));
+        }
+        int required = state.creditsRequired(0, state.payment(0, privateCard));
+        BuyWorkshop buy = new BuyWorkshop(privateCard.getCatalogueId());
+        assertTrue(fm.computeAvailableActions(state).contains(buy));
+        assertEquals("Buy " + privateCard.getComponentName(), buy.getString(state));
+        fm.next(state, buy);
+        assertEquals(3 - required, state.getCredits(0));
+        assertEquals(0, state.reservationCount(0));
+        assertEquals(privateCard, state.getWorkshops(0).get(0));
+        assertConservation(state);
+    }
+
+    @Test public void themeDoesNotChangeCatalogueMechanics() {
+        RenaissanceParameters standard = new RenaissanceParameters();
+        RenaissanceParameters bakery = new RenaissanceParameters();
+        bakery.setParameterValue("theme", RenaissanceTheme.BAKERY);
+        var cards = RenaissanceCatalogue.workshops(standard, 1);
+        var baked = RenaissanceCatalogue.workshops(bakery, 1);
+        assertEquals(cards.size(), baked.size());
+        for (int i = 0; i < cards.size(); i++) {
+            WorkshopCard a = cards.get(i), b = baked.get(i);
+            assertEquals(a.getCatalogueId(), b.getCatalogueId());
+            assertEquals(a.getGuild(), b.getGuild());
+            assertEquals(a.getPrestige(), b.getPrestige());
+            assertNotEquals(a.getComponentName(), b.getComponentName());
+            for (Material material : Material.values()) assertEquals(a.getCost(material), b.getCost(material));
+        }
+        var image = games.renaissance.graphics.RenaissanceCardGraphics.workshop(baked.getFirst(), bakery, null);
+        assertEquals(360, image.getWidth());
+        assertEquals(500, image.getHeight());
+        assertNotEquals(image.getRGB(2, 30), image.getRGB(200, 200));
+    }
+
+    @Test public void mixedRuleVariantsConserveCardsCreditsAndMaterials() {
+        Random rng = new Random(13);
+        for (var recipeStyle : RenaissanceParameters.RecipeStyle.values()) {
+            RenaissanceParameters params = new RenaissanceParameters();
+            params.setParameterValue("reservationSource", RenaissanceParameters.ReservationSource.BOTH);
+            params.setParameterValue("reservationFee", 1);
+            params.setParameterValue("creditSupply", 8);
+            params.setParameterValue("startingCredits", 1);
+            params.setParameterValue("reservationCredit", 2);
+            params.setParameterValue("recipeStyle", recipeStyle);
+            params.setParameterValue("gathering", RenaissanceParameters.Gathering.UP_TO_LIMIT);
+            params.setParameterValue("gatherLimit", 4);
+            params.setParameterValue("maxSameMaterial", 4);
+            params.setParameterValue("patronAcquisition", RenaissanceParameters.PatronAcquisition.AUTOMATIC_ALL);
+            params.setParameterValue("roundLimit", 15);
+            RenaissanceGameState state = state(params, 4, 19);
+            while (state.isNotTerminal()) {
+                List<AbstractAction> actions = fm.computeAvailableActions(state);
+                assertTrue(actions.size() <= 200);
+                fm.next(state, actions.get(rng.nextInt(actions.size())));
+                assertConservation(state);
+                assertConservation((RenaissanceGameState) state.copy(state.getCurrentPlayer()));
+            }
+        }
+    }
+
+    @Test public void privateOnlyReservationsPayChosenFeeAndInitialCreditsAreBounded() {
+        RenaissanceParameters params = new RenaissanceParameters();
+        params.setParameterValue("reservationSource", RenaissanceParameters.ReservationSource.PRIVATE_STOCK);
+        params.setParameterValue("reservationLimit", 1);
+        params.setParameterValue("reservationFee", 1);
+        params.setParameterValue("startingCredits", 1);
+        params.setParameterValue("creditSupply", 0);
+        RenaissanceGameState state = state(params, 2, 42);
+        assertEquals(0, state.getCredits(0));
+        state.transferMaterial(0, Material.SILK, 1);
+        int bank = state.getBank(Material.SILK);
+        List<AbstractAction> actions = fm.computeAvailableActions(state);
+        assertFalse(actions.stream().anyMatch(a -> a instanceof ReserveWorkshop));
+        assertTrue(actions.contains(new ReservePrivateWorkshop(2, Material.SILK)));
+        assertFalse(actions.contains(new ReservePrivateWorkshop(2, Material.BRONZE)));
+        assertThrows(IllegalArgumentException.class, () -> new ReservePrivateWorkshop(2, Material.BRONZE).execute(state));
+        fm.next(state, new ReservePrivateWorkshop(2, Material.SILK));
+        assertEquals(bank + 1, state.getBank(Material.SILK));
+        assertEquals(1, state.reservationCount(0));
+        assertEquals(3, state.getMarket(2).getSize());
+        assertEquals(1, state.getPrivateReservations(0, 2).getSize());
+        assertConservation(state);
+    }
+
+    @Test public void customIllustrationIsRenderedInsideCard() {
+        RenaissanceParameters params = new RenaissanceParameters();
+        params.setParameterValue("theme", RenaissanceTheme.BAKERY);
+        WorkshopCard card = RenaissanceCatalogue.workshops(params, 1).getFirst();
+        java.awt.image.BufferedImage source = new java.awt.image.BufferedImage(32, 64, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = source.createGraphics();
+        g.setColor(java.awt.Color.MAGENTA);
+        g.fillRect(0, 0, 32, 64);
+        g.dispose();
+        var image = games.renaissance.graphics.RenaissanceCardGraphics.workshop(card, params, source);
+        assertEquals(java.awt.Color.MAGENTA.getRGB(), image.getRGB(180, 199));
+        assertNotEquals(java.awt.Color.MAGENTA.getRGB(), image.getRGB(180, 350));
+    }
+
 }

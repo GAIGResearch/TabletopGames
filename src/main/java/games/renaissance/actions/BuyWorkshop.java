@@ -23,9 +23,13 @@ public class BuyWorkshop extends AbstractAction {
         if (card == null) throw new IllegalArgumentException("Workshop is unavailable");
         int[] payment = state.payment(player, card);
         if (!state.canPay(player, payment)) throw new IllegalArgumentException("Illegal workshop purchase");
-        for (Material material : Material.values()) state.transferMaterial(player, material, -payment[material.ordinal()]);
+        int credits = state.creditsRequired(player, payment);
+        for (Material material : Material.values()) {
+            state.transferMaterial(player, material, -Math.min(state.getMaterial(player, material), payment[material.ordinal()]));
+        }
+        state.transferCredits(player, -credits);
         if (state.findMarketWorkshop(catalogueId) != null) RenaissanceUtils.removeMarketWorkshop(state, card);
-        else state.getReservations(player).remove(card);
+        else state.removeReservation(player, card);
         state.getWorkshops(player).add(card);
         return true;
     }
@@ -34,7 +38,9 @@ public class BuyWorkshop extends AbstractAction {
     @Override public boolean equals(Object o) { return o instanceof BuyWorkshop other && catalogueId == other.catalogueId; }
     @Override public int hashCode() { return 31 * catalogueId + 1; }
     @Override public String getString(AbstractGameState gs) {
-        WorkshopCard card = ((RenaissanceGameState) gs).findVisibleWorkshop(catalogueId);
+        RenaissanceGameState state = (RenaissanceGameState) gs;
+        WorkshopCard card = state.findVisibleWorkshop(catalogueId);
+        if (card == null) card = state.findReservation(state.getCurrentPlayer(), catalogueId);
         return card == null ? toString() : "Buy " + card.getComponentName();
     }
     @Override public String toString() { return "Buy workshop " + catalogueId; }

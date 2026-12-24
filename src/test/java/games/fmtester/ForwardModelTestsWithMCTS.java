@@ -54,6 +54,16 @@ public class ForwardModelTestsWithMCTS {
         params.setParameterValue("roundLimit", 12);
         params.setParameterValue("targetPrestige", 12);
         new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=4", "agent=json/players/mcts.json", "budget=20", "seed=43");
+        params = new RenaissanceParameters();
+        params.setParameterValue("reservationSource", RenaissanceParameters.ReservationSource.BOTH);
+        params.setParameterValue("reservationFee", 0);
+        params.setParameterValue("creditSupply", 6);
+        params.setParameterValue("reservationCredit", 1);
+        params.setParameterValue("patronAcquisition", RenaissanceParameters.PatronAcquisition.AUTOMATIC_ONE);
+        params.setParameterValue("gathering", RenaissanceParameters.Gathering.UP_TO_LIMIT);
+        params.setParameterValue("theme", games.renaissance.RenaissanceTheme.BAKERY);
+        params.setParameterValue("roundLimit", 10);
+        new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=3", "seed=44", "agent=json/players/mcts.json", "budget=20");
     }
 
     @Test

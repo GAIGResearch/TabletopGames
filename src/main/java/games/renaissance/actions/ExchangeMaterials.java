@@ -29,7 +29,7 @@ public class ExchangeMaterials extends AbstractAction {
     @Override public int hashCode() { return Objects.hash(give, receive); }
     @Override public String getString(AbstractGameState gs) {
         RenaissanceGameState state = (RenaissanceGameState) gs;
-        return "Exchange " + state.getParams().exchangeCost + " " + give + " for " + state.getParams().exchangeGain + " " + receive;
+        return "Exchange " + state.getParams().exchangeCost + " " + state.getParams().theme.material(give) + " for " + state.getParams().exchangeGain + " " + state.getParams().theme.material(receive);
     }
     @Override public String toString() { return "Exchange " + give + " for " + receive; }
 }

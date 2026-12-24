@@ -1,6 +1,7 @@
 package games.renaissance.components;
 
 import core.components.Card;
+import games.renaissance.RenaissanceTheme;
 
 import java.util.Objects;
 
@@ -8,7 +9,11 @@ public class NobleCard extends Card {
     private final Material focus;
 
     public NobleCard(Material focus) {
-        super("Patron of " + focus);
+        this(focus, RenaissanceTheme.RENAISSANCE);
+    }
+
+    public NobleCard(Material focus, RenaissanceTheme theme) {
+        super(theme.patronName(focus));
         this.focus = focus;
     }
 

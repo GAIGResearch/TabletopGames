@@ -15,7 +15,7 @@ public class ReserveWorkshop extends AbstractAction {
         int player = state.getCurrentPlayer();
         WorkshopCard card = state.findMarketWorkshop(catalogueId);
         if (card == null || !state.canReserve(player, card)) throw new IllegalArgumentException("Illegal reservation");
-        state.transferMaterial(player, card.getGuild(), -state.getParams().reservationFee);
+        state.payReservationFee(player, card.getGuild());
         RenaissanceUtils.removeMarketWorkshop(state, card);
         state.getReservations(player).add(card);
         return true;

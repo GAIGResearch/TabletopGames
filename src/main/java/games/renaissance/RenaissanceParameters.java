@@ -6,6 +6,18 @@ import games.renaissance.components.Material;
 import java.util.List;
 
 public class RenaissanceParameters extends TunableParameters<RenaissanceParameters> {
+    public enum Gathering { MAXIMUM, UP_TO_LIMIT, EXACT_LIMIT }
+    public enum PatronAcquisition { PETITION, AUTOMATIC_ONE, AUTOMATIC_ALL }
+    public enum ReservationSource { MARKET, PRIVATE_STOCK, BOTH }
+    public enum RecipeStyle { CLASSIC, BALANCED, SPECIALISED }
+
+    public Gathering gathering;
+    public PatronAcquisition patronAcquisition;
+    public ReservationSource reservationSource;
+    public RecipeStyle recipeStyle;
+    public RenaissanceTheme theme;
+    public int repeatStockMinimum, creditSupply, startingCredits, reservationCredit, catalogueSeed;
+    public boolean exchangeEnabled;
     public int baseSupply, supplyPerPlayer, startingMaterials, materialCapacity;
     public int gatherLimit, maxSameMaterial, exchangeCost, exchangeGain;
     public int apprenticeCards, artisanCards, masterCards, marketSize;
@@ -49,6 +61,17 @@ public class RenaissanceParameters extends TunableParameters<RenaissanceParamete
         addTunableParameter("targetPrestige", 20, List.of(12, 16, 20, 24, 30));
         addTunableParameter("roundLimit", 35, List.of(20, 25, 35, 45, 60));
         addTunableParameter("tieBreakByGuilds", true, List.of(true, false));
+        addTunableParameter("gathering", Gathering.MAXIMUM, List.of(Gathering.values()));
+        addTunableParameter("repeatStockMinimum", 0, List.of(0, 3, 4, 5));
+        addTunableParameter("patronAcquisition", PatronAcquisition.PETITION, List.of(PatronAcquisition.values()));
+        addTunableParameter("reservationSource", ReservationSource.MARKET, List.of(ReservationSource.values()));
+        addTunableParameter("creditSupply", 0, List.of(0, 4, 6, 8, 12));
+        addTunableParameter("startingCredits", 0, List.of(0, 1));
+        addTunableParameter("reservationCredit", 0, List.of(0, 1, 2));
+        addTunableParameter("exchangeEnabled", true, List.of(true, false));
+        addTunableParameter("recipeStyle", RecipeStyle.CLASSIC, List.of(RecipeStyle.values()));
+        addTunableParameter("catalogueSeed", 0, List.of(0, 1, 2, 3));
+        addTunableParameter("theme", RenaissanceTheme.RENAISSANCE, List.of(RenaissanceTheme.values()));
         _reset();
     }
 
@@ -86,7 +109,26 @@ public class RenaissanceParameters extends TunableParameters<RenaissanceParamete
         targetPrestige = (int) getParameterValue("targetPrestige");
         roundLimit = (int) getParameterValue("roundLimit");
         tieBreakByGuilds = (boolean) getParameterValue("tieBreakByGuilds");
+        gathering = (Gathering) getParameterValue("gathering");
+        repeatStockMinimum = (int) getParameterValue("repeatStockMinimum");
+        patronAcquisition = (PatronAcquisition) getParameterValue("patronAcquisition");
+        reservationSource = (ReservationSource) getParameterValue("reservationSource");
+        creditSupply = (int) getParameterValue("creditSupply");
+        startingCredits = (int) getParameterValue("startingCredits");
+        reservationCredit = (int) getParameterValue("reservationCredit");
+        exchangeEnabled = (boolean) getParameterValue("exchangeEnabled");
+        recipeStyle = (RecipeStyle) getParameterValue("recipeStyle");
+        catalogueSeed = (int) getParameterValue("catalogueSeed");
+        theme = (RenaissanceTheme) getParameterValue("theme");
         setMaxRounds(roundLimit);
+    }
+
+    public boolean marketReservations() { return reservationSource != ReservationSource.PRIVATE_STOCK; }
+    public boolean privateReservations() { return reservationSource != ReservationSource.MARKET; }
+    public boolean explicitPatrons() { return patronAcquisition == PatronAcquisition.PETITION; }
+
+    public int initialCredits(int players) {
+        return Math.min(startingCredits, Math.min(creditSupply / players, materialCapacity - startingMaterials * Material.values().length));
     }
 
     public int supply(int players) { return baseSupply + supplyPerPlayer * players; }
@@ -115,7 +157,8 @@ public class RenaissanceParameters extends TunableParameters<RenaissanceParamete
                 || marketSize < 1 || marketSize > 5 || reservationLimit < 0 || reservationLimit > 3) {
             throw new IllegalArgumentException("Gather limits must be 1–4, marketSize 1–5 and reservationLimit 0–3");
         }
-        if (baseSupply < 0 || supplyPerPlayer < 0 || materialCapacity < 1 || startingMaterials < 0
+        if (repeatStockMinimum < 0 || creditSupply < 0 || startingCredits < 0 || reservationCredit < 0
+                || baseSupply < 0 || supplyPerPlayer < 0 || materialCapacity < 1 || startingMaterials < 0
                 || (long) startingMaterials * Material.values().length > materialCapacity
                 || (long) baseSupply + (long) supplyPerPlayer * players < (long) players * startingMaterials
                 || (long) baseSupply + (long) supplyPerPlayer * players > Integer.MAX_VALUE

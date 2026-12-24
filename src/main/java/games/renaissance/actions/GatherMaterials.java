@@ -18,14 +18,7 @@ public class GatherMaterials extends AbstractAction {
     public boolean execute(AbstractGameState gs) {
         RenaissanceGameState state = (RenaissanceGameState) gs;
         int player = state.getCurrentPlayer();
-        int gatherCount = state.gatherCount(player);
-        if (amounts.length != Material.values().length || Arrays.stream(amounts).sum() != gatherCount
-                || gatherCount <= 0) throw new IllegalArgumentException("Illegal material gathering");
-        for (Material material : Material.values()) {
-            int amount = getAmount(material);
-            if (amount < 0 || amount > state.getBank(material) || amount > state.getParams().maxSameMaterial)
-                throw new IllegalArgumentException("Illegal material quantity");
-        }
+        if (!state.canGather(player, amounts)) throw new IllegalArgumentException("Illegal material gathering");
         for (Material material : Material.values()) state.transferMaterial(player, material, getAmount(material));
         return true;
     }
@@ -33,11 +26,13 @@ public class GatherMaterials extends AbstractAction {
     @Override public GatherMaterials copy() { return new GatherMaterials(amounts); }
     @Override public boolean equals(Object o) { return o instanceof GatherMaterials other && Arrays.equals(amounts, other.amounts); }
     @Override public int hashCode() { return Arrays.hashCode(amounts); }
-    @Override public String getString(AbstractGameState gs) { return toString(); }
-    @Override public String toString() {
+    @Override public String getString(AbstractGameState gs) { return describe(((RenaissanceGameState) gs).getParams().theme); }
+    @Override public String toString() { return describe(games.renaissance.RenaissanceTheme.RENAISSANCE); }
+
+    private String describe(games.renaissance.RenaissanceTheme theme) {
         StringJoiner materials = new StringJoiner(", ", "Gather ", "");
         for (Material material : Material.values()) {
-            if (getAmount(material) > 0) materials.add(getAmount(material) + " " + material);
+            if (getAmount(material) > 0) materials.add(getAmount(material) + " " + theme.material(material));
         }
         return materials.toString();
     }

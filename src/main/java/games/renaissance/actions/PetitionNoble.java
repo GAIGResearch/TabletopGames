@@ -16,7 +16,7 @@ public class PetitionNoble extends AbstractAction {
         RenaissanceGameState state = (RenaissanceGameState) gs;
         int player = state.getCurrentPlayer();
         NobleCard noble = state.findNoble(guild);
-        if (noble == null || !state.canPetition(player, noble)) throw new IllegalArgumentException("Illegal petition");
+        if (!state.getParams().explicitPatrons() || noble == null || !state.canPetition(player, noble)) throw new IllegalArgumentException("Illegal petition");
         state.getNobles().remove(noble);
         state.getPatrons(player).add(noble);
         return true;
@@ -25,6 +25,6 @@ public class PetitionNoble extends AbstractAction {
     @Override public PetitionNoble copy() { return new PetitionNoble(guild); }
     @Override public boolean equals(Object o) { return o instanceof PetitionNoble other && guild == other.guild; }
     @Override public int hashCode() { return guild.ordinal(); }
-    @Override public String getString(AbstractGameState gs) { return toString(); }
+    @Override public String getString(AbstractGameState gs) { return "Petition " + ((RenaissanceGameState) gs).getParams().theme.patronName(guild); }
     @Override public String toString() { return "Petition Patron of " + guild; }
 }

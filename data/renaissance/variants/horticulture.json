@@ -1,0 +1,17 @@
+{
+  "theme": "HORTICULTURE",
+  "recipeStyle": "BALANCED",
+  "gathering": "EXACT_LIMIT",
+  "gatherLimit": 2,
+  "maxSameMaterial": 1,
+  "reservationSource": "MARKET",
+  "reservationFee": 0,
+  "reservationLimit": 1,
+  "exchangeEnabled": false,
+  "patronAcquisition": "AUTOMATIC_ALL",
+  "nobleRequiredCards": 4,
+  "nobleRequiredGuilds": 3,
+  "nobleFocusCards": 1,
+  "roundLimit": 25,
+  "targetPrestige": 16
+}
