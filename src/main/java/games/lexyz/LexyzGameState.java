@@ -62,7 +62,7 @@ public class LexyzGameState extends AbstractGameState implements IPrintable {
     }
 
     /**
-     * The number of cards with the letter that have not been revealed, including those that will not be dealt.
+     * The number of cards in the draw deck with the letter.
      */
     public int getUnseenCount(char letter) {
         return (int) drawDeck.getComponents().stream().filter(c -> c.letter == letter).count();

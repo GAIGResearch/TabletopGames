@@ -30,7 +30,7 @@ public class LexyzParameters extends TunableParameters<LexyzParameters> {
 
     // indexed by word length
     private int[] wordPoints;
-    // shared by all the actions and boards, to save creating them again
+    // created once, as they are used by every action and board
     private List<SquareCoord> cells;
     private LexyzDictionary dictionary;
 
@@ -123,9 +123,6 @@ public class LexyzParameters extends TunableParameters<LexyzParameters> {
         return (int) Math.round(maxVowelProportion * getNCells());
     }
 
-    /**
-     * The number of cards in the deck with the letter.
-     */
     public int getLetterCount(char letter) {
         for (int i = 0; i < LETTERS_BY_COUNT.length; i++)
             if (LETTERS_BY_COUNT[i].indexOf(letter) >= 0) return i + 1;

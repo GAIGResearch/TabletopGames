@@ -18,8 +18,8 @@ import java.util.*;
  */
 public class SparseGrid<C extends GridCoord<C>, T> extends Component implements IComponentContainer<Component> {
 
-    // The extra room of empty spaces added on each side of the first position set, if the grid was not given its
-    // corners. The grid may later be grown if the board grows beyond this margin
+    // the extra room of empty spaces added on each side of the first position set, if the grid is not given its corners
+    // the grid may later be grown if the board grows beyond this margin
     private static final int MARGIN = 4;
 
     // values and positions cover a rectangle of width by height positions, row by row from (minFirst, minSecond).
@@ -47,7 +47,8 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
     }
 
     /**
-     * A grid for a board of known size, which takes less memory and is faster to copy than one that has to grow.
+     * A grid for a board of known size, with room for every position between the corners. It will grow if a value is
+     * put outside them.
      *
      * @param min the lowest first() and second() of any position on the board
      * @param max the highest first() and second() of any position on the board
@@ -133,7 +134,7 @@ public class SparseGrid<C extends GridCoord<C>, T> extends Component implements 
         return old;
     }
 
-    // empty arrays for the positions from (newMinFirst, newMinSecond) to (newMaxFirst, newMaxSecond)
+    // discards any values already in the grid
     private void allocate(int newMinFirst, int newMinSecond, int newMaxFirst, int newMaxSecond) {
         minFirst = newMinFirst;
         minSecond = newMinSecond;

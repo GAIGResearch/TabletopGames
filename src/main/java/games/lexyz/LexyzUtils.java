@@ -15,8 +15,8 @@ public final class LexyzUtils {
     }
 
     /**
-     * The whole deck, starting with the deal that the Lexyz website gives for the seed, if LexyzParameters has its
-     * default limits on the deal.
+     * The whole deck. It starts with the deal that the Lexyz website gives for the seed, as long as the limits on the
+     * deal in LexyzParameters have their default values.
      */
     static List<LetterCard> deckForSeed(long seed, LexyzParameters params) {
         // The website's seeds have 32 bits, so the higher bits are ignored
@@ -33,7 +33,7 @@ public final class LexyzUtils {
     /**
      * Shuffles the draw deck until the deal is within the limits set by LexyzParameters.
      *
-     * @param revealed the start of the deal, with the last card first
+     * @param revealed the cards already dealt, with the latest first
      * @param shuffle  shuffles drawDeck
      */
     static void shuffleToAcceptableDeal(List<LetterCard> revealed, List<LetterCard> drawDeck, LexyzParameters params, Runnable shuffle) {

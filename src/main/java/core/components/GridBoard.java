@@ -50,8 +50,8 @@ public class GridBoard extends Component implements IComponentContainer<BoardNod
         grid = emptyGrid();
     }
 
-    // an empty grid the size of the board
     private SparseGrid<SquareCoord, BoardNode> emptyGrid() {
+        // a board with no squares has no corners
         if (width == 0 || height == 0)
             return SparseGrid.instantiateFullyObservable(componentName);
         return SparseGrid.instantiateFullyObservable(componentName, new SquareCoord(0, 0), new SquareCoord(width - 1, height - 1));

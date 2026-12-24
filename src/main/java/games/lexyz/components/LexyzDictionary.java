@@ -92,7 +92,7 @@ public final class LexyzDictionary {
 
     private int scoreThrough(SparseGrid<SquareCoord, LetterCard> board, SquareCoord cell, int dx, int dy, LexyzParameters params) {
         // The first and last cells of the unbroken line of letters that holds the cell, counted from the cell.
-        // There are never letters off the edge of the board.
+        // The line ends at the edge of the board, because get returns null beyond it.
         int first = 0, last = 0;
         while (board.get(new SquareCoord(cell.x() + (first - 1) * dx, cell.y() + (first - 1) * dy)) != null) first--;
         while (board.get(new SquareCoord(cell.x() + (last + 1) * dx, cell.y() + (last + 1) * dy)) != null) last++;
