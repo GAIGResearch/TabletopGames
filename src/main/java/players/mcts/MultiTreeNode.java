@@ -53,6 +53,12 @@ public class MultiTreeNode extends SingleTreeNode {
         currentLocation = new SingleTreeNode[state.getNPlayers()];
         currentLocation[this.decisionPlayer] = roots[decisionPlayer];
     }
+    void attachPlayerRoots() {
+        for (SingleTreeNode playerRoot : roots) {
+            if (playerRoot != null && playerRoot.enclosingSearch == null) playerRoot.attachEnclosingSearch(this);
+        }
+    }
+
     /**
      * oneSearchIteration() implements the strategy for tree search (plus expansion, rollouts, backup and so on)
      * Its result is purely stored in the tree generated from root
@@ -87,7 +93,11 @@ public class MultiTreeNode extends SingleTreeNode {
             int currentActor = currentState.getCurrentPlayer();
             if (roots[currentActor] == null) {
                 // their first action in search; set a root for their tree
-                SingleTreeNode pseudoRoot = SingleTreeNode.createRootNode(mctsPlayer, currentState.copy(), rnd, mctsPlayer.getFactory());
+                if (accountNestedWork) checkPairedBudget(true, 2);
+                AbstractGameState pseudoState = currentState.copy();
+                if (accountNestedWork) recordCopies(1);
+                SingleTreeNode pseudoRoot = SingleTreeNode.createRootNode(mctsPlayer, pseudoState, rnd, mctsPlayer.getFactory());
+                if (accountNestedWork) pseudoRoot.attachEnclosingSearch(this);
                 pseudoRoot.decisionPlayer = currentActor;
                 if (params.paranoid)
                     pseudoRoot.paranoidPlayer = decisionPlayer;
@@ -109,7 +119,7 @@ public class MultiTreeNode extends SingleTreeNode {
                 if (availableActions.isEmpty())
                     throw new AssertionError("We should always have something to choose from");
 
-                AbstractAction chosen = agent.getAction(currentState, availableActions);
+                AbstractAction chosen = rolloutAction(agent, currentState, availableActions);
                 if (debug)
                     System.out.printf("Rollout action chosen for P%d - %s %n", currentActor, chosen);
 

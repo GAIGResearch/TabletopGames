@@ -28,6 +28,10 @@ public class MCTSParams extends PlayerParameters {
     public double K = 1.0;
     public int rolloutLength = 1000; // effectively to end of game
     public boolean rolloutLengthPerPlayer = false;  // if true, then rolloutLength is multiplied by the number of players
+    public boolean commonRandomNumbers = false;
+    // Optional cap on root search iterations, in units of samples per initial root action.
+    public int samplesPerAction = 0;
+    public int flatFallbackBatches = 0;
     public int maxTreeDepth = 1000; // effectively no limit
     public MCTSEnums.Information information = Information_Set;  // this should be the default in TAG, given that most games have hidden information
     public MCTSEnums.MASTType MAST = None;
@@ -89,6 +93,9 @@ public class MCTSParams extends PlayerParameters {
         addTunableParameter("exp3Boltzmann", 0.1);
         addTunableParameter("rolloutLength", 1000, Arrays.asList(0, 3, 10, 30, 100, 1000));
         addTunableParameter("rolloutLengthPerPlayer", false);
+        addTunableParameter("commonRandomNumbers", false, Arrays.asList(false, true));
+        addTunableParameter("samplesPerAction", 0, Arrays.asList(0, 1, 10, 100));
+        addTunableParameter("flatFallbackBatches", 0, Arrays.asList(0, 1, 2));
         addTunableParameter("maxTreeDepth", 1000, Arrays.asList(1, 3, 10, 30, 100, 1000));
         addTunableParameter("rolloutIncrementType", TICK, Arrays.asList(MCTSEnums.RolloutIncrement.values()));
         addTunableParameter("rolloutType", RANDOM, Arrays.asList(MCTSEnums.Strategies.values()));
@@ -145,6 +152,9 @@ public class MCTSParams extends PlayerParameters {
         rolloutLength = (int) getParameterValue("rolloutLength");
         rolloutLengthPerPlayer = (boolean) getParameterValue("rolloutLengthPerPlayer");
         maxTreeDepth = (int) getParameterValue("maxTreeDepth");
+        commonRandomNumbers = (boolean) getParameterValue("commonRandomNumbers");
+        samplesPerAction = (int) getParameterValue("samplesPerAction");
+        flatFallbackBatches = (int) getParameterValue("flatFallbackBatches");
         rolloutIncrementType = (MCTSEnums.RolloutIncrement) getParameterValue("rolloutIncrementType");
         rolloutType = (MCTSEnums.Strategies) getParameterValue("rolloutType");
         rolloutTermination = (MCTSEnums.RolloutTermination) getParameterValue("rolloutTermination");

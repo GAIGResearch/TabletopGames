@@ -12,6 +12,7 @@ import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
 import players.PlayerFactory;
+import players.PlayerType;
 import players.basicMCTS.BasicMCTSPlayer;
 import players.mcts.MCTSPlayer;
 import players.rmhc.RMHCPlayer;
@@ -34,7 +35,6 @@ import static java.util.stream.Collectors.toList;
 
 
 public class RunGames implements IGameRunner {
-    private static final int DEFAULT_AGENT_COUNT = 4;
 
     // Config
     Map<RunArg, Object> config = new HashMap<>();
@@ -231,8 +231,8 @@ public class RunGames implements IGameRunner {
 
             // Cap max number of players to those available in the framework if no player directory specified
             // (in which case the framework will use 1 of each default players)
-            if (capToDefaultAgents && max > DEFAULT_AGENT_COUNT) {
-                max = DEFAULT_AGENT_COUNT;  // The four default agents instantiated in main
+            if (capToDefaultAgents && max > PlayerType.values().length - 2) {
+                max = PlayerType.values().length - 2;  // Ignore the 2 human players (console, GUI)
             }
 
             if (nPlayers.get(i).a == -1) {

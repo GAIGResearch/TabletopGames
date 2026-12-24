@@ -78,6 +78,19 @@ public abstract class AbstractPlayer {
     }
 
     /**
+     * Select an action during a simulated trajectory without replacing its game-event RNG.
+     * Policy decisions retain the usual decorators and player RNG.
+     */
+    public final AbstractAction getActionPreservingGameRandom(AbstractGameState state, List<AbstractAction> actions) {
+        Random chance = state.rnd;
+        try {
+            return getAction(state, actions);
+        } finally {
+            state.rnd = chance;
+        }
+    }
+
+    /**
      * Sets the forward model for the current environment.
      * This is used by Game, and also when an AbstractPlayer is a component of another agent
      * (for example in MCTSPlayer, where the heuristic rollout policy could itself be an AbstractPlayer

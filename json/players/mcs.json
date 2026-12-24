@@ -1,10 +1,15 @@
 {
-  "class": "players.mcs.MCSParams",
-  "rolloutsPerLevel": "100",
-  "budgetType": "BUDGET_ITERATIONS",
-  "budget": 100,
-  "rolloutLength": 1000,
+  "class": "players.mcts.MCTSParams",
+  "information": "Information_Set",
+  "maxTreeDepth": 1,
+  "treePolicy": "UniformFlat",
+  "selectionPolicy": "SIMPLE",
+  "opponentTreePolicy": "OneTree",
   "commonRandomNumbers": true,
-  "rolloutPolicy": "RANDOM",
-  "opponentPolicy": "RANDOM"
+  "samplesPerAction": 100,
+  "budgetType": "BUDGET_ITERATIONS",
+  "budget": 2147483647,
+  "rolloutLength": 1000,
+  "rolloutType": "RANDOM",
+  "oppModelType": "RANDOM"
 }

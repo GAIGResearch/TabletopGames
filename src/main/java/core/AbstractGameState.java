@@ -341,13 +341,18 @@ public abstract class AbstractGameState {
     }
 
     /**
-     * Create a copy using an explicit seed for the redeterminisation stream. This seeds the
-     * source's copy stream, so call it on an agent-owned simulation state. The source's game
-     * event RNG and game data are unaffected. Useful for common random numbers in search.
+     * Create a copy using an explicit redeterminisation seed, independent of the source's
+     * normal copy stream. Use on a search-owned state. Both legacy _copy implementations
+     * and the post-copy redeterminise hook receive reproducible random streams.
      */
     public final AbstractGameState copy(int playerId, long redeterminisationSeed) {
-        redeterminisationRnd.setSeed(redeterminisationSeed);
-        return copy(playerId, true);
+        Random previous = redeterminisationRnd;
+        redeterminisationRnd = new Random(redeterminisationSeed);
+        try {
+            return copy(playerId, true);
+        } finally {
+            redeterminisationRnd = previous;
+        }
     }
 
     private AbstractGameState copy(int playerId, boolean seedCopiedStream) {
