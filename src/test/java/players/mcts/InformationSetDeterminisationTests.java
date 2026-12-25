@@ -19,9 +19,10 @@ import static players.mcts.MCTSEnums.Information.*;
 import static players.mcts.MCTSEnums.OpponentTreePolicy.*;
 
 /**
- * Information_Set with numDeterminizations > 1: one tree, built by cycling through a fixed number of determinisations.
+ * Tests that Information_Set with numDeterminizations > 1 builds one tree by cycling through a fixed number of
+ * determinisations.
  */
-public class FixedInformationSetTests {
+public class InformationSetDeterminisationTests {
 
     /**
      * Records the state that each iteration starts from
@@ -121,8 +122,8 @@ public class FixedInformationSetTests {
             for (int j = 0; j < i; j++)
                 assertNotEquals(root.startStates.get(i), root.startStates.get(j));
         assertEquals(1 + 7 + 50, root.copyCount);
-        // every player has one tree, whichever determinisation is being searched
         assertEquals(50, root.getRoot(player.getPlayerID()).getVisits());
+        // every player has one tree, whichever determinisation is being searched
         for (int p = 0; p < state.getNPlayers(); p++)
             assertNotNull(root.getRoot(p));
     }

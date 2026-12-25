@@ -406,7 +406,7 @@ public class SingleTreeNode {
 
         // Tracking number of iterations for iteration budget
         int numIters = 0;
-        // Only used for Information_Set with numDeterminizations > 1
+        // The determinisations of the root state that the iterations cycle through
         List<AbstractGameState> determinisations = new ArrayList<>();
         boolean stop = false;
         while (!stop) {
@@ -425,8 +425,7 @@ public class SingleTreeNode {
                     if (redeterminisationPlayer == -1)
                         redeterminisationPlayer = decisionPlayer;
                     if (params.numDeterminizations > 1) {
-                        // Each determinisation is created when first needed, so that none are wasted if the budget runs
-                        // out during the first cycle, and the time taken counts towards a time budget
+                        // Created when first needed, so that none are wasted if the budget runs out during the first cycle
                         if (determinisations.size() < params.numDeterminizations) {
                             determinisations.add(state.copy(redeterminisationPlayer));
                             copyCount++;

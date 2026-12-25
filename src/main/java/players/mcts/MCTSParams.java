@@ -237,8 +237,7 @@ public class MCTSParams extends PlayerParameters {
     }
 
     /**
-     * Whether each determinisation is searched in a separate tree (see ForestNode).
-     * Information_Set also uses numDeterminizations, but builds just one tree from all of them.
+     * Whether each determinisation is searched in a separate tree
      */
     public boolean usesForest() {
         return numDeterminizations > 1 && information != Information_Set;
