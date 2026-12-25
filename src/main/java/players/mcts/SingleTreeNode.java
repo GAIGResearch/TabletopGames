@@ -486,8 +486,6 @@ public class SingleTreeNode {
             recordNestedDecision(false);
             return nested.getNestedAction(observation, actions, root, forwardModel);
         }
-        if (params.commonRandomNumbers || root.accountNestedWork)
-            return agent.getActionPreservingGameRandom(trajectory, actions);
         return agent.getAction(trajectory, actions);
     }
 
