@@ -6,7 +6,7 @@ import core.CoreConstants;
 import core.interfaces.IToJSON;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import static core.components.Dice.Type.*;
 
@@ -95,7 +95,7 @@ public class Dice extends Component implements IToJSON {
     }
 
     public Dice(String json) {
-        this(JSONUtils.loadJSONFile(json));
+        this(JsonUtilsSimple.loadJSONFile(json));
     }
 
     private Dice(Type diceType, int nSides, int value, int ID) {

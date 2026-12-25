@@ -6,18 +6,16 @@ import evaluation.RunArg;
 import evaluation.optimisation.ntbea.SearchSpace;
 import games.GameType;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
 import java.lang.reflect.Constructor;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.IntStream;
 
 import static java.util.stream.Collectors.joining;
-import static utilities.JSONUtils.parser;
 
 public class NTBEAParameters extends TunableParameters<NTBEA> {
 
@@ -165,7 +163,7 @@ public class NTBEAParameters extends TunableParameters<NTBEA> {
                 Constructor<ITunableParameters<?>> constructor;
                 if (fileExists) {
                     // We import the file as a JSONObject
-                    json = JSONUtils.loadJSONFile(searchSpaceFile);
+                    json = JsonUtilsSimple.loadJSONFile(searchSpaceFile);
                     className = (String) json.get("class");
                     if (className == null) {
                         System.out.println("No class property found in SearchSpaceJSON file. This is required to specify the ITunableParameters class that the file complements");

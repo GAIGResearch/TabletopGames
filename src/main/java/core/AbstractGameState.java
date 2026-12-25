@@ -12,7 +12,7 @@ import games.GameType;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import utilities.ElapsedCpuChessTimer;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Pair;
 
 import java.util.*;
@@ -829,7 +829,7 @@ public abstract class AbstractGameState {
         JSONArray actionsInProgressJson = (JSONArray) json.get("actionsInProgress");
         if (actionsInProgressJson != null) {
             for (Object action : actionsInProgressJson) {
-                this.actionsInProgress.push(JSONUtils.loadClassFromJSON((JSONObject) action));
+                this.actionsInProgress.push(JsonUtilsSimple.loadClassFromJSON((JSONObject) action));
             }
         }
     }

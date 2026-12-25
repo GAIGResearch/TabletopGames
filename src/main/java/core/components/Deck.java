@@ -8,7 +8,7 @@ import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.FileReader;
 import java.io.IOException;
@@ -160,7 +160,7 @@ public class Deck<T extends Component> extends Component implements IComponentCo
 
     /**
      * Reconstructs a Deck from JSON produced by {@link #toJSON}. Each component is recreated by
-     * recursing into its JSON via {@link JSONUtils#loadClassFromJSON}, which finds the component's
+     * recursing into its JSON via {@link JsonUtilsSimple#loadClassFromJSON}, which finds the component's
      * {@link JSONObject} constructor - so every component type in a serializable deck must provide one.
      *
      * @param json - the JSON produced by {@link #toJSON}.
@@ -184,7 +184,7 @@ public class Deck<T extends Component> extends Component implements IComponentCo
     protected static <T extends Component> void populateComponents(Deck<T> deck, JSONObject json) {
         JSONArray cards = (JSONArray) json.get("cards");
         for (Object o : cards)
-            deck.components.add(JSONUtils.loadClassFromJSON((JSONObject) o));
+            deck.components.add(JsonUtilsSimple.loadClassFromJSON((JSONObject) o));
     }
 
     /**

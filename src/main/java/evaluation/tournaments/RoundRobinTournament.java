@@ -344,7 +344,7 @@ public class RoundRobinTournament extends AbstractTournament {
 
             // if we are starting from a specific state, load it and reset the game
             if (!((String) config.getOrDefault(RunArg.gameState, "")).isEmpty()) {
-                AbstractGameState startState = JSONUtils.loadClassFromFile((String) config.get(RunArg.gameState));
+                AbstractGameState startState = JsonUtilsSimple.loadClassFromFile((String) config.get(RunArg.gameState));
                 game.reset(startState);
             }
 

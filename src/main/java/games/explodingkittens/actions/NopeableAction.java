@@ -8,7 +8,7 @@ import core.interfaces.IToJSON;
 import games.explodingkittens.ExplodingKittensGameState;
 import games.explodingkittens.cards.ExplodingKittensCard;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.List;
 import java.util.Objects;
@@ -44,7 +44,7 @@ public class NopeableAction implements IExtendedSequence, IToJSON {
         this.lastCardPlayedBy = ((Number) json.get("lastCardPlayedBy")).intValue();
         this.currentInterrupter = ((Number) json.get("currentInterrupter")).intValue();
         this.nopes = ((Number) json.get("nopes")).intValue();
-        this.originalAction = JSONUtils.loadClassFromJSON((JSONObject) json.get("originalAction"));
+        this.originalAction = JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("originalAction"));
     }
 
     @Override

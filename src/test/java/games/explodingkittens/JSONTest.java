@@ -6,7 +6,7 @@ import games.explodingkittens.actions.PlayEKCard;
 import games.explodingkittens.cards.ExplodingKittensCard;
 import org.json.simple.JSONObject;
 import org.junit.Test;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
 
@@ -44,7 +44,7 @@ public class JSONTest {
         assertEquals(1L, ((Number) abstractGS.get("firstPlayer")).longValue());
         assertEquals(2L, ((Number) abstractGS.get("turnOwner")).longValue());
 
-        ExplodingKittensGameState loaded = JSONUtils.loadClassFromJSON(json);
+        ExplodingKittensGameState loaded = JsonUtilsSimple.loadClassFromJSON(json);
 
         // Full equality: decks (with componentIDs, order and visibility), counters and the
         // (here empty) actionsInProgress stack must all round-trip.
@@ -68,7 +68,7 @@ public class JSONTest {
         assertTrue(state.isActionInProgress());
 
         JSONObject json = state.toJSON();
-        ExplodingKittensGameState loaded = JSONUtils.loadClassFromJSON(json);
+        ExplodingKittensGameState loaded = JsonUtilsSimple.loadClassFromJSON(json);
 
         assertEquals(state, loaded);
         assertTrue(loaded.isActionInProgress());
@@ -85,9 +85,9 @@ public class JSONTest {
         state.setActionInProgress(new NopeableAction(0, new PlayEKCard(SKIP), state));
 
         JSONObject json = state.toJSON();
-        JSONUtils.writeJSON(json, "src/ekTestFile.json");
+        JsonUtilsSimple.writeJSON(json, "src/ekTestFile.json");
 
-        ExplodingKittensGameState loaded = JSONUtils.loadClassFromFile("src/ekTestFile.json");
+        ExplodingKittensGameState loaded = JsonUtilsSimple.loadClassFromFile("src/ekTestFile.json");
 
         assertEquals(state, loaded);
         // we need to ensure the file root is picked up correctly to delete this

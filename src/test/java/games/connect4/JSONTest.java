@@ -6,7 +6,7 @@ import core.actions.SetGridValueAction;
 import games.GameType;
 import org.json.simple.JSONObject;
 import org.junit.Test;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
 import java.util.List;
@@ -78,12 +78,12 @@ public class JSONTest {
 
         JSONObject json = state.toJSON();
         File file = File.createTempFile("connect4State", ".json");
-        JSONUtils.writeJSON(json, file.getPath());
+        JsonUtilsSimple.writeJSON(json, file.getPath());
 
         // Reload from the parsed-from-file JSON (exercises Long/Integer parsing quirks), via the
         // reflective dispatcher the Frontend uses
-        JSONObject fromFile = JSONUtils.loadJSONFile(file.getPath());
-        Connect4GameState loadedState = JSONUtils.loadClassFromJSON(fromFile);
+        JSONObject fromFile = JsonUtilsSimple.loadJSONFile(file.getPath());
+        Connect4GameState loadedState = JsonUtilsSimple.loadClassFromJSON(fromFile);
 
         assertEquals(state, loadedState);
         // identity of the board (componentID) and every cell must survive the round-trip
@@ -104,9 +104,9 @@ public class JSONTest {
 
         JSONObject json = state.toJSON();
         File file = File.createTempFile("connect4Params", ".json");
-        JSONUtils.writeJSON(json, file.getPath());
+        JsonUtilsSimple.writeJSON(json, file.getPath());
 
-        Connect4GameState loadedState = JSONUtils.loadClassFromJSON(JSONUtils.loadJSONFile(file.getPath()));
+        Connect4GameState loadedState = JsonUtilsSimple.loadClassFromJSON(JsonUtilsSimple.loadJSONFile(file.getPath()));
         Connect4GameParameters loadedParams = (Connect4GameParameters) loadedState.getGameParameters();
 
         assertEquals(8, loadedParams.width);

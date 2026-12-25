@@ -6,6 +6,7 @@ import core.interfaces.IToJSON;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.junit.Test;
+import utilities.JsonUtilsSimple;
 
 import static org.junit.Assert.*;
 
@@ -13,7 +14,7 @@ import static org.junit.Assert.*;
  * Round-trip tests for {@link Deck} / {@link PartialObservableDeck} serialization. Both implement
  * {@link IToJSON}, which implicitly requires every component they hold to be serializable: it must
  * implement {@link IToJSON} <em>and</em> provide a {@link JSONObject} constructor, since loading
- * recurses into each component via {@link utilities.JSONUtils#loadClassFromJSON}. The {@link TestCard}
+ * recurses into each component via {@link JsonUtilsSimple#loadClassFromJSON}. The {@link TestCard}
  * below is the minimal component that satisfies that contract.
  */
 public class DeckSerializationTest {

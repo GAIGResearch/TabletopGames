@@ -7,6 +7,7 @@ import core.actions.AbstractAction;
 import games.GameType;
 import org.junit.Test;
 import players.jsonBagPlayers.Tokenizer;
+import utilities.JsonUtilsJackson;
 
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,7 @@ public class SeaSaltPaperSeedDeterminismTest {
             if (actions.isEmpty()) break;
             forwardModel.next(otherState, actions.get(0).copy());
         }
-        new com.google.gson.Gson().toJson(
+        JsonUtilsJackson.toTree(
                 evaluation.containers.GameStateContainerFactory.createContainer(otherState));
 
         Map<String, Integer> after = Tokenizer.tokenize(seaSaltPaper(101L));
