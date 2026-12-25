@@ -155,6 +155,10 @@ import games.hearts.HeartsForwardModel;
 import games.hearts.HeartsGameState;
 import games.hearts.HeartsParameters;
 import games.hearts.gui.HeartsGUIManager;
+import games.lexyz.LexyzForwardModel;
+import games.lexyz.LexyzGameState;
+import games.lexyz.LexyzParameters;
+import games.lexyz.gui.LexyzGUIManager;
 import games.loveletter.LoveLetterForwardModel;
 import games.loveletter.LoveLetterGameState;
 import games.loveletter.LoveLetterParameters;
@@ -548,7 +552,9 @@ public enum GameType {
             SkitgubbeGameState.class, SkitgubbeForwardModel.class, SkitgubbeParameters.class, SkitgubbeGUIManager.class),
     Rummy(2, 6, Arrays.asList(Cards, Simple),
             Arrays.asList(SetCollection),
-            RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class);
+            RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class),
+    Lexyz(1, 2, List.of(Simple, Abstract), List.of(TilePlacement, PatternBuilding),
+            LexyzGameState.class, LexyzForwardModel.class, LexyzParameters.class, LexyzGUIManager.class);
 
 
     // Core classes where the game is defined

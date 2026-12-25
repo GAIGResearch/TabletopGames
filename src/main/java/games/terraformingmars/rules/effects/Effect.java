@@ -22,16 +22,23 @@ public abstract class Effect {
 
     public void execute(TMGameState gs, TMAction actionTaken, int player) {
         if (canExecute(gs, actionTaken, player)) {
-            effectAction.player = player;
-            if (effectAction.canBePlayed(gs))
-                this.effectAction.execute(gs);
+            TMAction action = actionFor(player);
+            if (action.canBePlayed(gs))
+                action.execute(gs);
         }
+    }
+
+    protected TMAction actionFor(int player) {
+        // The effect is held in a HashSet, so changing effectAction would change its hash code while it is in the set
+        TMAction action = effectAction.copy();
+        action.player = player;
+        return action;
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof Effect)) return false;
+        if (o == null || getClass() != o.getClass()) return false;
         Effect effect = (Effect) o;
         return mustBeCurrentPlayer == effect.mustBeCurrentPlayer && Objects.equals(effectAction, effect.effectAction);
     }

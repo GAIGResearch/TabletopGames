@@ -29,6 +29,7 @@ import games.cribbage.CribbageParameters;
 import games.descent2e.DescentParameters;
 import games.pitch.PitchParameters;
 import games.president.PresidentParameters;
+import games.lexyz.LexyzParameters;
 import games.rummy.RummyParameters;
 import games.scarto.ScartoParameters;
 import games.scopa.ScopaParameters;
@@ -46,6 +47,14 @@ public class ForwardModelTestsWithMCTS {
     @Test
     public void testSaboteur() {
         new ForwardModelTester("game=Saboteur", "nGames=3", "nPlayers=5", "agent=json\\players\\gameSpecific\\Saboteur\\Saboteur.json", "budget=50");
+    }
+
+    @Test
+    public void testLexyz() {
+        new ForwardModelTester("game=Lexyz", "nGames=2", "nPlayers=2", "agent=json\\players\\mcts.json");
+        LexyzParameters params = new LexyzParameters();
+        params.setParameterValue("boardSize", 4);
+        new ForwardModelTester(params, "game=Lexyz", "nGames=1", "nPlayers=1", "agent=json\\players\\mcts.json");
     }
 
     @Test

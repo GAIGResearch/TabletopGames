@@ -2,6 +2,7 @@ package games.catan;
 
 import core.AbstractPlayer;
 import core.Game;
+import core.components.grid.HexCoord;
 import games.GameType;
 import games.catan.actions.dev.PlayKnightCard;
 import games.catan.actions.dev.PlayKnightCardDeep;
@@ -23,6 +24,8 @@ import static org.junit.Assert.*;
  */
 public class RobberActionEqualityTest {
 
+    private static final HexCoord HEX = new HexCoord(2, 3);
+
     private static void assertUnequalBothWays(Object a, Object b) {
         assertNotEquals(a, b);
         assertNotEquals(b, a);
@@ -30,27 +33,27 @@ public class RobberActionEqualityTest {
 
     @Test
     public void playKnightCardIsNotEqualToMoveRobberAndSteal() {
-        assertUnequalBothWays(new PlayKnightCard(2, 3, 0, 1), new MoveRobberAndSteal(2, 3, 0, 1));
+        assertUnequalBothWays(new PlayKnightCard(HEX, 0, 1), new MoveRobberAndSteal(HEX, 0, 1));
     }
 
     @Test
     public void playKnightCardDeepIsNotEqualToMoveRobber() {
-        assertUnequalBothWays(new PlayKnightCardDeep(2, 3, 0), new MoveRobber(2, 3, 0));
+        assertUnequalBothWays(new PlayKnightCardDeep(HEX, 0), new MoveRobber(HEX, 0));
     }
 
     @Test
     public void moveRobberIsNotEqualToMoveRobberAndSteal() {
-        assertUnequalBothWays(new MoveRobber(2, 3, 0), new MoveRobberAndSteal(2, 3, 0, 1));
+        assertUnequalBothWays(new MoveRobber(HEX, 0), new MoveRobberAndSteal(HEX, 0, 1));
     }
 
     @Test
     public void sameClassAndFieldsAreStillEqual() {
-        assertEquals(new PlayKnightCard(2, 3, 0, 1), new PlayKnightCard(2, 3, 0, 1));
-        assertEquals(new PlayKnightCardDeep(2, 3, 0), new PlayKnightCardDeep(2, 3, 0));
-        assertEquals(new MoveRobberAndSteal(2, 3, 0, 1), new MoveRobberAndSteal(2, 3, 0, 1));
-        assertEquals(new MoveRobber(2, 3, 0), new MoveRobber(2, 3, 0));
-        assertEquals(new MoveRobber(2, 3, 0), new MoveRobber(2, 3, 0).copy());
-        assertNotEquals(new MoveRobberAndSteal(2, 3, 0, 1), new MoveRobberAndSteal(2, 3, 0, 2));
+        assertEquals(new PlayKnightCard(HEX, 0, 1), new PlayKnightCard(HEX, 0, 1));
+        assertEquals(new PlayKnightCardDeep(HEX, 0), new PlayKnightCardDeep(HEX, 0));
+        assertEquals(new MoveRobberAndSteal(HEX, 0, 1), new MoveRobberAndSteal(HEX, 0, 1));
+        assertEquals(new MoveRobber(HEX, 0), new MoveRobber(HEX, 0));
+        assertEquals(new MoveRobber(HEX, 0), new MoveRobber(HEX, 0).copy());
+        assertNotEquals(new MoveRobberAndSteal(HEX, 0, 1), new MoveRobberAndSteal(HEX, 0, 2));
     }
 
     @Test

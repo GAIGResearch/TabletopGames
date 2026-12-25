@@ -1,5 +1,6 @@
 package games.ventlife;
 
+import core.components.grid.HexCoord.Direction;
 import core.actions.AbstractAction;
 import games.ventlife.components.Creature;
 import org.junit.Before;
@@ -29,8 +30,8 @@ public class VentlifeCoveringTest {
     /** Player 0: tile 0 with 2 worms (bonus) on (0,0); player 1: tile 1 with 1 worm on (1,0). Player 0 to move. */
     private void wormsOnBothSeafloorSmokers() {
         useSpecies(state, WORM, SPONGE);
-        place(state, fm, BASALT, DIFFUSE, hex(0, 0), 1, worm(hex(0, 0), 2));
-        place(state, fm, DIFFUSE, MAT, hex(1, 0), 0, worm(hex(1, 0), 1));
+        place(state, fm, BASALT, DIFFUSE, hex(0, 0), Direction.SE, worm(hex(0, 0), 2));
+        place(state, fm, DIFFUSE, MAT, hex(1, 0), Direction.EAST, worm(hex(1, 0), 1));
         assertEquals(4, state.getSupply(0, WORM));
         assertEquals(5, state.getSupply(1, WORM));
     }
@@ -40,7 +41,7 @@ public class VentlifeCoveringTest {
         wormsOnBothSeafloorSmokers();
         // tile M/B at ((0,0),0): Smoker on (0,0) [player 0's 2 worms], left SE (0,1) M, right E (1,0) B [player 1's worm]
         giveTile(state, 0, MAT, BASALT);
-        fm.next(state, placeTile(state, hex(0, 0), 0));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.EAST));
         assertEquals(Map.of(hex(0, 0), new Creature(WORM, 0, 2)), state.getCreatures());
         assertEquals(2, state.getLevel(hex(0, 0)));
         // player 0 keeps 4 in supply; player 1's worm returns: 5 + 1
@@ -63,7 +64,7 @@ public class VentlifeCoveringTest {
         // player 0: tile B/M at ((1,0),2): Smoker on (1,0) [player 1's worm], left W (0,0) B [player 0's 2 worms],
         // right SW (0,1) M
         giveTile(state, 0, BASALT, MAT);
-        fm.next(state, placeTile(state, hex(1, 0), 2));
+        fm.next(state, placeTile(state, hex(1, 0), Direction.SW));
         assertEquals(Map.of(hex(1, 0), new Creature(WORM, 1, 1)), state.getCreatures());
         assertEquals(2, state.getLevel(hex(1, 0)));
         // player 0's worms return: 4 + 2; player 1 keeps 5 in supply
@@ -79,11 +80,11 @@ public class VentlifeCoveringTest {
     @Test
     public void coveredSpongesOfEveryPlayerReturnToTheirOwnersSupply() {
         useSpecies(state, WORM, SPONGE);
-        place(state, fm, BASALT, DIFFUSE, hex(0, 0), 1, sponge(hex(0, 1)));
-        place(state, fm, DIFFUSE, MAT, hex(1, 0), 0, sponge(hex(1, 1)));
+        place(state, fm, BASALT, DIFFUSE, hex(0, 0), Direction.SE, sponge(hex(0, 1)));
+        place(state, fm, DIFFUSE, MAT, hex(1, 0), Direction.EAST, sponge(hex(1, 1)));
         // player 0: tile D/B at ((1,0),1): Smoker (1,0), left SW (0,1) [player 0's sponge], right SE (1,1) [player 1's]
         giveTile(state, 0, DIFFUSE, BASALT);
-        fm.next(state, placeTile(state, hex(1, 0), 1));
+        fm.next(state, placeTile(state, hex(1, 0), Direction.SE));
         assertTrue(state.getCreatures().isEmpty());
         assertEquals(6, state.getSupply(0, SPONGE));
         assertEquals(6, state.getSupply(1, SPONGE));
@@ -94,11 +95,11 @@ public class VentlifeCoveringTest {
     public void aSpongeUnderTheNewSmokerReturnsRatherThanClimbing() {
         useSpecies(state, SPONGE);
         // sponges on both seafloor Smokers (open to Sponges)
-        place(state, fm, BASALT, DIFFUSE, hex(0, 0), 1, sponge(hex(0, 0)));
-        place(state, fm, DIFFUSE, MAT, hex(1, 0), 0, sponge(hex(1, 0)));
+        place(state, fm, BASALT, DIFFUSE, hex(0, 0), Direction.SE, sponge(hex(0, 0)));
+        place(state, fm, DIFFUSE, MAT, hex(1, 0), Direction.EAST, sponge(hex(1, 0)));
         // tile M/B at ((0,0),0): Smoker on (0,0) [player 0's sponge], right E (1,0) [player 1's sponge]
         giveTile(state, 0, MAT, BASALT);
-        fm.next(state, placeTile(state, hex(0, 0), 0));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.EAST));
         assertTrue(state.getCreatures().isEmpty());
         assertEquals(6, state.getSupply(0, SPONGE));
         assertEquals(6, state.getSupply(1, SPONGE));

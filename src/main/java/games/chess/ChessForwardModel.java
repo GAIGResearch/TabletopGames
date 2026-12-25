@@ -8,7 +8,7 @@ import games.chess.actions.Castle;
 import games.chess.actions.EnPassant;
 import games.chess.actions.MovePiece;
 import games.chess.actions.Promotion;
-import games.chess.components.ChessBoard;
+import core.components.GridBoard;
 import games.chess.components.ChessPiece;
 
 
@@ -24,7 +24,7 @@ public class ChessForwardModel extends StandardForwardModel {
 
         ChessGameState chessState = (ChessGameState) firstState;
         // The same state object is reused for every game a Game plays, so anything left from the last one must go
-        chessState.board = new ChessBoard();
+        chessState.board = GridBoard.instantiateEmpty(8, 8, "ChessBoard");
         chessState.gameStateCounts.clear();
         chessState.blackPieces.clear();
         chessState.whitePieces.clear();

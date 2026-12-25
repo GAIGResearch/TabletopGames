@@ -34,13 +34,12 @@ public class ResetTest {
             assertEquals("pieces in lists, game " + i, 32, live.size());
 
             int onBoard = 0;
-            ChessPiece[][] board = state.getBoard().getBoard();
             for (int x = 0; x < 8; x++)
                 for (int y = 0; y < 8; y++)
-                    if (board[x][y] != null) {
+                    if (state.getPiece(x, y) != null) {
                         onBoard++;
                         assertTrue("piece on board not in a piece list at " + x + "," + y + ", game " + i,
-                                live.contains(board[x][y]));
+                                live.contains(state.getPiece(x, y)));
                     }
             assertEquals("pieces on board, game " + i, 32, onBoard);
             assertEquals("white actions at start, game " + i, 20,

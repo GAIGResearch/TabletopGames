@@ -1,5 +1,6 @@
 package games.ventlife;
 
+import core.components.grid.HexCoord.Direction;
 import core.Game;
 import core.actions.AbstractAction;
 import games.ventlife.actions.*;
@@ -135,14 +136,14 @@ public class VentlifeFeaturesTest {
         putCreature(state, hex(0, 0), WORM, 0, 2);
         putCreature(state, hex(1, 0), SPONGE, 0, 1);
         putCreature(state, hex(0, 1), SPONGE, 1, 1);
-        PlaceTile plateau = new PlaceTile(tile(BASALT, MAT), hex(0, 0), 0);
+        PlaceTile plateau = new PlaceTile(tile(BASALT, MAT), hex(0, 0), Direction.EAST);
         assertEquals(VentlifeActionFeatures.ActionType.TILE_PLATEAU, action(state, plateau, 0, "actionType"));
         assertEquals(2, action(state, plateau, 0, "targetLevel"));
         // the Worms climb, so only the Sponges are covered
         assertEquals(1, action(state, plateau, 0, "ownCovered"));
         assertEquals(1, action(state, plateau, 0, "oppCovered"));
         assertEquals(1, action(state, plateau, 1, "ownCovered"));
-        PlaceTile seafloor = new PlaceTile(tile(BASALT, MAT), hex(5, 5), 0);
+        PlaceTile seafloor = new PlaceTile(tile(BASALT, MAT), hex(5, 5), Direction.EAST);
         assertEquals(VentlifeActionFeatures.ActionType.TILE_SEAFLOOR, action(state, seafloor, 0, "actionType"));
         assertEquals(1, action(state, seafloor, 0, "targetLevel"));
         assertEquals(0, action(state, seafloor, 0, "ownCovered"));
