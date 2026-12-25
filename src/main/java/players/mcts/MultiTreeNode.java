@@ -39,6 +39,7 @@ public class MultiTreeNode extends SingleTreeNode {
         // TODO: implement this (not too difficult, but some tricky bits as we shift from tree to rollout and back again)
 
         this.rnd = rnd;
+        this.budget = player.getSearchBudget(); // shared by the trees of all players
         mctsPlayer = player;
         // only root node (this) maintains MAST statistics
         MASTStatistics = new ArrayList<>();
@@ -47,16 +48,11 @@ public class MultiTreeNode extends SingleTreeNode {
         instantiate(null, null, state);
 
         roots = new SingleTreeNode[state.getNPlayers()];
-        roots[this.decisionPlayer] = SingleTreeNode.createRootNode(player, state, rnd, player.getFactory());
+        roots[this.decisionPlayer] = SingleTreeNode.createRootNode(player, state, rnd, player.getFactory(), budget);
         if (params.paranoid)
             roots[this.decisionPlayer].paranoidPlayer = decisionPlayer;
         currentLocation = new SingleTreeNode[state.getNPlayers()];
         currentLocation[this.decisionPlayer] = roots[decisionPlayer];
-    }
-    void attachPlayerRoots() {
-        for (SingleTreeNode playerRoot : roots) {
-            if (playerRoot != null && playerRoot.enclosingSearch == null) playerRoot.attachEnclosingSearch(this);
-        }
     }
 
     /**
@@ -93,11 +89,8 @@ public class MultiTreeNode extends SingleTreeNode {
             int currentActor = currentState.getCurrentPlayer();
             if (roots[currentActor] == null) {
                 // their first action in search; set a root for their tree
-                if (accountNestedWork) checkPairedBudget(true, 2);
-                AbstractGameState pseudoState = currentState.copy();
-                if (accountNestedWork) recordCopies(1);
-                SingleTreeNode pseudoRoot = SingleTreeNode.createRootNode(mctsPlayer, pseudoState, rnd, mctsPlayer.getFactory());
-                if (accountNestedWork) pseudoRoot.attachEnclosingSearch(this);
+                SingleTreeNode pseudoRoot = SingleTreeNode.createRootNode(mctsPlayer, currentState.copy(), rnd, mctsPlayer.getFactory(), budget);
+                budget.recordCopy();
                 pseudoRoot.decisionPlayer = currentActor;
                 if (params.paranoid)
                     pseudoRoot.paranoidPlayer = decisionPlayer;

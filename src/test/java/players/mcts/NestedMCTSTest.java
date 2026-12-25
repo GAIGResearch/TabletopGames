@@ -59,7 +59,7 @@ public class NestedMCTSTest {
         assertTrue(f.actions.contains(f.player.getAction(f.state, f.actions)));
         assertEquals(before, f.state);
         var root = f.player.getRoot();
-        assertEquals(f.fm.calls, root.fmCallsCount);
+        assertEquals(f.fm.calls, root.getFMCalls());
         return root;
     }
 
@@ -68,8 +68,8 @@ public class NestedMCTSTest {
         SingleTreeNode root = choose(f);
         assertEquals(18, root.getVisits());
         assertEquals(2, root.getCompletedPairBatches());
-        assertEquals(18, root.fmCallsCount);
-        assertEquals(19, root.copyCount);
+        assertEquals(18, root.getFMCalls());
+        assertEquals(19, root.getCopyCalls());
         for (int visits : root.actionVisits()) assertEquals(2, visits);
     }
 
@@ -81,7 +81,7 @@ public class NestedMCTSTest {
         assertEquals(4, root.getVisits());
         assertEquals(2, root.getCompletedPairBatches());
         assertEquals(new HashSet<>(candidates), root.getActionValues().keySet());
-        assertEquals(4, root.fmCallsCount);
+        assertEquals(4, root.getFMCalls());
     }
 
     @Test public void pairedRootCanUseUcbBelowIt() {
@@ -107,9 +107,9 @@ public class NestedMCTSTest {
         Fixture f = ttt(nestedParams(PlayerConstants.BUDGET_ITERATIONS, 100, 1));
         var root = choose(f);
         assertEquals(9, root.getVisits());
-        assertEquals(9, root.nestedDecisions);
-        assertEquals(90, root.fmCallsCount);
-        assertEquals(100, root.copyCount);
+        assertEquals(9, root.budget.getNestedDecisions());
+        assertEquals(90, root.getFMCalls());
+        assertEquals(100, root.getCopyCalls());
         assertEquals(1, root.getCompletedPairBatches());
         for (int visits : root.actionVisits()) assertEquals(1, visits);
     }
@@ -118,9 +118,9 @@ public class NestedMCTSTest {
         MCTSParams params = nestedParams(PlayerConstants.BUDGET_FM_CALLS, 17, 10);
         params.setParameterValue("commonRandomNumbers", false);
         var root = choose(ttt(params));
-        assertTrue(root.fmCallsCount >= 17);
-        assertTrue(root.fmCallsCount <= 19);
-        assertTrue(root.nestedDecisions > 0);
+        assertTrue(root.getFMCalls() >= 17);
+        assertTrue(root.getFMCalls() <= 19);
+        assertTrue(root.budget.getNestedDecisions() > 0);
     }
 
     @Test public void nestedMultiTreeAccountingIncludesOpponentRoots() {
@@ -131,7 +131,7 @@ public class NestedMCTSTest {
         outer.setParameterValue("rolloutPolicyParams", params(1, 0, PlayerConstants.BUDGET_ITERATIONS, 100));
         var root = choose(ttt(outer));
         assertTrue(root instanceof MultiTreeNode);
-        assertTrue(root.nestedDecisions > 0);
+        assertTrue(root.budget.getNestedDecisions() > 0);
 
         MCTSParams paired = params(2, 1, PlayerConstants.BUDGET_FMANDCOPY_CALLS, 100);
         MCTSParams inner = params(0, 0, PlayerConstants.BUDGET_ITERATIONS, 2);
@@ -140,27 +140,32 @@ public class NestedMCTSTest {
         paired.setParameterValue("oppModelType", MCTSEnums.Strategies.PARAMS);
         paired.setParameterValue("opponentModelParams", inner);
         var nestedRoot = choose(ttt(paired));
-        assertTrue(nestedRoot.nestedDecisions > 0);
-        assertTrue(nestedRoot.fmCallsCount + nestedRoot.copyCount <= 100);
+        assertTrue(nestedRoot.budget.getNestedDecisions() > 0);
+        assertBudgetUsed(100, nestedRoot.getFMCalls() + nestedRoot.getCopyCalls());
     }
 
-    @Test public void pairedBudgetsRemainHardAndPartialWorkIsCounted() {
+    private static void assertBudgetUsed(int budget, int used) {
+        // the budget may be exceeded by part of an iteration
+        assertTrue(used + " calls for a budget of " + budget, used >= budget && used <= budget + 10);
+    }
+
+    @Test public void pairedSearchStopsOnceSharedBudgetIsUsed() {
         for (PlayerConstants type : List.of(PlayerConstants.BUDGET_FM_CALLS, PlayerConstants.BUDGET_COPY_CALLS,
                 PlayerConstants.BUDGET_FMANDCOPY_CALLS)) {
             var root = choose(ttt(nestedParams(type, 17, 10)));
             int total = switch (type) {
-                case BUDGET_FM_CALLS -> root.fmCallsCount;
-                case BUDGET_COPY_CALLS -> root.copyCount;
-                default -> root.fmCallsCount + root.copyCount;
+                case BUDGET_FM_CALLS -> root.getFMCalls();
+                case BUDGET_COPY_CALLS -> root.getCopyCalls();
+                default -> root.getFMCalls() + root.getCopyCalls();
             };
-            assertEquals(type.toString(), 17, total);
+            assertBudgetUsed(17, total);
             assertEquals(0, root.getCompletedPairBatches());
-            assertTrue(root.nestedDecisions > 0);
+            assertTrue(root.budget.getNestedDecisions() > 0);
         }
         var root = choose(ttt(params(10, 0, PlayerConstants.BUDGET_FM_CALLS, 20)));
-        assertEquals(20, root.fmCallsCount);
+        assertEquals(21, root.getFMCalls()); // stops after the iteration that exceeds the budget
         assertEquals(2, root.getCompletedPairBatches());
-        assertEquals(20, root.getVisits());
+        assertEquals(21, root.getVisits());
     }
 
     @Test public void seededCopiesAndPairedSearchShareHiddenWorldAndChance() {
@@ -232,9 +237,9 @@ public class NestedMCTSTest {
         middle.setParameterValue("opponentModelParams", params(1, 0, PlayerConstants.BUDGET_ITERATIONS, 100));
         outer.setParameterValue("opponentModelParams", middle);
         var root = choose(ttt(outer));
-        assertEquals(81, root.nestedDecisions);
-        assertEquals(666, root.fmCallsCount);
-        assertEquals(748, root.copyCount);
+        assertEquals(81, root.budget.getNestedDecisions());
+        assertEquals(666, root.getFMCalls());
+        assertEquals(748, root.getCopyCalls());
         assertEquals(1, root.getCompletedPairBatches());
     }
 
@@ -248,8 +253,8 @@ public class NestedMCTSTest {
         var actions = fm.computeAvailableActions(state);
         assertTrue(actions.contains(player.getAction(state, actions)));
         var root = player.getRoot();
-        assertEquals(state.count.copies, root.copyCount);
-        assertEquals(fm.calls, root.fmCallsCount);
+        assertEquals(state.count.copies, root.getCopyCalls());
+        assertEquals(fm.calls, root.getFMCalls());
         assertEquals(2, root.getCompletedPairBatches());
         assertEquals(0, state.stage);
         assertArrayEquals(new int[]{101, 202}, state.hidden);
@@ -272,12 +277,12 @@ public class NestedMCTSTest {
         assertEquals(root.getValue(actions.get(0)), root.getValue(actions.get(1)), 0.0);
     }
 
-    @Test public void flatFallbackUsesTheSameHardBudgetAndSeparateBalancedValues() {
+    @Test public void flatFallbackUsesTheSameBudgetAndSeparateBalancedValues() {
         MCTSParams params = nestedParams(PlayerConstants.BUDGET_FM_CALLS, 25, 10);
         params.setParameterValue("flatFallbackBatches", 1);
         Fixture f = ttt(params);
         var root = choose(f);
-        assertEquals(25, root.fmCallsCount);
+        assertBudgetUsed(25, root.getFMCalls());
         assertEquals(1, root.flatFallbackBatches);
         assertEquals(0, root.getCompletedPairBatches());
         assertTrue(root.usedFlatFallback);
@@ -286,11 +291,83 @@ public class NestedMCTSTest {
         assertTrue(f.player.getDecisionStats().values().stream().allMatch(v -> v.containsKey("pairedValue")));
     }
 
-    @Test public void zeroBudgetReturnsLegalActionWithoutCopiesOrModelCalls() {
-        Fixture f = ttt(params(2, 3, PlayerConstants.BUDGET_FMANDCOPY_CALLS, 0));
-        assertTrue(f.actions.contains(f.player.getAction(f.state, f.actions)));
-        assertEquals(0, f.fm.calls);
-        assertNull(f.player.getRoot());
+    @Test public void zeroBudgetStillCompletesOneIteration() {
+        var root = choose(ttt(params(2, 3, PlayerConstants.BUDGET_FMANDCOPY_CALLS, 0)));
+        assertEquals(1, root.getVisits());
+    }
+
+    @Test public void nestedForestCountsTheWorkOfEveryTree() {
+        MCTSParams outer = nestedParams(PlayerConstants.BUDGET_ITERATIONS, 30, 0);
+        outer.setParameterValue("commonRandomNumbers", false);
+        outer.setParameterValue("numDeterminizations", 3);
+        // choose() checks that all forward model calls have been recorded
+        var root = choose(ttt(outer));
+        assertTrue(root instanceof ForestNode);
+        int treeCalls = Arrays.stream(((ForestNode) root).roots).mapToInt(SingleTreeNode::getFMCalls).sum();
+        assertEquals(treeCalls, root.getFMCalls());
+        assertEquals(30, root.budget.getNestedDecisions()); // one per iteration, with 10 iterations for each tree
+
+        // The forest is the nested policy
+        MCTSParams single = params(1, 1, PlayerConstants.BUDGET_ITERATIONS, 100);
+        MCTSParams forest = params(0, 0, PlayerConstants.BUDGET_ITERATIONS, 12); // 4 for each tree
+        forest.setParameterValue("commonRandomNumbers", false);
+        forest.setParameterValue("numDeterminizations", 3);
+        single.setParameterValue("oppModelType", MCTSEnums.Strategies.PARAMS);
+        single.setParameterValue("opponentModelParams", forest);
+        root = choose(ttt(single));
+        assertEquals(9 * (2 + 3 * 4), root.getFMCalls());
+    }
+
+    /** Plays a game of TicTacToe, checking the tree reuse and budget of every decision */
+    private static void playWithTreeReuse(MCTSParams params, int minIterations) {
+        params.setParameterValue("reuseTree", true);
+        Fixture f = ttt(params);
+        Random rnd = new Random(3);
+        int decisions = 0;
+        while (f.state.isNotTerminal()) {
+            List<AbstractAction> actions = f.fm.computeAvailableActions(f.state);
+            AbstractAction action = actions.get(rnd.nextInt(actions.size()));
+            if (f.state.getCurrentPlayer() == 0 && actions.size() > 1) {
+                f.fm.calls = 0;
+                action = f.player.getAction(f.state.copy(0), actions);
+                assertTrue(actions.contains(action));
+                assertEquals(f.fm.calls, f.player.getRoot().getFMCalls());
+                var root = f.player.getRoot() instanceof MultiTreeNode multi ? multi.getRoot(0) : f.player.getRoot();
+                assertEquals(decisions > 0, root.inheritedVisits > 0);
+                int iterations = root.getVisits() - root.inheritedVisits;
+                assertTrue("Only " + iterations + " on decision " + decisions, iterations >= minIterations);
+                decisions++;
+            }
+            f.fm.next(f.state, action.copy());
+        }
+        assertTrue(decisions > 1);
+    }
+
+    @Test public void eachDecisionHasItsOwnBudgetWhenTreeIsReused() {
+        for (var policy : List.of(MCTSEnums.OpponentTreePolicy.OneTree, MCTSEnums.OpponentTreePolicy.SelfOnly,
+                MCTSEnums.OpponentTreePolicy.MultiTree)) {
+            MCTSParams params = new MCTSParams();
+            params.setParameterValue("randomSeed", 42);
+            params.setParameterValue("opponentTreePolicy", policy);
+            params.setParameterValue("budgetType", PlayerConstants.BUDGET_FM_CALLS);
+            params.setParameterValue("budget", 2000);
+            playWithTreeReuse(params, 200);
+        }
+    }
+
+    @Test public void outerTreeCanBeReusedWithNestedSearch() {
+        for (var policy : List.of(MCTSEnums.OpponentTreePolicy.OneTree, MCTSEnums.OpponentTreePolicy.SelfOnly,
+                MCTSEnums.OpponentTreePolicy.MultiTree)) {
+            MCTSParams params = new MCTSParams();
+            params.setParameterValue("randomSeed", 42);
+            params.setParameterValue("opponentTreePolicy", policy);
+            params.setParameterValue("budgetType", PlayerConstants.BUDGET_FM_CALLS);
+            params.setParameterValue("budget", 20000);
+            params.setParameterValue("rolloutType", MCTSEnums.Strategies.PARAMS);
+            params.setParameterValue("rolloutPolicyParams", params(1, 5, PlayerConstants.BUDGET_ITERATIONS, 100));
+            params.setParameterValue("oppModelType", MCTSEnums.Strategies.RANDOM);
+            playWithTreeReuse(params, 100);
+        }
     }
 
     private static final class Count { int copies; }

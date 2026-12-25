@@ -30,7 +30,10 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
     // Heuristics used for the agent
     protected boolean debug = false;
     protected SingleTreeNode root;
-    private SingleTreeNode enclosingSearch;
+    // the budget for the current decision
+    private SearchBudget searchBudget;
+    // the budget of the MCTS search that is using this player as a policy (or null if there is none)
+    private SearchBudget enclosingBudget;
     protected Pair<Integer, AbstractAction> lastAction;
     List<Map<Object, Pair<Integer, Double>>> MASTStats;
     protected Map<Object, Integer> oldGraphKeys = new HashMap<>();
@@ -116,13 +119,17 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             if (newRoots[p] != null) {
                 // here we do not fully rootify as that would set the turnOwner and currentPlayer
                 // to the decision player, which we want to avoid
+                newRoots[p].budget = searchBudget;
                 newRoots[p].rootify(oldRoot, null);
                 newRoots[p].resetDepth(newRoots[p]);
                 newRoots[p].state = state.copy();
+                searchBudget.recordCopy();
             }
         }
         mtRoot.roots = newRoots;
+        mtRoot.budget = searchBudget;
         mtRoot.state = state.copy();
+        searchBudget.recordCopy();
         return mtRoot;
     }
 
@@ -163,6 +170,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             }
         //    int oldDepth = retValue.depth;
             retValue.setTranspositionMap(mcgsRoot.getTranspositionMap());
+            retValue.budget = searchBudget;
             retValue.rootify(root, gameState);
       //      retValue.depth = oldDepth;
             return retValue;
@@ -203,6 +211,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             // We need to make the new root the root of the tree
             // We need to remove the parent link from the new root
             //   newRoot.instantiate(null, null, gameState);
+            newRoot.budget = searchBudget;
             newRoot.rootify(root, gameState);
         }
         return newRoot;
@@ -256,7 +265,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
     }
 
     protected void createRootNode(AbstractGameState gameState) {
-        SingleTreeNode newRoot = enclosingSearch == null ? newRootNode(gameState) : null;
+        SingleTreeNode newRoot = enclosingBudget == null ? newRootNode(gameState) : null;
         if (newRoot == null) {
             if (getParameters().opponentTreePolicy == MultiTree)
                 root = new MultiTreeNode(this, gameState, rnd);
@@ -288,15 +297,18 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         }
     }
 
+    SearchBudget getSearchBudget() {
+        // this is null if a root node is created directly, without calling _getAction()
+        return searchBudget == null ? new SearchBudget(getParameters(), enclosingBudget) : searchBudget;
+    }
+
     /**
-     * Use an independent search tree for a hypothetical decision. Parent resources
-     * are counted at the point they are spent, including deeper nested searches.
+     * Take a decision as the rollout policy or opponent model of another MCTSPlayer
      */
     AbstractAction getNestedAction(AbstractGameState observation, List<AbstractAction> actions,
-                                   SingleTreeNode enclosing, AbstractForwardModel model) {
-        SingleTreeNode previous = enclosingSearch;
+                                   SearchBudget enclosing, AbstractForwardModel model) {
         int previousPlayer = getPlayerID();
-        enclosingSearch = enclosing;
+        enclosingBudget = enclosing;
         setPlayerID(observation.getCurrentPlayer());
         MASTStats = null;
         try {
@@ -304,8 +316,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             AbstractAction chosen = getAction(observation, actions);
             return actions.contains(chosen) ? chosen : actions.get(rnd.nextInt(actions.size())).copy();
         } finally {
-            if (root != null) root.enclosingSearch = null;
-            enclosingSearch = previous;
+            enclosingBudget = null;
             setPlayerID(previousPlayer);
         }
     }
@@ -315,7 +326,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
                 || getParameters().getOpponentModel() instanceof MCTSPlayer;
     }
 
-    private void validateSearchOptions(boolean nestedWork) {
+    private void validateSearchOptions() {
         MCTSParams p = getParameters();
         if (p.samplesPerAction < 0 || p.flatFallbackBatches < 0) throw new IllegalArgumentException("Sample and fallback counts must be non-negative");
         if (p.commonRandomNumbers && (p.information == MCTSEnums.Information.Closed_Loop
@@ -326,12 +337,6 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
                 || p.treePolicy == MCTSEnums.TreePolicy.EXP3 || p.treePolicy == MCTSEnums.TreePolicy.RegretMatching)) {
             throw new IllegalArgumentException("Common random numbers require a fresh sequential OneTree or SelfOnly open/information-set search without progressive widening, seeded visits or EXP3/regret matching");
         }
-        if (nestedWork && p.numDeterminizations > 1) {
-            throw new IllegalArgumentException("Nested MCTS budget accounting currently requires numDeterminizations = 1");
-        }
-        if (nestedWork && p.reuseTree && enclosingSearch == null) {
-            throw new IllegalArgumentException("Nested MCTS currently requires a fresh outer tree");
-        }
     }
 
     /**
@@ -339,11 +344,10 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
      * This uses an ordinary MCTS search with a separate tree, so the cheap and
      * nested rollout policies never mix their value estimates.
      */
-    private AbstractAction flatFallback(List<AbstractAction> actions, long initialisationTime) {
+    private AbstractAction flatFallback(List<AbstractAction> actions) {
         MCTSParams p = getParameters();
         if (p.flatFallbackBatches == 0 || !p.commonRandomNumbers || !usesNestedMCTS()
-                || p.budgetType == PlayerConstants.BUDGET_ITERATIONS || root.resourceBudgetExhausted()) return null;
-        root.startBudgetTimer(initialisationTime);
+                || p.budgetType == PlayerConstants.BUDGET_ITERATIONS || searchBudget.isExhausted()) return null;
         MCTSParams flatParams = (MCTSParams) p.copy();
         flatParams.setParameterValue("flatFallbackBatches", 0);
         flatParams.setParameterValue("maxTreeDepth", 1);
@@ -359,25 +363,19 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         flat.clearDecorators();
         getDecorators().forEach(decorator -> flat.addDecorator(decorator.copy()));
         long fallbackSeed = rnd.nextLong();
-        try {
-            root.checkPairedBudget(true, 1);
-            AbstractGameState observation = root.state.copy(-1, rnd.nextLong());
-            root.recordCopies(1);
-            if (root.resourceBudgetExhausted()) return null;
-            flat.setPlayerID(observation.getCurrentPlayer());
-            flat.setForwardModel(root.forwardModel);
-            flat.initializePlayer(observation);
-            flat.getRnd().setSeed(fallbackSeed);
-            AbstractAction result = flat.getNestedAction(observation, actions, root, root.forwardModel);
-            root.flatFallbackBatches = flat.root == null ? 0 : flat.root.getCompletedPairBatches();
-            if (root.flatFallbackBatches == 0) return null;
-            Map<AbstractAction, Double> values = new LinkedHashMap<>();
-            for (AbstractAction action : actions) flat.root.getCompletedPairValue(action).ifPresent(value -> values.put(action, value));
-            root.flatFallbackValues = values;
-            return result;
-        } catch (SingleTreeNode.SearchBudgetExhausted ignored) {
-            return null;
-        }
+        AbstractGameState observation = root.state.copy(-1, rnd.nextLong());
+        searchBudget.recordCopy();
+        flat.setPlayerID(observation.getCurrentPlayer());
+        flat.setForwardModel(root.forwardModel);
+        flat.initializePlayer(observation);
+        flat.getRnd().setSeed(fallbackSeed);
+        AbstractAction result = flat.getNestedAction(observation, actions, searchBudget, root.forwardModel);
+        root.flatFallbackBatches = flat.root.getCompletedPairBatches();
+        if (root.flatFallbackBatches == 0) return null;
+        Map<AbstractAction, Double> values = new LinkedHashMap<>();
+        for (AbstractAction action : actions) flat.root.getCompletedPairValue(action).ifPresent(value -> values.put(action, value));
+        root.flatFallbackValues = values;
+        return result;
     }
 
     @Override
@@ -385,33 +383,19 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         // Search for best action from the root
         if (actions.size() == 1)
             return actions.getFirst();  // take the only action available
-        boolean nestedWork = enclosingSearch != null || usesNestedMCTS();
-        validateSearchOptions(nestedWork);
-        if ((getParameters().commonRandomNumbers || nestedWork) && getParameters().budget <= 0) {
-            root = null;
-            lastAction = Pair.of(gameState.getCurrentPlayer(), actions.get(rnd.nextInt(actions.size())));
-            return lastAction.b.copy();
-        }
-        if (enclosingSearch != null) {
-            // MultiTree initially builds two master states; single-tree search builds at most one.
-            enclosingSearch.checkPairedBudget(true, getParameters().opponentTreePolicy == MCTSEnums.OpponentTreePolicy.MultiTree ? 2 : 1);
-        }
+        validateSearchOptions();
+        // each tree in a forest has its own budget
+        boolean forest = getParameters().numDeterminizations > 1 && getParameters().opponentTreePolicy != MultiTree;
+        searchBudget = forest ? SearchBudget.aggregate(enclosingBudget) : new SearchBudget(getParameters(), enclosingBudget);
         long currentTimeNano = System.nanoTime();
         // creating the root node also sets the Forward Model (and wraps it in any decorators)
         createRootNode(gameState);
-        root.accountNestedWork = nestedWork;
         if (getParameters().commonRandomNumbers) root.restrictPairedRootActions(actions);
-        if (enclosingSearch != null) root.attachEnclosingSearch(enclosingSearch);
-        if (nestedWork && root instanceof MultiTreeNode multiRoot) multiRoot.attachPlayerRoots();
         long timeTaken = System.nanoTime() - currentTimeNano;
 
-        if (enclosingSearch != null && enclosingSearch.resourceBudgetExhausted()) {
-            lastAction = Pair.of(gameState.getCurrentPlayer(), actions.get(rnd.nextInt(actions.size())));
-            return lastAction.b.copy();
-        }
         AbstractAction fallback = null;
         if (getParameters().flatFallbackBatches > 0) {
-            fallback = flatFallback(actions, timeTaken / 1000000);
+            fallback = flatFallback(actions);
             timeTaken = System.nanoTime() - currentTimeNano;
         }
         root.mctsSearch(timeTaken / 1000000);
@@ -420,12 +404,6 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             lastAction = Pair.of(gameState.getCurrentPlayer(), fallback);
             return lastAction.b.copy();
         }
-        if ((getParameters().commonRandomNumbers || nestedWork) && root.getVisits() == 0
-                && !(root instanceof MultiTreeNode)) {
-            lastAction = Pair.of(gameState.getCurrentPlayer(), actions.get(rnd.nextInt(actions.size())));
-            return lastAction.b.copy();
-        }
-
         if (getParameters().actionHeuristic instanceof ITreeProcessor)
             ((ITreeProcessor) getParameters().actionHeuristic).process(root);
         if (getParameters().getRolloutStrategy() instanceof ITreeProcessor)

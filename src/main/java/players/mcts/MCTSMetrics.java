@@ -23,10 +23,10 @@ public class MCTSMetrics implements IMetricsCollection {
             SingleTreeNode root = player.getRoot();
             if (root != null && root.state != null && root.state.getGameTick() != e.state.getGameTick()) return false;
             records.put("PlayerID", e.playerID);
-            records.put("TotalFMCalls", root == null ? 0 : root.fmCallsCount);
-            records.put("TotalCopyCalls", root == null ? 0 : root.copyCount);
-            records.put("NestedDecisions", root == null ? 0 : root.nestedDecisions);
-            records.put("NestedFallbacks", root == null ? 0 : root.nestedFallbacks);
+            records.put("TotalFMCalls", root == null ? 0 : root.getFMCalls());
+            records.put("TotalCopyCalls", root == null ? 0 : root.getCopyCalls());
+            records.put("NestedDecisions", root == null ? 0 : root.budget.getNestedDecisions());
+            records.put("NestedFallbacks", root == null ? 0 : root.budget.getNestedFallbacks());
             records.put("CompletedPairBatches", root == null ? 0 : root.getCompletedPairBatches());
             records.put("FlatFallbackBatches", root == null ? 0 : root.flatFallbackBatches);
             records.put("UsedFlatFallback", root != null && root.usedFlatFallback ? 1 : 0);
@@ -118,8 +118,8 @@ public class MCTSMetrics implements IMetricsCollection {
                 }
                 records.put("ActionsAtRoot", root.getActionValues().size());
                 records.put("ActionsConsidered", actionsConsidered.size());
-                records.put("fmCalls", mctsPlayer.root.fmCallsCount / visits);
-                records.put("copyCalls", mctsPlayer.root.copyCount / visits);
+                records.put("fmCalls", mctsPlayer.root.getFMCalls() / visits);
+                records.put("copyCalls", mctsPlayer.root.getCopyCalls() / visits);
                 records.put("time", mctsPlayer.root.timeTaken);
                 records.put("initTime", mctsPlayer.root.initialisationTimeTaken);
                 return true;

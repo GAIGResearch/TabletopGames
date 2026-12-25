@@ -105,8 +105,9 @@ public class MultiTreeMASTRolloutTest {
 
         SingleTreeNode root = ((MultiTreeNode) mctsPlayer.root).getRoot(0);
         assertEquals(500, root.getVisits());
-        assertEquals(501, mctsPlayer.root.copyCount);
-        assertTrue(mctsPlayer.root.fmCallsCount > 5000); // rollout of 10 x 500 as minimum
+        // one for each iteration, one for the overall root, one for our tree and two for the tree of each opponent
+        assertEquals(500 + 2 + 2 * (state.getNPlayers() - 1), mctsPlayer.root.getCopyCalls());
+        assertTrue(mctsPlayer.root.getFMCalls() > 5000); // rollout of 10 x 500 as minimum
 
         // we should use the rollout policy for most of these
         // (at least 10 x 500: opponents may also take rollout actions before the rollout length starts counting,
@@ -130,8 +131,8 @@ public class MultiTreeMASTRolloutTest {
                 .getAction(state, fm.computeAvailableActions(state));
 
         assertEquals(500, mctsPlayer.root.getVisits());
-        assertEquals(501, mctsPlayer.root.copyCount);
-        assertTrue(mctsPlayer.root.fmCallsCount > 5000); // rollout of 10 x 500 as minimum
+        assertEquals(501, mctsPlayer.root.getCopyCalls());
+        assertTrue(mctsPlayer.root.getFMCalls() > 5000); // rollout of 10 x 500 as minimum
 
         // we should use the rollout policy for most of these
         verify(mockRollout, times(5000)).getAction(any(), any());
@@ -152,8 +153,8 @@ public class MultiTreeMASTRolloutTest {
                 .getAction(state, fm.computeAvailableActions(state));
 
         assertEquals(500, mctsPlayer.root.getVisits());
-        assertEquals(501, mctsPlayer.root.copyCount);
-        assertTrue(mctsPlayer.root.fmCallsCount > 5000); // rollout of 10 x 1000 as minimum
+        assertEquals(501, mctsPlayer.root.getCopyCalls());
+        assertTrue(mctsPlayer.root.getFMCalls() > 5000); // rollout of 10 x 1000 as minimum
 
         // we should use the rollout policy for most of these
         verify(mockRollout, atLeast(4000 / 3)).getAction(any(), any());
@@ -176,8 +177,8 @@ public class MultiTreeMASTRolloutTest {
                 .getAction(state, fm.computeAvailableActions(state));
 
         assertEquals(500, mctsPlayer.root.getVisits());
-        assertEquals(501, mctsPlayer.root.copyCount);
-        assertTrue(mctsPlayer.root.fmCallsCount > 5000); // rollout of 10 x 1000 as minimum
+        assertEquals(501, mctsPlayer.root.getCopyCalls());
+        assertTrue(mctsPlayer.root.getFMCalls() > 5000); // rollout of 10 x 1000 as minimum
 
         // we should use the rollout policy for most of these
         verify(mockRollout, atLeast(4000 / 3)).getAction(any(), any());
