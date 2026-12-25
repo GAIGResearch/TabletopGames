@@ -63,28 +63,28 @@ public class NestedMCTSTest {
         return root;
     }
 
-    @Test public void flatPairsAreBalancedAndUseExistingTree() {
+    @Test public void flatCRNSearchIsBalancedAndUsesExistingTree() {
         Fixture f = ttt(params(2, 0, PlayerConstants.BUDGET_ITERATIONS, 100));
         SingleTreeNode root = choose(f);
         assertEquals(18, root.getVisits());
-        assertEquals(2, root.getCompletedPairBatches());
+        assertEquals(2, root.getCompletedCRNBatches());
         assertEquals(18, root.getFMCalls());
         assertEquals(19, root.getCopyCalls());
         for (int visits : root.actionVisits()) assertEquals(2, visits);
     }
 
-    @Test public void pairedRootUsesOnlyTheSuppliedLegalCandidates() {
+    @Test public void crnRootUsesOnlyTheSuppliedLegalCandidates() {
         Fixture f = ttt(params(2, 0, PlayerConstants.BUDGET_ITERATIONS, 100));
         List<AbstractAction> candidates = f.actions.subList(0, 2);
         assertTrue(candidates.contains(f.player.getAction(f.state, candidates)));
         var root = f.player.getRoot();
         assertEquals(4, root.getVisits());
-        assertEquals(2, root.getCompletedPairBatches());
+        assertEquals(2, root.getCompletedCRNBatches());
         assertEquals(new HashSet<>(candidates), root.getActionValues().keySet());
         assertEquals(4, root.getFMCalls());
     }
 
-    @Test public void pairedRootCanUseUcbBelowIt() {
+    @Test public void crnRootCanUseUcbBelowIt() {
         MCTSParams params = params(3, 1, PlayerConstants.BUDGET_ITERATIONS, 100);
         params.setParameterValue("maxTreeDepth", 3);
         params.setParameterValue("treePolicy", MCTSEnums.TreePolicy.UCB);
@@ -110,7 +110,7 @@ public class NestedMCTSTest {
         assertEquals(9, root.budget.getNestedDecisions());
         assertEquals(90, root.getFMCalls());
         assertEquals(100, root.getCopyCalls());
-        assertEquals(1, root.getCompletedPairBatches());
+        assertEquals(1, root.getCompletedCRNBatches());
         for (int visits : root.actionVisits()) assertEquals(1, visits);
     }
 
@@ -133,13 +133,13 @@ public class NestedMCTSTest {
         assertTrue(root instanceof MultiTreeNode);
         assertTrue(root.budget.getNestedDecisions() > 0);
 
-        MCTSParams paired = params(2, 1, PlayerConstants.BUDGET_FMANDCOPY_CALLS, 100);
+        MCTSParams crn = params(2, 1, PlayerConstants.BUDGET_FMANDCOPY_CALLS, 100);
         MCTSParams inner = params(0, 0, PlayerConstants.BUDGET_ITERATIONS, 2);
         inner.setParameterValue("commonRandomNumbers", false);
         inner.setParameterValue("opponentTreePolicy", MCTSEnums.OpponentTreePolicy.MultiTree);
-        paired.setParameterValue("oppModelType", MCTSEnums.Strategies.PARAMS);
-        paired.setParameterValue("opponentModelParams", inner);
-        var nestedRoot = choose(ttt(paired));
+        crn.setParameterValue("oppModelType", MCTSEnums.Strategies.PARAMS);
+        crn.setParameterValue("opponentModelParams", inner);
+        var nestedRoot = choose(ttt(crn));
         assertTrue(nestedRoot.budget.getNestedDecisions() > 0);
         assertBudgetUsed(100, nestedRoot.getFMCalls() + nestedRoot.getCopyCalls());
     }
@@ -149,7 +149,7 @@ public class NestedMCTSTest {
         assertTrue(used + " calls for a budget of " + budget, used >= budget && used <= budget + 10);
     }
 
-    @Test public void pairedSearchStopsOnceSharedBudgetIsUsed() {
+    @Test public void crnSearchStopsOnceSharedBudgetIsUsed() {
         for (PlayerConstants type : List.of(PlayerConstants.BUDGET_FM_CALLS, PlayerConstants.BUDGET_COPY_CALLS,
                 PlayerConstants.BUDGET_FMANDCOPY_CALLS)) {
             var root = choose(ttt(nestedParams(type, 17, 10)));
@@ -159,16 +159,16 @@ public class NestedMCTSTest {
                 default -> root.getFMCalls() + root.getCopyCalls();
             };
             assertBudgetUsed(17, total);
-            assertEquals(0, root.getCompletedPairBatches());
+            assertEquals(0, root.getCompletedCRNBatches());
             assertTrue(root.budget.getNestedDecisions() > 0);
         }
         var root = choose(ttt(params(10, 0, PlayerConstants.BUDGET_FM_CALLS, 20)));
         assertEquals(21, root.getFMCalls()); // stops after the iteration that exceeds the budget
-        assertEquals(2, root.getCompletedPairBatches());
+        assertEquals(2, root.getCompletedCRNBatches());
         assertEquals(21, root.getVisits());
     }
 
-    @Test public void seededCopiesAndPairedSearchShareHiddenWorldAndChance() {
+    @Test public void seededCopiesAndCRNSearchShareHiddenWorldAndChance() {
         ChanceFM fm = new ChanceFM();
         ChanceState state = new ChanceState(new TicTacToeGameParameters());
         fm.setup(state);
@@ -187,7 +187,7 @@ public class NestedMCTSTest {
         assertTrue(actions.contains(player.getAction(state, actions)));
         double first = player.getRoot().getValue(actions.get(0));
         assertEquals(first, player.getRoot().getValue(actions.get(1)), 0.0);
-        assertEquals(10, player.getRoot().getCompletedPairBatches());
+        assertEquals(10, player.getRoot().getCompletedCRNBatches());
         MCTSPlayer repeat = new MCTSPlayer(params);
         repeat.setForwardModel(fm);
         repeat.getAction(state, actions);
@@ -240,7 +240,7 @@ public class NestedMCTSTest {
         assertEquals(81, root.budget.getNestedDecisions());
         assertEquals(666, root.getFMCalls());
         assertEquals(748, root.getCopyCalls());
-        assertEquals(1, root.getCompletedPairBatches());
+        assertEquals(1, root.getCompletedCRNBatches());
     }
 
     @Test public void nestedActorObservationsKeepTheOuterWorldAndChanceStream() {
@@ -255,12 +255,12 @@ public class NestedMCTSTest {
         var root = player.getRoot();
         assertEquals(state.count.copies, root.getCopyCalls());
         assertEquals(fm.calls, root.getFMCalls());
-        assertEquals(2, root.getCompletedPairBatches());
+        assertEquals(2, root.getCompletedCRNBatches());
         assertEquals(0, state.stage);
         assertArrayEquals(new int[]{101, 202}, state.hidden);
         var outer = fm.traces.stream().filter(t -> t.hidden0 == 101).toList();
         var inner = fm.traces.stream().filter(t -> t.hidden0 != 101).toList();
-        assertEquals(4, outer.size()); // two root actions in each of two paired worlds
+        assertEquals(4, outer.size()); // two root actions in each of two batches
         assertEquals(8, inner.size()); // two nested actions per outer trajectory
         for (int i = 0; i < outer.size(); i += 2) {
             Trace a = outer.get(i), b = outer.get(i + 1);
@@ -284,11 +284,11 @@ public class NestedMCTSTest {
         var root = choose(f);
         assertBudgetUsed(25, root.getFMCalls());
         assertEquals(1, root.flatFallbackBatches);
-        assertEquals(0, root.getCompletedPairBatches());
+        assertEquals(0, root.getCompletedCRNBatches());
         assertTrue(root.usedFlatFallback);
         assertEquals(9, root.flatFallbackValues.size());
-        for (AbstractAction action : f.actions) assertTrue(root.getCompletedPairValue(action).isPresent());
-        assertTrue(f.player.getDecisionStats().values().stream().allMatch(v -> v.containsKey("pairedValue")));
+        for (AbstractAction action : f.actions) assertTrue(root.getCRNValue(action).isPresent());
+        assertTrue(f.player.getDecisionStats().values().stream().allMatch(v -> v.containsKey("crnValue")));
     }
 
     @Test public void zeroBudgetStillCompletesOneIteration() {
@@ -452,7 +452,6 @@ public class NestedMCTSTest {
             copy.score = score;
             return copy;
         }
-        // Exercise the newer post-copy hook, whose RNG must also be seeded for common random numbers.
         @Override public void redeterminise(int playerId) { hidden = redeterminisationRnd.nextInt(100000); }
         @Override protected double _getHeuristicScore(int playerId) { return score; }
         @Override public double getGameScore(int playerId) { return score; }

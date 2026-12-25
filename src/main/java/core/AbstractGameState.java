@@ -341,11 +341,11 @@ public abstract class AbstractGameState {
     }
 
     /**
-     * Create a copy using an explicit redeterminisation seed, independent of the source's
-     * normal copy stream. Use on a search-owned state. Both legacy _copy implementations
-     * and the post-copy redeterminise hook receive reproducible random streams.
+     * As copy(playerId), except that copies made with the same seed have the same hidden information and future
+     * random events.
      */
     public final AbstractGameState copy(int playerId, long redeterminisationSeed) {
+        // _copy() and redeterminise() may both use redeterminisationRnd
         Random previous = redeterminisationRnd;
         redeterminisationRnd = new Random(redeterminisationSeed);
         try {

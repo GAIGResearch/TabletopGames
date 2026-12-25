@@ -32,10 +32,12 @@ public class SingleTreeNode {
     protected Random rnd;
     // The budget for this decision (only set on root nodes)
     SearchBudget budget;
-    private AbstractAction pairedRootAction;
-    private Set<AbstractAction> pairedRootCandidates;
-    private Map<AbstractAction, Double> completedPairValues = Map.of();
-    private int completedPairBatches;
+    // the root action to be tried in the current iteration if using commonRandomNumbers (otherwise null)
+    private AbstractAction crnRootAction;
+    private Set<AbstractAction> crnRootActions;
+    // action values after the last complete batch, when all actions had been tried with the same random seeds
+    private Map<AbstractAction, Double> crnValues = Map.of();
+    private int completedCRNBatches;
     int flatFallbackBatches;
     boolean usedFlatFallback;
     Map<AbstractAction, Double> flatFallbackValues = Map.of();
@@ -280,9 +282,9 @@ public class SingleTreeNode {
     protected void setActionsForPlayer(AbstractGameState actionState, int actingPlayer) {
         PlayerDecisionStats pds = statsFor(actingPlayer);
         pds.actionsFromOpenLoopState = forwardModel.computeAvailableActions(actionState, params.actionSpace, actingPlayer);
-        if (this == root && actingPlayer == decisionPlayer && pairedRootCandidates != null) {
+        if (this == root && actingPlayer == decisionPlayer && crnRootActions != null) {
             pds.actionsFromOpenLoopState = new ArrayList<>(pds.actionsFromOpenLoopState);
-            pds.actionsFromOpenLoopState.removeIf(action -> !pairedRootCandidates.contains(action));
+            pds.actionsFromOpenLoopState.removeIf(action -> !crnRootActions.contains(action));
         }
         //      System.out.printf("Setting OLS actions for P%d (%d)%n%s%n", actingPlayer, actionState.getCurrentPlayer(),
 //                pds.actionsFromOpenLoopState.stream().map(a -> "\t" + a.toString() + "\n").collect(joining()));
@@ -402,13 +404,14 @@ public class SingleTreeNode {
             pds.regretMatchingAverage.clear();
     }
 
-    /** Invoke a rollout/opponent policy on the correct observation; keep the enclosing world intact. */
+    /** The action chosen by the rollout policy or opponent model */
     protected AbstractAction rolloutAction(AbstractPlayer agent, AbstractGameState trajectory, List<AbstractAction> actions) {
         if (actions.size() > 1 && agent instanceof MCTSPlayer nested) {
             if (root.budget.isExhausted()) {
                 root.budget.recordNestedDecision(true);
                 return actions.get(root.rnd.nextInt(actions.size()));
             }
+            // a nested search uses a copy, so that it does not change the hidden information in this trajectory
             int actor = trajectory.getCurrentPlayer();
             int perspective = nested.getParameters().information == MCTSEnums.Information.Information_Set
                     && trajectory.getCoreGameParameters().partialObservable ? actor : -1;
@@ -420,7 +423,7 @@ public class SingleTreeNode {
         return agent.getAction(trajectory, actions);
     }
 
-    public int getCompletedPairBatches() { return completedPairBatches; }
+    public int getCompletedCRNBatches() { return completedCRNBatches; }
 
     /** Includes the calls made in any nested searches */
     public int getFMCalls() {
@@ -432,27 +435,28 @@ public class SingleTreeNode {
         return root.budget.getCopyCalls();
     }
 
-    public OptionalDouble getCompletedPairValue(AbstractAction action) {
-        Double value = (usedFlatFallback ? flatFallbackValues : completedPairValues).get(action);
+    public OptionalDouble getCRNValue(AbstractAction action) {
+        Double value = (usedFlatFallback ? flatFallbackValues : crnValues).get(action);
         return value == null ? OptionalDouble.empty() : OptionalDouble.of(value);
     }
 
-    void restrictPairedRootActions(List<AbstractAction> actions) {
-        pairedRootCandidates = new LinkedHashSet<>(actions);
+    void restrictCRNRootActions(List<AbstractAction> actions) {
+        crnRootActions = new LinkedHashSet<>(actions);
         PlayerDecisionStats stats = statsFor(decisionPlayer);
         stats.actionsFromOpenLoopState = new ArrayList<>(stats.actionsFromOpenLoopState);
-        stats.actionsFromOpenLoopState.removeIf(action -> !pairedRootCandidates.contains(action));
-        stats.actionValues.keySet().retainAll(pairedRootCandidates);
-        children.keySet().retainAll(pairedRootCandidates);
+        stats.actionsFromOpenLoopState.removeIf(action -> !crnRootActions.contains(action));
+        stats.actionValues.keySet().retainAll(crnRootActions);
+        children.keySet().retainAll(crnRootActions);
     }
 
-    private record PairSeeds(long determinisation, long chance, long tree, long rollout, long opponent) {
-        PairSeeds(Random random) {
+    // Separate seeds mean that, for example, an extra decision in a rollout does not change later game events
+    private record CRNSeeds(long determinisation, long chance, long tree, long rollout, long opponent) {
+        CRNSeeds(Random random) {
             this(random.nextLong(), random.nextLong(), random.nextLong(), random.nextLong(), random.nextLong());
         }
     }
 
-    private void preparePairedIteration(PairSeeds seeds) {
+    private void prepareCRNIteration(CRNSeeds seeds) {
         rnd.setSeed(seeds.tree);
         AbstractPlayer rollout = params.getRolloutStrategy();
         AbstractPlayer opponent = params.getOpponentModel();
@@ -464,7 +468,7 @@ public class SingleTreeNode {
         budget.recordCopy();
         trajectory.getRnd().setSeed(seeds.chance);
         setActionsFromOpenLoopState(trajectory);
-        if (!getActionsFromOpenLoopState(decisionPlayer).contains(pairedRootAction)) {
+        if (!getActionsFromOpenLoopState(decisionPlayer).contains(crnRootAction)) {
             throw new IllegalArgumentException("Common random numbers require root actions to remain legal in each determinisation");
         }
     }
@@ -476,9 +480,9 @@ public class SingleTreeNode {
         initialiseRootMetrics();
         initialisationTimeTaken = initialisationTime;
         ElapsedCpuTimer elapsedTimer = new ElapsedCpuTimer();
-        completedPairValues = Map.of();
-        completedPairBatches = 0;
-        pairedRootAction = null;
+        crnValues = Map.of();
+        completedCRNBatches = 0;
+        crnRootAction = null;
 
         // TODO STORE THE ORIGINAL DECORATORS HERE
 
@@ -488,8 +492,8 @@ public class SingleTreeNode {
                 ? new ArrayList<>(getActionsFromOpenLoopState(decisionPlayer)) : List.of();
         long sampleLimit = params.samplesPerAction > 0 ? (long) params.samplesPerAction * initialActions.size() : Long.MAX_VALUE;
         if (params.commonRandomNumbers && initialActions.isEmpty()) throw new IllegalArgumentException("Common random numbers require root actions");
-        Random pairingRandom = params.commonRandomNumbers ? new Random(rnd.nextLong()) : null;
-        PairSeeds pairSeeds = null;
+        Random crnRandom = params.commonRandomNumbers ? new Random(rnd.nextLong()) : null;
+        CRNSeeds crnSeeds = null;
         do {
             // before each search iteration, we reset the forward model (and its decorators)
             forwardModel.reset();
@@ -497,11 +501,11 @@ public class SingleTreeNode {
             if (params.commonRandomNumbers) {
                 int slot = numIters % initialActions.size();
                 if (slot == 0) {
-                    Collections.shuffle(initialActions, pairingRandom);
-                    pairSeeds = new PairSeeds(pairingRandom);
+                    Collections.shuffle(initialActions, crnRandom);
+                    crnSeeds = new CRNSeeds(crnRandom);
                 }
-                pairedRootAction = initialActions.get(slot);
-                preparePairedIteration(pairSeeds);
+                crnRootAction = initialActions.get(slot);
+                prepareCRNIteration(crnSeeds);
             } else switch (params.information) {
                 case Closed_Loop -> setActionsFromOpenLoopState(state);
                 case Open_Loop -> {
@@ -520,13 +524,13 @@ public class SingleTreeNode {
             // Finished iteration
             numIters++;
             if (params.commonRandomNumbers && numIters % initialActions.size() == 0) {
-                completedPairBatches++;
+                completedCRNBatches++;
                 Map<AbstractAction, Double> values = new LinkedHashMap<>();
                 for (AbstractAction action : initialActions) values.put(action, getValue(action));
-                completedPairValues = values;
+                crnValues = values;
             }
         } while (numIters < sampleLimit && !budget.isFinished(numIters, elapsedTimer));
-        pairedRootAction = null;
+        crnRootAction = null;
         timeTaken = elapsedTimer.elapsedMillis();
     }
 
@@ -948,7 +952,7 @@ public class SingleTreeNode {
      */
     protected AbstractAction jointTreePolicyAction(boolean explore) {
         if (!isMultiActor()) {
-            if (this == root && pairedRootAction != null) return pairedRootAction;
+            if (this == root && crnRootAction != null) return crnRootAction;
             return treePolicyAction(decisionPlayer, explore);
         }
         Map<Integer, AbstractAction> choices = new LinkedHashMap<>();
@@ -1618,10 +1622,10 @@ public class SingleTreeNode {
                 if (!statsFor(decisionPlayer).actionValues.containsKey(action)) {
                     throw new AssertionError("Hashcode / equals contract issue for " + action);
                 }
-                // paired and nested searches may stop before every action has been tried
-                if ((params.commonRandomNumbers || budget.isNested()) && completedPairValues.isEmpty()
+                // CRN and nested searches may stop before every action has been tried
+                if ((params.commonRandomNumbers || budget.isNested()) && crnValues.isEmpty()
                         && nVisits > 0 && statsFor(decisionPlayer).actionValues.get(action).nVisits == 0) continue;
-                double childValue = completedPairValues.getOrDefault(action, getValue(action));
+                double childValue = crnValues.getOrDefault(action, getValue(action));
                 // Apply small noise to break ties randomly
                 childValue = noise(childValue, params.noiseEpsilon, rnd.nextDouble());
 

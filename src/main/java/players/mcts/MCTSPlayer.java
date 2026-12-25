@@ -340,9 +340,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
     }
 
     /**
-     * Spend a small part of the same decision budget on paired flat estimates.
-     * This uses an ordinary MCTS search with a separate tree, so the cheap and
-     * nested rollout policies never mix their value estimates.
+     * The best action from a one-level search without nested search, or null if this does not complete a batch
      */
     private AbstractAction flatFallback(List<AbstractAction> actions) {
         MCTSParams p = getParameters();
@@ -359,6 +357,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         flatParams.setParameterValue("budget", Integer.MAX_VALUE);
         if (p.getRolloutStrategy() instanceof MCTSPlayer) flatParams.setParameterValue("rolloutType", MCTSEnums.Strategies.RANDOM);
         if (p.getOpponentModel() instanceof MCTSPlayer) flatParams.setParameterValue("oppModelType", MCTSEnums.Strategies.RANDOM);
+        // a separate player is used so that its value estimates are not mixed with those from nested search
         MCTSPlayer flat = new MCTSPlayer(flatParams);
         flat.clearDecorators();
         getDecorators().forEach(decorator -> flat.addDecorator(decorator.copy()));
@@ -370,10 +369,10 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         flat.initializePlayer(observation);
         flat.getRnd().setSeed(fallbackSeed);
         AbstractAction result = flat.getNestedAction(observation, actions, searchBudget, root.forwardModel);
-        root.flatFallbackBatches = flat.root.getCompletedPairBatches();
+        root.flatFallbackBatches = flat.root.getCompletedCRNBatches();
         if (root.flatFallbackBatches == 0) return null;
         Map<AbstractAction, Double> values = new LinkedHashMap<>();
-        for (AbstractAction action : actions) flat.root.getCompletedPairValue(action).ifPresent(value -> values.put(action, value));
+        for (AbstractAction action : actions) flat.root.getCRNValue(action).ifPresent(value -> values.put(action, value));
         root.flatFallbackValues = values;
         return result;
     }
@@ -390,7 +389,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         long currentTimeNano = System.nanoTime();
         // creating the root node also sets the Forward Model (and wraps it in any decorators)
         createRootNode(gameState);
-        if (getParameters().commonRandomNumbers) root.restrictPairedRootActions(actions);
+        if (getParameters().commonRandomNumbers) root.restrictCRNRootActions(actions);
         long timeTaken = System.nanoTime() - currentTimeNano;
 
         AbstractAction fallback = null;
@@ -399,7 +398,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             timeTaken = System.nanoTime() - currentTimeNano;
         }
         root.mctsSearch(timeTaken / 1000000);
-        if (fallback != null && root.getCompletedPairBatches() == 0) {
+        if (fallback != null && root.getCompletedCRNBatches() == 0) {
             root.usedFlatFallback = true;
             lastAction = Pair.of(gameState.getCurrentPlayer(), fallback);
             return lastAction.b.copy();
@@ -557,7 +556,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
                 actionValues.put("visits", visits);
                 actionValues.put("visitProportion", visitProportion);
                 actionValues.put("nodeValue", meanValues);
-                root.getCompletedPairValue(action).ifPresent(value -> actionValues.put("pairedValue", value));
+                root.getCRNValue(action).ifPresent(value -> actionValues.put("crnValue", value));
                 actionValues.put("heuristicValue", heuristicValues);
                 actionValues.put("actionHeuristicValue", actionValue);
                 retValue.put(action, actionValues);
