@@ -3,6 +3,7 @@ package games.battlelore;
 import core.AbstractGameState;
 import core.StandardForwardModel;
 import core.actions.AbstractAction;
+import core.components.grid.HexCoord;
 import core.components.grid.SparseGrid;
 import games.battlelore.actions.AttackUnitsAction;
 import games.battlelore.actions.MoveUnitsAction;
@@ -33,7 +34,10 @@ public class BattleloreForwardModel extends StandardForwardModel {
         int hexWidth = gameParams.hexWidth;
 
         //Game Area Initialization
-        gameState.gameBoard = SparseGrid.instantiateFullyObservable("Battlelore Board");
+        // each row starts at the same q as the row above, or one less, so the lowest q is in the bottom row
+        int minQ = HexCoord.fromOffset(0, hexHeight - 1, HexCoord.Offset.ODD_R).q();
+        gameState.gameBoard = SparseGrid.instantiateFullyObservable("Battlelore Board",
+                new HexCoord(minQ, 0), new HexCoord(hexWidth - 1, hexHeight - 1));
         gameState.unitTypes = _data.getUnits();
         gameState.playerScores = new int[gameState.getNPlayers()];
 

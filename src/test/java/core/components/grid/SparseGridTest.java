@@ -62,6 +62,38 @@ public class SparseGridTest {
     }
 
     @Test
+    public void aGridGivenItsCornersHoldsEveryPositionBetweenThem() {
+        SparseGrid<HexCoord, String> sized = SparseGrid.instantiateFullyObservable("Sized", hex(-2, 1), hex(1, 3));
+        assertTrue(sized.isEmpty());
+        assertNull(sized.get(hex(-2, 1)));
+        for (int r = 1; r <= 3; r++)
+            for (int q = -2; q <= 1; q++)
+                sized.set(hex(q, r), q + "," + r);
+        assertEquals(12, sized.size());
+        for (int r = 1; r <= 3; r++)
+            for (int q = -2; q <= 1; q++)
+                assertEquals(q + "," + r, sized.get(hex(q, r)));
+        assertEquals(hex(-2, 1), sized.sortedPositions().getFirst());
+        assertEquals(hex(1, 3), sized.sortedPositions().getLast());
+        assertEquals(sized, sized.copy());
+    }
+
+    @Test
+    public void aGridGivenItsCornersCanStillGrow() {
+        SparseGrid<HexCoord, String> sized = SparseGrid.instantiateFullyObservable("Sized", hex(0, 0), hex(1, 1));
+        sized.set(hex(1, 1), "a");
+        sized.set(hex(-1, 0), "b");
+        sized.set(hex(20, 30), "c");
+        assertEquals(Map.of(hex(1, 1), "a", hex(-1, 0), "b", hex(20, 30), "c"), sized.asMap());
+    }
+
+    @Test
+    public void cornersMustBeInOrder() {
+        assertThrows(IllegalArgumentException.class, () -> SparseGrid.instantiateFullyObservable("Grid", hex(0, 0), hex(-1, 3)));
+        assertThrows(IllegalArgumentException.class, () -> SparseGrid.instantiateFullyObservable("Grid", hex(0, 0), hex(3, -1)));
+    }
+
+    @Test
     public void positionsAreSortedOnRequest() {
         grid.set(hex(-2, 4), "d");
         grid.set(hex(-7, 1), "e");
