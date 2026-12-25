@@ -1,6 +1,7 @@
 # Windows: how to edit files
 
-(Copied from the tag-game-implement skill.)
+Python is not installed on every machine: check with `py --version` as well as `python --version` (`python` may be only
+the Microsoft Store stub). The Python notes below apply where it is; otherwise use the Edit tool.
 
 - **Write Java, JSON and scripts with the Write tool, and change them with the Edit tool.** Never pass source text
   through a Bash heredoc or a Python/sed string:
@@ -17,16 +18,13 @@
 - **Files written with the Write tool are LF**, while files checked out or edited in place are CRLF, so a new game's
   files end up mixed (President: new files LF, edited ones CRLF, and one file with both after a Python edit that
   assumed CRLF). A Python edit script opened with `newline=''` must detect each file's ending
-  (`'\r\n' in text`) rather than assume one. The clean-up stage normalises the game's files to CRLF.
-- **`rulebreaks.py` leaves every file it breaks CRLF.** It reads and writes in text mode, which on Windows writes
-  CRLF, and restores the file the same way - so an LF file (e.g. one just made with Write) is CRLF after the first
-  run that touches it. In Sueca a Python edit written for the LF file failed its assert after Phase A's run. Its
-  breaks JSON may use `\n` in `old`/`new` whatever the file's endings (text mode reads CRLF as `\n`).
+  (`'\r\n' in text`) rather than assume one.
 - **A Python edit script must assert that each text it replaces is found exactly once**
   (`assert text.count(old) == 1, old`) before writing anything. `str.replace` does nothing when the text is not
   there, so a mismatch is silent: in Scarto two Javadoc edits with the wrong indentation never happened, and were
   only noticed stages later.
-- **Check line endings only by counting bytes in Python** (`b.count(b'\r\n')` against `b.count(b'\n')`). The Read
+- **Check line endings only by counting bytes**: `b.count(b'\r\n')` against `b.count(b'\n')` in Python, or
+  `grep -c $'\r' <file>` against `wc -l <file>` in Git Bash. The Read
   tool does not show carriage returns, so a file read with it looks LF whatever it holds: in Rummy the comment-review
   sub-agent reported CRLF files as LF-only. Sub-agent briefs need not mention line endings; the Edit tool keeps them.
 - In PowerShell, quote dotted `-D` properties.

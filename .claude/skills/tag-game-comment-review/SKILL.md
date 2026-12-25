@@ -1,14 +1,14 @@
 ---
 name: tag-game-comment-review
-description: Final tidy-up of the comments in a newly implemented TAG game once all its stages and the code clean-up (tag-game-cleanup) are done - remove the scaffolding written between phases (plan/log references, phase labels, history), move logic out of Javadoc into the methods, and cut comments down to what the code does not already say.
+description: Final tidy-up of the comments in a newly implemented TAG game once its implementation and code clean-up are done - remove the scaffolding written between phases (plan/log references, phase labels, history), move logic out of Javadoc into the methods, and cut comments down to what the code does not already say.
 ---
 
 # TAG new game - comment review
 
 Writing comments freely *during* implementation is encouraged: they record intent, decisions and the phase in
 which something arrived, and that helps between phases. Once the game is finished much of that is scaffolding.
-This skill turns it into the comments a reader of the finished code needs. It is about comments only: the code has
-already been checked against house style by `tag-game-cleanup`, which runs first.
+This skill turns it into the comments a reader of the finished code needs. It is about comments only: run it
+after any clean-up of the code itself.
 
 ## The four checks that matter most - apply them to EVERY comment
 Most of what the user corrects is one of these. A grep for scaffolding finds almost none of it (Klaverjassen's
@@ -71,7 +71,7 @@ Delete, or cut back to what is left once these are removed:
 4. **Restating house rules that apply to every class.** e.g. "The card is identified by its value, not its position in
    the hand" on PlayCard, "must be equal by value because the action stack is hashed" on a sequence, "Data-only: all
    initialisation and rule logic lives in the forward model" on a GameState, "This is a view only - it holds no rules
-   and never changes the state" on a GUIManager. The guidelines say it once; the class does not need to justify
+   and never changes the state" on a GUIManager. The house style says it once; the class does not need to justify
    following them.
 5. **Justifying a statement by pointing at itself.** e.g. "players ranked by cards in hand - consistent with the
    blocked-game results" when that ranking *is* the blocked-game result. Cut the trailing clause.
@@ -80,7 +80,7 @@ Delete, or cut back to what is left once these are removed:
 7. **Stage 1 stub leftovers.** TODOs that point at the plan, copied `gametemplate` boilerplate Javadoc ("This class
    should hold a series of variables..."), empty stub comments.
 8. **Synonyms for things the code names.** Use the field's name: "draw deck" for `drawDeck` - in
-   comments and GUI text. (Identifiers are renamed to match by `tag-game-cleanup`.)
+   comments and GUI text.
 9. **Parameters referred to vaguely.** "(see dealerHitsSoft17)", "the doubleDown option" ->
    "BlackjackParameters.dealerHitsSoft17".
 10. **Implementation notes, or how the result is worked out, on Javadoc** (check 1 above) - public or private, class
@@ -121,15 +121,15 @@ Delete, or cut back to what is left once these are removed:
    field list gives them. Keep a Javadoc only for what neither the name nor the field list says: a side effect
    ("Also starts the first trick" on `setTrumpSuit`), or a non-obvious meaning ("the player's *team*" on
    `getGameScore`).
-19. **Style Review** Check the file "Comment Examples.txt" in the tag-game-comment-review skill directory for example of orginal comments, and how these were rewritten.
+19. **Style Review** Check the file "Comment Examples.txt" in this skill's directory for examples of original comments, and how these were rewritten.
 Keep:
 - the *why* behind a game-specific choice that the code cannot show (e.g. "the dealer is the last player, so player 0
   still plays first"; the source for a rule, e.g. Pagat) - on the Javadoc when it is part of the contract, inside the
   method when it is about the implementation ("FrenchCard numbers Aces as 14, so needs special-casing");
 - a Javadoc on a class or public method only where its name does not already say what it is or does (check 2, rule
   18), saying it in rule terms - e.g. the game state's teams and field list, a Parameters class's rules source;
-- "For testing only" on test hooks (required by the test guidelines);
-- in tests: rule arithmetic and the arranged position (test guideline F1/11), and arrangement-guard explanations. A
+- "For testing only" on test hooks;
+- in tests: rule arithmetic and the arranged position, and arrangement-guard explanations. A
   test class Javadoc says what is tested and the conventions of its arranged positions (e.g. "Hearts are trumps
   throughout") - not a restatement of the rules under test, which is check 1 again.
 Style: plain sentences, no marker prefixes, no changelog tone ("now", "new", "changed to"), no first person.
@@ -138,7 +138,13 @@ The rules text in `data/rules/<GameType>/` is in scope too: rules 5, 6, 8 and 12
 Shorter is better when nothing is lost - most edits are truncations or moves into the method.
 
 ## 2. Verify
-Moving comments rarely breaks anything, but a marker may have asked for a code change:
+Moving comments rarely breaks anything, but a marker may have asked for a code change.
+
+Maven is not installed on every machine, so check with `mvn -v`. Without it, compile with `javac` and run test classes
+with `org.junit.runner.JUnitCore`, with the dependencies from `target/TAG.jar` or `target/dependency` and the JUnit and
+Mockito jars from `~/.m2/repository` on the classpath. JUnitCore runs whole classes only: for single fmtester methods,
+use a small throwaway runner that calls `Request.method(Class, name)`. If the dependencies are not on the machine
+either, say which checks were not run.
 - `mvn -q -o test-compile "-Dmaven.test.skip=false"` from the repo root (quote dotted `-D` properties in PowerShell);
 - run every test class in `src/test/java/games/<name>/` (AGENTS.md "Running tests" - single classes, never the suite);
 - if a shared class changed, also run the test classes of every other game that uses it, and their fmtester methods;

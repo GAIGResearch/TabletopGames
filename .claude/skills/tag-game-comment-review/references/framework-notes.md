@@ -1,6 +1,6 @@
 # TAG framework notes for new games
 
-Paths are relative to the TAG repo root (parent of `claude_game_creator/`).
+Paths are relative to the TAG repo root.
 
 ## Key files
 | File | Why |
@@ -8,7 +8,7 @@ Paths are relative to the TAG repo root (parent of `claude_game_creator/`).
 | `AGENTS.md` | Build/test commands and test conventions (JUnit 4 + Mockito, `@Before`, run single test classes only, never the full suite). `CLAUDE.md` just redirects here. |
 | `src/main/java/gametemplate/GT*.java` | Templates to copy. `GTGameState` Javadoc is the main state-design guidance (redeterminisation, teams, tiebreaks, ordinal position, simultaneous play). |
 | `src/main/java/games/GameType.java` | Game registration enum; `Category` and `Mechanic` enums at the bottom. |
-| `src/main/java/core/components/` | `Deck`, `PartialObservableDeck`, `FrenchCard`, `Counter`, `Token`, `GridBoard`, `GraphBoard`. A board of squares of fixed size is a `GridBoard` (read by `get(x, y)`, a facade over a `SparseGrid`); a hex board, or one that grows as tiles are laid, is a `grid.SparseGrid` of `HexCoord`s or `SquareCoord`s with immutable values. |
+| `src/main/java/core/components/` | `Deck`, `PartialObservableDeck`, `FrenchCard`, `Counter`, `Token`, `GridBoard`, `GraphBoard`. A board of squares of fixed size is a `GridBoard` (read by `getElement(x, y)`, a facade over a `SparseGrid`); a hex board, or one that grows as tiles are laid, is a `grid.SparseGrid` of `HexCoord`s or `SquareCoord`s with immutable values. |
 | `src/main/java/utilities/DeterminisationUtilities.java` | Redeterminisation helper for `redeterminise(playerId)`. |
 | `games/poker/PokerForwardModel.java` | Creating a standard 52-card deck. |
 | `games/hearts/HeartsParameters.java` | Parameters for a FrenchCard game, incl. `TunableParameters`. |
@@ -182,13 +182,9 @@ Paths are relative to the TAG repo root (parent of `claude_game_creator/`).
   `equals`/`hashCode` (by name, player, executed). The subclass is a constructor passing a name, the player and a
   (stateless) lambda computing the actions, plus a `copy()` returning its own type. See `crazyeights/CZEStarterSuitNomination`,
   `wonders7/actions/BuildFromDiscard`.
-- **A sequence pushed from inside another action's `execute` is told about that action.** `StandardForwardModel._next`
-  executes the action, then passes it to the `_afterAction` of whatever is on top of the stack - skipping it only if
-  the action *is* that sequence. A `OneShotExtendedAction` pushed by, say, a `Move` therefore marks itself executed
-  straight away and the player never gets the choice. Override its `_afterAction` to count only its own decisions
-  (Hare and Tortoise's `DrawOrDiscardCarrots` passes on only a `ChewCarrot`). Until the `StandardForwardModel` fix
-  described in the previous bullet lands, the forward model's `_afterAction` also runs after that `Move`, so it
-  returns while `state.isActionInProgress()` (harmless once the fix is in).
+- **A sequence pushed from inside another action's `execute` is not told about that action.**
+  `StandardForwardModel._next` passes an action only to the sequence that was on top of the stack before the action
+  was executed, so the pushed sequence's `_afterAction` sees only its own decisions.
 - **A step with several decisions is one sequence that holds what has happened so far - never decided by inspecting
   the stack** (user's rule, Ventlife). Anti-pattern: an action (or the forward model) choosing what to do by checking
   what is on the action stack - `state.isActionInProgress()`, or `state.currentActionInProgress() instanceof X` - e.g.
@@ -382,5 +378,5 @@ Paths are relative to the TAG repo root (parent of `claude_game_creator/`).
   2-8, but its 35-card deck with 6 cards each only allows 5 players.
 
 ## Build
-- From `claude_game_creator/`: `mvn -q -f ..\pom.xml compile -o`.
+- From the repo root: `mvn -q -o compile`.
 - Tests are skipped by default; see AGENTS.md for compiling and running a single test class.

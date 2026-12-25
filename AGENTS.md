@@ -9,7 +9,7 @@ fuller architectural picture than the overview below.
 
 TAG (Tabletop Games Framework) is a Java benchmark for board/card game AI research. It provides a
 common API so that ~40 games and a range of AI agents can be run against each other, tuned, and
-analysed through a shared infrastructure. This fork (`Advisers` branch) adds **advisers** (players
+analysed through a shared infrastructure. This fork adds **advisers** (players
 that suggest moves to other players) and an **LLM** module that generates/uses heuristics via
 langchain4j.
 
@@ -64,9 +64,10 @@ beside the game.
 
 A game is the combination of four cooperating pieces, all in `core`:
 
-- **`AbstractGameState`** — all mutable game data. Implement `_copy(playerId)` (redeterminises hidden
-  info for that player's perspective), `_getAllComponents()`, `getGameScore()`, `_getHeuristicScore()`,
-  `_equals()`. State is the single source of truth; the forward model never holds game data.
+- **`AbstractGameState`** — all mutable game data. Implement `_copy(playerId)` (a faithful deep copy),
+  `redeterminise(playerId)` if the game has hidden information (reshuffles what that player cannot see),
+  `_getAllComponents()`, `getGameScore()`, `_getHeuristicScore()`, `_equals()`. State is the single source
+  of truth; the forward model never holds game data.
 - **`AbstractForwardModel`** — the rules engine. Implement `_setup()`, `_next(state, action)`,
   `_computeAvailableActions(state)`, `endPlayerTurn(state)`. Most games extend
   **`StandardForwardModel`** (only Pandemic still uses the legacy `AbstractGameStateWithTurnOrder`, via the rule-based forward model).
@@ -96,7 +97,7 @@ implementations under `players/`:
   learned-value, etc.) used to bias the search agents.
 - `decorators` (implement `IPlayerDecorator`) — wrap a player to **filter the action list** before it
   decides (e.g. forbidding action classes, epsilon-randomness).
-- `observers` — **the Advisers feature** (`Advisers` branch). `GameAdviser` is an `IGameListener`
+- `observers` — **the Advisers feature**. `GameAdviser` is an `IGameListener`
   composed of an `AbstractPlayer` (decides what is "best") plus an `IAdviceFilter` (decides *which*
   players are advised and *when* to intervene), writing advice to a file.
 
@@ -119,7 +120,7 @@ how tournaments and the GUI instantiate configurable players (see `json/players/
 
 `llm/` integrates langchain4j (OpenAI, Anthropic, Gemini, Mistral backends; see pom.xml). `JavaCoder`
 asks an LLM to write Java heuristic code; `GamePromptGenerator` builds game-state prompts;
-`StringHeuristic` compiles LLM-produced heuristic strings (uses `javaparser`). Requires provider API
+`players.heuristics.StringHeuristic` compiles LLM-produced heuristic strings (uses `javaparser`). Requires provider API
 keys in the environment.
 
 ## Config & data locations
@@ -179,7 +180,7 @@ Two patterns are in use — pick the one that fits:
    ```java
    Game game = GameType.CantStop.createGameInstance(3, 34, params);
    game.reset(players);
-   BGGameState state = (BGGameState) game.getGameState();
+   CantStopGameState state = (CantStopGameState) game.getGameState();
    ```
 
 2. **Direct instantiation** (preferred for tightly scoped unit tests):

@@ -28,22 +28,21 @@ bite in rules text:
 - **No self-justifying clauses** (rule 5), and **no synonyms** for what the code and the screen name (rule 8).
 - Plain sentences, no changelog tone ("now", "new"), no first person.
 
-And from the house style for talks (`Google Drive/Academia/Presentations/.claude/skills/slide-review/rules.md`,
-rule ids in brackets):
-- **Plain sentences** (D/4). Split at an em-dash and cut the aside; no stacked qualifiers, no clever compression.
-  Prefer a parenthesis to a trailing comma-clause (R/28).
-- **No "N noun, clause" pattern** (U/23): "Three tracks, each scored separately" -> "Each of the three tracks is
+And from the house style for talks:
+- **Plain sentences**. Split at an em-dash and cut the aside; no stacked qualifiers, no clever compression.
+  Prefer a parenthesis to a trailing comma-clause.
+- **No "N noun, clause" pattern**: "Three tracks, each scored separately" -> "Each of the three tracks is
   scored separately".
-- **Neutral tone** (C/3): no "simply", "obviously", "never X", nothing that blames the reader.
-- **No commentary about the page** (B/2): no "as you can see", "note that", "it is important to".
-- **One term per concept** (M/13), and the term the player sees on screen, not the one the code or the source uses.
-- **Nothing named before it is explained** (F/6), and every symbol on screen defined (S/20): "★ = target reached".
-- **Word choice** (J): no transactional metaphors ("buys"); not "carry", "pin" or "land" as verbs.
-- **No bold on a single word inside a sentence** (E/5); bold is for the key term that starts a paragraph.
-- **A table or prose for the same numbers, never both** (K/22).
-- **Centred text for short lines only** (G/19): the title. Everything else is left-aligned.
+- **Neutral tone**: no "simply", "obviously", "never X", nothing that blames the reader.
+- **No commentary about the page**: no "as you can see", "note that", "it is important to".
+- **One term per concept**, and the term the player sees on screen, not the one the code or the source uses.
+- **Nothing named before it is explained**, and every symbol on screen defined: "★ = target reached".
+- **Word choice**: no transactional metaphors ("buys"); not "carry", "pin" or "land" as verbs.
+- **No bold on a single word inside a sentence**; bold is for the key term that starts a paragraph.
+- **A table or prose for the same numbers, never both**.
+- **Centred text for short lines only**: the title. Everything else is left-aligned.
 
-Examples of rule/comment changes (before and after) are in `Comment Examples.txt` in this directory.
+Examples of rule/comment changes (before and after) are in `Comment Examples.txt` in the skill's directory (the parent of this one).
 
 ## Layout
 - **Never make the reader scroll right.** Scrolling down is fine. `RulesView` (below) wraps every line to its column
@@ -92,10 +91,10 @@ the top and follows links to headings. Add the tabs in one place only: adding th
 
 ## Check
 - `mvn -q -o test "-Dmaven.test.skip=false" -Dtest=RulesPagesTest` fills in every game's rules from its default
-  parameters, and fails on a name that is not a parameter.
+  parameters, and fails on a name that is not a parameter (without Maven, see SKILL.md, "Verify").
 - Fill the rules in for the non-default value of every parameter they read, so that each branch is seen:
   `RulesPages.load(GameType.<Game>, params)` after changing `params`, and read the HTML.
-- Render the Rules tab (or tabs) offscreen along with the game (gui-stage.md, step 5) and look at it: no horizontal
+- Render the Rules tab (or tabs) offscreen along with the game (`gui.StateRenderer.renderToImage`) and look at it: no horizontal
   scroll bar, no line wider than the pane, the start of the text visible at the top, and every link going somewhere.
   To see the whole page rather than the top of the scroll pane, find the `JEditorPane` inside each `RulesView`, set
   its width to the column's, and print it at its preferred height. Do this on the event thread
