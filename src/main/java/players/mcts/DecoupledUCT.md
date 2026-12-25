@@ -346,7 +346,8 @@ MCGS transposition path); a multi-entry map is left alone, since its keys are re
 ### 7.1 Gated in `MCTSParams._reset()`
 
 `decoupled` is silently forced to `false` when `opponentTreePolicy != OneTree` or
-`numDeterminizations > 1`. Every other opponent tree policy assumes one actor per node:
+a forest is used (`numDeterminizations > 1`, unless `information` is `Information_Set`, which builds
+a single tree and so can be decoupled). Every other opponent tree policy assumes one actor per node:
 
 | Feature | Why it cannot be decoupled as it stands                                                                                                                                                                   |
 |---|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -354,7 +355,7 @@ MCGS transposition path); a multi-entry map is left alone, since its keys are re
 | `MultiTree` | `MultiTreeNode` asserts that each player's current node belongs to that player.                                                                                                                           |
 | `OMA` / `OMA_All` | `OMATreeNode.backUp` walks the trajectory expecting the parent's `actionValues` to contain the action taken; those would be joint actions against component-keyed tables.                                 |
 | `MCGS` / `MCGSSelfOnly` | Not decoupled: the transposition map and its backup path are single-actor. There is no <br/>need for explicit decoupling here - we just need to make sure the state definition does not leak information. |
-| `numDeterminizations > 1` | `ForestNode` reads each sub-root's table for the primary player only and would silently ignore the others.                                                                                                |
+| Forest (`numDeterminizations > 1`) | `ForestNode` reads each sub-root's table for the primary player only and would silently ignore the others.                                                                                                |
 
 The clamp is in `_reset()`. Tests that set `MCTSParams` fields directly bypass it, which is why
 the default is `false` and the decoupled test classes set `decoupled = true` themselves.

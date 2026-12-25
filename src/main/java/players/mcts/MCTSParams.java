@@ -153,7 +153,8 @@ public class MCTSParams extends PlayerParameters {
         treePolicy = (MCTSEnums.TreePolicy) getParameterValue("treePolicy");
         selectionPolicy = (MCTSEnums.SelectionPolicy) getParameterValue("selectionPolicy");
         opponentTreePolicy = (MCTSEnums.OpponentTreePolicy) getParameterValue("opponentTreePolicy");
-        if(opponentTreePolicy == MCTSEnums.OpponentTreePolicy.MultiTree && numDeterminizations > 1)
+        numDeterminizations = (int) getParameterValue("numDeterminizations");
+        if (opponentTreePolicy == MCTSEnums.OpponentTreePolicy.MultiTree && usesForest())
         {
             System.out.println("Setting Opponent Tree Policy to OneTree as Perfect Information does not currently support MultiTree");
             opponentTreePolicy = MCTSEnums.OpponentTreePolicy.OneTree;
@@ -220,19 +221,27 @@ public class MCTSParams extends PlayerParameters {
         // We use the action heuristic anyway if FPU or pUCT or pruning is switched on
         useActionHeuristicForMoveOrdering = useActionHeuristicForMoveOrdering || useMASTAsActionHeuristic ||
                 ((firstPlayUrgency < 1_000_000 || pUCTTemperature < 10000.0 || progressiveWideningConstant > 1.0) && hasActionHeuristic());
-        numDeterminizations = (int) getParameterValue("numDeterminizations");
         perfectInformationPolicy = (MCTSEnums.PerfectInformationPolicy) getParameterValue("perfectInformationPolicy");
-        if (numDeterminizations > 1) {
+        if (usesForest()) {
+            // the budget is shared between the trees
             budget = budget / numDeterminizations;
         }
         DDAGameThreshold = (double) getParameterValue("DDAGameThreshold");
         DDAMoveThreshold = (double) getParameterValue("DDAMoveThreshold");
         decoupled = (boolean) getParameterValue("decoupled");
-        if (decoupled && (opponentTreePolicy != OneTree || numDeterminizations > 1)) {
+        if (decoupled && (opponentTreePolicy != OneTree || usesForest())) {
             // Decoupling only ever engages on a simultaneous turn, and every opponent tree policy
             // other than OneTree assumes one actor per node.
             decoupled = false;
         }
+    }
+
+    /**
+     * Whether each determinisation is searched in a separate tree (see ForestNode).
+     * Information_Set also uses numDeterminizations, but builds just one tree from all of them.
+     */
+    public boolean usesForest() {
+        return numDeterminizations > 1 && information != Information_Set;
     }
 
     public boolean hasActionHeuristic() {

@@ -38,8 +38,9 @@ public class PIMCTSTreeStatsTest {
     static List<MCTSPlayer> agents(IStateKey tightInfoKey) {
         return List.of(
                 agent("ISMCTS", Map.of()),
-                agent("FlatMC", Map.of("numDeterminizations", 3, "maxTreeDepth", 1)),
-                agent("PIMCTS", Map.of("numDeterminizations", 3)),
+                agent("FlatMC", Map.of("numDeterminizations", 3, "information", MCTSEnums.Information.Open_Loop, "maxTreeDepth", 1)),
+                agent("PIMCTS", Map.of("numDeterminizations", 3, "information", MCTSEnums.Information.Open_Loop)),
+                agent("ISMCTS_3", Map.of("numDeterminizations", 3)),
                 agent("MCGS", Map.of("opponentTreePolicy", MCTSEnums.OpponentTreePolicy.MCGS, "MCGSStateKey", tightInfoKey)));
     }
 
@@ -65,7 +66,7 @@ public class PIMCTSTreeStatsTest {
             String context = gameType + " " + agent;
             List<Map<String, String>> rows = treeStats(gameType, nPlayers, byTeam, agent);
             assertFalse(context, rows.isEmpty());
-            boolean forest = agent.getParameters().numDeterminizations > 1;
+            boolean forest = agent.getParameters().usesForest();
             for (Map<String, String> row : rows) {
                 assertEquals(context, agent.toString(), row.get("PlayerType"));
                 assertTrue(context, Double.parseDouble(row.get("ActionsAtRoot")) > 1);

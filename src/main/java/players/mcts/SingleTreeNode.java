@@ -406,6 +406,8 @@ public class SingleTreeNode {
 
         // Tracking number of iterations for iteration budget
         int numIters = 0;
+        // Only used for Information_Set with numDeterminizations > 1
+        List<AbstractGameState> determinisations = new ArrayList<>();
         boolean stop = false;
         while (!stop) {
             // before each search iteration, we reset the forward model (and its decorators)
@@ -422,7 +424,19 @@ public class SingleTreeNode {
                 case Information_Set:
                     if (redeterminisationPlayer == -1)
                         redeterminisationPlayer = decisionPlayer;
-                    setActionsFromOpenLoopState(state.copy(redeterminisationPlayer));
+                    if (params.numDeterminizations > 1) {
+                        // Each determinisation is created when first needed, so that none are wasted if the budget runs
+                        // out during the first cycle, and the time taken counts towards a time budget
+                        if (determinisations.size() < params.numDeterminizations) {
+                            determinisations.add(state.copy(redeterminisationPlayer));
+                            copyCount++;
+                        }
+                        // The iteration changes the state it is given, so it needs its own copy. This keeps the hidden
+                        // information, but has a new random seed (so later dice rolls and shuffles will vary)
+                        setActionsFromOpenLoopState(determinisations.get(numIters % params.numDeterminizations).copy());
+                    } else {
+                        setActionsFromOpenLoopState(state.copy(redeterminisationPlayer));
+                    }
                     copyCount++;
                     break;
             }

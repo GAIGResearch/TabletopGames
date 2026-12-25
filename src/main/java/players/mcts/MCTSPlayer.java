@@ -259,7 +259,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             if (getParameters().opponentTreePolicy == MultiTree)
                 root = new MultiTreeNode(this, gameState, rnd);
             else {
-                if(getParameters().numDeterminizations > 1)
+                if (getParameters().usesForest())
                 {
                     root = new ForestNode(this, gameState, rnd);
                 }

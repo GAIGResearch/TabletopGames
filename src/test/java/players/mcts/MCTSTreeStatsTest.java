@@ -108,7 +108,7 @@ public class MCTSTreeStatsTest {
 
     @Test
     public void piMCTSPoolsActionValuesOverDeterminisations() throws Exception {
-        Table table = treeStats(GameType.GoFish, 3, Map.of("numDeterminizations", 3,
+        Table table = treeStats(GameType.GoFish, 3, Map.of("numDeterminizations", 3, "information", MCTSEnums.Information.Open_Loop,
                 "perfectInformationPolicy", MCTSEnums.PerfectInformationPolicy.AverageValue), new PIMCTSMetrics.TreeStats());
         actingPlayerMatchesBestActionValue(table);
         for (Row row : table) {
