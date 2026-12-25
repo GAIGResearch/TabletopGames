@@ -14,6 +14,35 @@ import java.util.stream.Collectors;
 public class MCTSMetrics implements IMetricsCollection {
 
 
+    /** The total work done for each decision, including any nested searches */
+    public static class SearchWork extends AbstractMetric {
+        @Override
+        protected boolean _run(MetricsGameListener listener, Event e, Map<String, Object> records) {
+            if (!(listener.getGame().getPlayers().get(e.playerID) instanceof MCTSPlayer player)
+                    || e.actions == null || e.actions.size() <= 1) return false;
+            SingleTreeNode root = player.getRoot();
+            if (root != null && root.state != null && root.state.getGameTick() != e.state.getGameTick()) return false;
+            records.put("PlayerID", e.playerID);
+            records.put("TotalFMCalls", root == null ? 0 : root.getFMCalls());
+            records.put("TotalCopyCalls", root == null ? 0 : root.getCopyCalls());
+            records.put("NestedDecisions", root == null ? 0 : root.budget.getNestedDecisions());
+            records.put("NestedFallbacks", root == null ? 0 : root.budget.getNestedFallbacks());
+            records.put("CompletedCRNBatches", root == null ? 0 : root.getCompletedCRNBatches());
+            records.put("UsedFlatFallback", root != null && root.usedFlatFallback() ? 1 : 0);
+            return true;
+        }
+
+        @Override public Set<IGameEvent> getDefaultEventTypes() {
+            return Set.of(Event.GameEvent.ACTION_CHOSEN);
+        }
+
+        @Override public Map<String, Class<?>> getColumns(int nPlayersPerGame, Set<String> playerNames) {
+            return Map.of("PlayerID", Integer.class, "TotalFMCalls", Integer.class, "TotalCopyCalls", Integer.class,
+                    "NestedDecisions", Integer.class, "NestedFallbacks", Integer.class, "CompletedCRNBatches", Integer.class,
+                    "UsedFlatFallback", Integer.class);
+        }
+    }
+
     public static class TreeStats extends AbstractMetric {
 
         @Override
@@ -88,8 +117,8 @@ public class MCTSMetrics implements IMetricsCollection {
                 }
                 records.put("ActionsAtRoot", root.getActionValues().size());
                 records.put("ActionsConsidered", actionsConsidered.size());
-                records.put("fmCalls", mctsPlayer.root.fmCallsCount / visits);
-                records.put("copyCalls", mctsPlayer.root.copyCount / visits);
+                records.put("fmCalls", mctsPlayer.root.getFMCalls() / visits);
+                records.put("copyCalls", mctsPlayer.root.getCopyCalls() / visits);
                 records.put("time", mctsPlayer.root.timeTaken);
                 records.put("initTime", mctsPlayer.root.initialisationTimeTaken);
                 return true;

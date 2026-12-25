@@ -39,6 +39,7 @@ public class MultiTreeNode extends SingleTreeNode {
         // TODO: implement this (not too difficult, but some tricky bits as we shift from tree to rollout and back again)
 
         this.rnd = rnd;
+        this.budget = player.getSearchBudget(); // shared by the trees of all players
         mctsPlayer = player;
         // only root node (this) maintains MAST statistics
         MASTStatistics = new ArrayList<>();
@@ -47,12 +48,13 @@ public class MultiTreeNode extends SingleTreeNode {
         instantiate(null, null, state);
 
         roots = new SingleTreeNode[state.getNPlayers()];
-        roots[this.decisionPlayer] = SingleTreeNode.createRootNode(player, state, rnd, player.getFactory());
+        roots[this.decisionPlayer] = SingleTreeNode.createRootNode(player, state, rnd, player.getFactory(), budget);
         if (params.paranoid)
             roots[this.decisionPlayer].paranoidPlayer = decisionPlayer;
         currentLocation = new SingleTreeNode[state.getNPlayers()];
         currentLocation[this.decisionPlayer] = roots[decisionPlayer];
     }
+
     /**
      * oneSearchIteration() implements the strategy for tree search (plus expansion, rollouts, backup and so on)
      * Its result is purely stored in the tree generated from root
@@ -87,7 +89,8 @@ public class MultiTreeNode extends SingleTreeNode {
             int currentActor = currentState.getCurrentPlayer();
             if (roots[currentActor] == null) {
                 // their first action in search; set a root for their tree
-                SingleTreeNode pseudoRoot = SingleTreeNode.createRootNode(mctsPlayer, currentState.copy(), rnd, mctsPlayer.getFactory());
+                SingleTreeNode pseudoRoot = SingleTreeNode.createRootNode(mctsPlayer, currentState.copy(), rnd, mctsPlayer.getFactory(), budget);
+                budget.recordCopy();
                 pseudoRoot.decisionPlayer = currentActor;
                 if (params.paranoid)
                     pseudoRoot.paranoidPlayer = decisionPlayer;
@@ -109,7 +112,7 @@ public class MultiTreeNode extends SingleTreeNode {
                 if (availableActions.isEmpty())
                     throw new AssertionError("We should always have something to choose from");
 
-                AbstractAction chosen = agent.getAction(currentState, availableActions);
+                AbstractAction chosen = rolloutAction(agent, currentState, availableActions);
                 if (debug)
                     System.out.printf("Rollout action chosen for P%d - %s %n", currentActor, chosen);
 

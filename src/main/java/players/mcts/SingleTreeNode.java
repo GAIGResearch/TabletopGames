@@ -30,9 +30,17 @@ public class SingleTreeNode {
     protected MCTSParams params;
     protected AbstractForwardModel forwardModel;
     protected Random rnd;
-    // Number of FM calls and State copies up until this node
-    protected int fmCallsCount;
-    protected int copyCount;
+    // The budget for this decision (only set on root nodes)
+    SearchBudget budget;
+    // the root action to be tried in the current iteration if using commonRandomNumbers (otherwise null)
+    private AbstractAction crnRootAction;
+    private Set<AbstractAction> crnRootActions;
+    // action values after the last complete batch, when all actions had been tried with the same random seeds.
+    // Before the first complete batch these are the values from the flat fallback (if there is one)
+    Map<AbstractAction, Double> crnValues = Map.of();
+    private int completedCRNBatches;
+    // if true, then this search is for MCTSParams.flatFallbackBatches, and uses random actions instead of nested search
+    boolean flatFallback;
     protected int paranoidPlayer = -1;
     // Action taken to reach this node
     // In vanilla MCTS this will likely be an action taken by some other player (not the decisionPlayer at this node)
@@ -86,7 +94,13 @@ public class SingleTreeNode {
 
     // Called in tree expansion
     public static SingleTreeNode createRootNode(MCTSPlayer player, AbstractGameState state, Random rnd, Supplier<? extends SingleTreeNode> factory) {
+        return createRootNode(player, state, rnd, factory, player.getSearchBudget());
+    }
+
+    static SingleTreeNode createRootNode(MCTSPlayer player, AbstractGameState state, Random rnd,
+                                         Supplier<? extends SingleTreeNode> factory, SearchBudget budget) {
         SingleTreeNode retValue = factory.get();
+        retValue.budget = budget;
         retValue.factory = factory;
         retValue.decisionPlayer = state.getCurrentPlayer();
         retValue.params = player.getParameters();
@@ -108,7 +122,6 @@ public class SingleTreeNode {
     }
 
     protected void instantiate(SingleTreeNode parent, AbstractAction actionToReach, AbstractGameState rootState) {
-        this.fmCallsCount = 0;
         this.parent = parent;
         this.root = parent == null ? this : parent.root;
         this.params = root.params;
@@ -120,7 +133,7 @@ public class SingleTreeNode {
             // however this is only used at the root - and we can switch the copy off for other nodes for performance
             // these master copies *are* required if we want to do something funky with the final tree, and gather
             // features from the nodes - if we are gathering Expert Iteration data or Learning an Advantage function
-            root.copyCount++;
+            root.budget.recordCopy();
             this.state = rootState.copy();
         } else {
             this.state = rootState;
@@ -269,6 +282,10 @@ public class SingleTreeNode {
     protected void setActionsForPlayer(AbstractGameState actionState, int actingPlayer) {
         PlayerDecisionStats pds = statsFor(actingPlayer);
         pds.actionsFromOpenLoopState = forwardModel.computeAvailableActions(actionState, params.actionSpace, actingPlayer);
+        if (this == root && actingPlayer == decisionPlayer && crnRootActions != null) {
+            pds.actionsFromOpenLoopState = new ArrayList<>(pds.actionsFromOpenLoopState);
+            pds.actionsFromOpenLoopState.removeIf(action -> !crnRootActions.contains(action));
+        }
         //      System.out.printf("Setting OLS actions for P%d (%d)%n%s%n", actingPlayer, actionState.getCurrentPlayer(),
 //                pds.actionsFromOpenLoopState.stream().map(a -> "\t" + a.toString() + "\n").collect(joining()));
         if (new HashSet<>(pds.actionsFromOpenLoopState).size() != pds.actionsFromOpenLoopState.size())
@@ -387,69 +404,137 @@ public class SingleTreeNode {
             pds.regretMatchingAverage.clear();
     }
 
+    /** The action chosen by the rollout policy or opponent model */
+    protected AbstractAction rolloutAction(AbstractPlayer agent, AbstractGameState trajectory, List<AbstractAction> actions) {
+        if (actions.size() > 1 && agent instanceof MCTSPlayer nested) {
+            if (root.flatFallback)
+                return actions.get(nested.getRnd().nextInt(actions.size()));
+            if (root.budget.isExhausted()) {
+                root.budget.recordNestedDecision(true);
+                return actions.get(root.rnd.nextInt(actions.size()));
+            }
+            // a nested search uses a copy, so that it does not change the hidden information in this trajectory
+            int actor = trajectory.getCurrentPlayer();
+            int perspective = nested.getParameters().information == MCTSEnums.Information.Information_Set
+                    && trajectory.getCoreGameParameters().partialObservable ? actor : -1;
+            AbstractGameState observation = trajectory.copy(perspective, root.rnd.nextLong());
+            root.budget.recordCopy();
+            root.budget.recordNestedDecision(false);
+            return nested.getNestedAction(observation, actions, root.budget, forwardModel);
+        }
+        return agent.getAction(trajectory, actions);
+    }
+
+    public int getCompletedCRNBatches() { return completedCRNBatches; }
+
+    boolean usedFlatFallback() {
+        return completedCRNBatches == 0 && !crnValues.isEmpty();
+    }
+
+    /** Includes the calls made in any nested searches */
+    public int getFMCalls() {
+        return root.budget.getFMCalls();
+    }
+
+    /** Includes the copies made in any nested searches */
+    public int getCopyCalls() {
+        return root.budget.getCopyCalls();
+    }
+
+    public OptionalDouble getCRNValue(AbstractAction action) {
+        Double value = crnValues.get(action);
+        return value == null ? OptionalDouble.empty() : OptionalDouble.of(value);
+    }
+
+    void restrictCRNRootActions(List<AbstractAction> actions) {
+        crnRootActions = new LinkedHashSet<>(actions);
+        PlayerDecisionStats stats = statsFor(decisionPlayer);
+        stats.actionsFromOpenLoopState = new ArrayList<>(stats.actionsFromOpenLoopState);
+        stats.actionsFromOpenLoopState.removeIf(action -> !crnRootActions.contains(action));
+        stats.actionValues.keySet().retainAll(crnRootActions);
+        children.keySet().retainAll(crnRootActions);
+    }
+
+    // Separate seeds mean that, for example, an extra decision in a rollout does not change later game events
+    private record CRNSeeds(long determinisation, long chance, long tree, long rollout, long opponent) {
+        CRNSeeds(Random random) {
+            this(random.nextLong(), random.nextLong(), random.nextLong(), random.nextLong(), random.nextLong());
+        }
+    }
+
+    private void prepareCRNIteration(CRNSeeds seeds) {
+        rnd.setSeed(seeds.tree);
+        AbstractPlayer rollout = params.getRolloutStrategy();
+        AbstractPlayer opponent = params.getOpponentModel();
+        rollout.getRnd().setSeed(seeds.rollout);
+        if (opponent != rollout) opponent.getRnd().setSeed(seeds.opponent);
+        int perspective = params.information == MCTSEnums.Information.Information_Set
+                && state.getCoreGameParameters().partialObservable ? (redeterminisationPlayer == -1 ? decisionPlayer : redeterminisationPlayer) : -1;
+        AbstractGameState trajectory = state.copy(perspective, seeds.determinisation);
+        budget.recordCopy();
+        trajectory.getRnd().setSeed(seeds.chance);
+        setActionsFromOpenLoopState(trajectory);
+        if (!getActionsFromOpenLoopState(decisionPlayer).contains(crnRootAction)) {
+            throw new IllegalArgumentException("Common random numbers require root actions to remain legal in each determinisation");
+        }
+    }
+
     /**
      * Performs full MCTS search, using the defined budget limits.
      */
     public void mctsSearch(long initialisationTime) {
         initialiseRootMetrics();
         initialisationTimeTaken = initialisationTime;
-        // Variables for tracking time budget
-        double avgTimeTaken;
-        long remaining;
-        int remainingLimit = params.breakMS;
         ElapsedCpuTimer elapsedTimer = new ElapsedCpuTimer();
-        if (params.budgetType == BUDGET_TIME) {
-            elapsedTimer.setMaxTimeMillis(params.budget - initialisationTime);
-        }
 
         // TODO STORE THE ORIGINAL DECORATORS HERE
 
         // Tracking number of iterations for iteration budget
         int numIters = 0;
-        boolean stop = false;
-        while (!stop) {
+        int samplesPerAction = flatFallback ? params.flatFallbackBatches : params.samplesPerAction;
+        List<AbstractAction> initialActions = params.commonRandomNumbers || samplesPerAction > 0
+                ? new ArrayList<>(getActionsFromOpenLoopState(decisionPlayer)) : List.of();
+        long sampleLimit = samplesPerAction > 0 ? (long) samplesPerAction * initialActions.size() : Long.MAX_VALUE;
+        if (params.commonRandomNumbers && initialActions.isEmpty()) throw new IllegalArgumentException("Common random numbers require root actions");
+        Random crnRandom = params.commonRandomNumbers ? new Random(rnd.nextLong()) : null;
+        CRNSeeds crnSeeds = null;
+        do {
             // before each search iteration, we reset the forward model (and its decorators)
             forwardModel.reset();
 
-            switch (params.information) {
-                case Closed_Loop:
-                    setActionsFromOpenLoopState(state);
-                    break;
-                case Open_Loop:
+            if (params.commonRandomNumbers) {
+                int slot = numIters % initialActions.size();
+                if (slot == 0) {
+                    Collections.shuffle(initialActions, crnRandom);
+                    crnSeeds = new CRNSeeds(crnRandom);
+                }
+                crnRootAction = initialActions.get(slot);
+                prepareCRNIteration(crnSeeds);
+            } else switch (params.information) {
+                case Closed_Loop -> setActionsFromOpenLoopState(state);
+                case Open_Loop -> {
                     setActionsFromOpenLoopState(state.copy());
-                    copyCount++;
-                    break;
-                case Information_Set:
-                    if (redeterminisationPlayer == -1)
-                        redeterminisationPlayer = decisionPlayer;
+                    budget.recordCopy();
+                }
+                case Information_Set -> {
+                    if (redeterminisationPlayer == -1) redeterminisationPlayer = decisionPlayer;
                     setActionsFromOpenLoopState(state.copy(redeterminisationPlayer));
-                    copyCount++;
-                    break;
+                    budget.recordCopy();
+                }
             }
             // Selection + expansion: navigate tree until a node not fully expanded is found, add a new node to the tree
             oneSearchIteration();
 
             // Finished iteration
             numIters++;
-            // Check stopping condition
-            PlayerConstants budgetType = params.budgetType;
-            if (budgetType == BUDGET_TIME) {
-                // Time budget
-                remaining = elapsedTimer.remainingTimeMillis();
-                avgTimeTaken = (double) elapsedTimer.elapsedMillis() / numIters;
-                stop = remaining <= 2 * avgTimeTaken || remaining <= remainingLimit;
-            } else if (budgetType == BUDGET_ITERATIONS) {
-                // Iteration budget
-                stop = numIters >= params.budget;
-            } else if (budgetType == BUDGET_FM_CALLS) {
-                // FM calls budget
-                stop = fmCallsCount > params.budget || numIters > params.budget;
-            } else if (budgetType == BUDGET_COPY_CALLS) {
-                stop = copyCount > params.budget || numIters > params.budget;
-            } else if (budgetType == BUDGET_FMANDCOPY_CALLS) {
-                stop = (copyCount + fmCallsCount) > params.budget || numIters > params.budget;
+            if (params.commonRandomNumbers && numIters % initialActions.size() == 0) {
+                completedCRNBatches++;
+                Map<AbstractAction, Double> values = new LinkedHashMap<>();
+                for (AbstractAction action : initialActions) values.put(action, getValue(action));
+                crnValues = values;
             }
-        }
+        } while (numIters < sampleLimit && !budget.isFinished(numIters, elapsedTimer));
+        crnRootAction = null;
         timeTaken = elapsedTimer.elapsedMillis();
     }
 
@@ -727,7 +812,7 @@ public class SingleTreeNode {
             root.actionsInTree.add(new Pair<>(actingPlayer, act));
         }
         forwardModel.next(gs, act.copy());
-        root.fmCallsCount++;
+        root.budget.recordFMCall();
         if (params.opponentTreePolicy != MultiTree &&
                 params.opponentTreePolicy.selfOnlyTree &&
                 gs.getCurrentPlayer() != decisionPlayer)
@@ -749,7 +834,7 @@ public class SingleTreeNode {
             List<AbstractAction> availableActions = forwardModel.computeAvailableActions(gs, params.actionSpace);
             if (availableActions.isEmpty())
                 throw new AssertionError("Should always have at least one action possible..." + (action != null ? " Last action: " + action : ""));
-            action = oppModel.getAction(gs, availableActions);
+            action = rolloutAction(oppModel, gs, availableActions);
             if (inRollout) {
                 root.actionsInRollout.add(new Pair<>(gs.getCurrentPlayer(), action));
                 lastActorInRollout = gs.getCurrentPlayer();
@@ -757,7 +842,7 @@ public class SingleTreeNode {
                 lastTurnInRollout = gs.getTurnCounter();
             }
             forwardModel.next(gs, action);
-            root.fmCallsCount++;
+            root.budget.recordFMCall();
         }
     }
 
@@ -870,8 +955,10 @@ public class SingleTreeNode {
      * into a SimultaneousAction.
      */
     protected AbstractAction jointTreePolicyAction(boolean explore) {
-        if (!isMultiActor())
+        if (!isMultiActor()) {
+            if (this == root && crnRootAction != null) return crnRootAction;
             return treePolicyAction(decisionPlayer, explore);
+        }
         Map<Integer, AbstractAction> choices = new LinkedHashMap<>();
         for (int p : actingPlayers)
             choices.put(p, treePolicyAction(p, explore));
@@ -1145,7 +1232,7 @@ public class SingleTreeNode {
                 // model at each action. Hence the current state on the node is the one we have been using up to now.
                 /// Hence we do not need to copy it.
                 rolloutState = state.copy();
-                root.copyCount++;
+                root.budget.recordCopy();
             }
 
             AbstractAction next = null;
@@ -1155,7 +1242,7 @@ public class SingleTreeNode {
                     throw new AssertionError("No actions available in rollout!" + (next != null ? " Last action: " + next : ""));
                 }
                 AbstractPlayer agent = rolloutState.getCurrentPlayer() == root.decisionPlayer ? params.getRolloutStrategy() : params.getOpponentModel();
-                next = agent.getAction(rolloutState, availableActions);
+                next = rolloutAction(agent, rolloutState, availableActions);
                 advanceState(rolloutState, next, true);
             }
         }
@@ -1539,7 +1626,10 @@ public class SingleTreeNode {
                 if (!statsFor(decisionPlayer).actionValues.containsKey(action)) {
                     throw new AssertionError("Hashcode / equals contract issue for " + action);
                 }
-                double childValue = getValue(action);
+                // CRN and nested searches may stop before every action has been tried
+                if ((params.commonRandomNumbers || budget.isNested()) && crnValues.isEmpty()
+                        && nVisits > 0 && statsFor(decisionPlayer).actionValues.get(action).nVisits == 0) continue;
+                double childValue = crnValues.getOrDefault(action, getValue(action));
                 // Apply small noise to break ties randomly
                 childValue = noise(childValue, params.noiseEpsilon, rnd.nextDouble());
 
@@ -1714,7 +1804,7 @@ public class SingleTreeNode {
                     .collect(joining(", "));
         }
         retValue.append(String.format("%d total visits, value %s, with %d children, %d actions, depth %d, FMCalls %d: \n",
-                nVisits, valueString, children.size(), nActions, depth, fmCallsCount));
+                nVisits, valueString, children.size(), nActions, depth, getFMCalls()));
         for (int p : players) {
             PlayerDecisionStats pds = statsFor(p);
             if (isMultiActor())

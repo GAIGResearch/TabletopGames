@@ -28,6 +28,14 @@ public class MCTSParams extends PlayerParameters {
     public double K = 1.0;
     public int rolloutLength = 1000; // effectively to end of game
     public boolean rolloutLengthPerPlayer = false;  // if true, then rolloutLength is multiplied by the number of players
+    // if true, then iterations are run in batches that try each root action once, with the same random seeds for each.
+    // This reduces the variance of the difference in value between actions
+    public boolean commonRandomNumbers = false;
+    // if positive, then the search stops after this number of iterations per root action (or earlier if the budget is used)
+    public int samplesPerAction = 0;
+    // the number of batches to run without nested search, to be used if the main search does not complete a batch.
+    // Only used with commonRandomNumbers, an MCTS rollout policy or opponent model, and a budgetType other than BUDGET_ITERATIONS
+    public int flatFallbackBatches = 0;
     public int maxTreeDepth = 1000; // effectively no limit
     public MCTSEnums.Information information = Information_Set;  // this should be the default in TAG, given that most games have hidden information
     public MCTSEnums.MASTType MAST = None;
@@ -89,6 +97,9 @@ public class MCTSParams extends PlayerParameters {
         addTunableParameter("exp3Boltzmann", 0.1);
         addTunableParameter("rolloutLength", 1000, Arrays.asList(0, 3, 10, 30, 100, 1000));
         addTunableParameter("rolloutLengthPerPlayer", false);
+        addTunableParameter("commonRandomNumbers", false, Arrays.asList(false, true));
+        addTunableParameter("samplesPerAction", 0, Arrays.asList(0, 1, 10, 100));
+        addTunableParameter("flatFallbackBatches", 0, Arrays.asList(0, 1, 2));
         addTunableParameter("maxTreeDepth", 1000, Arrays.asList(1, 3, 10, 30, 100, 1000));
         addTunableParameter("rolloutIncrementType", TICK, Arrays.asList(MCTSEnums.RolloutIncrement.values()));
         addTunableParameter("rolloutType", RANDOM, Arrays.asList(MCTSEnums.Strategies.values()));
@@ -145,6 +156,9 @@ public class MCTSParams extends PlayerParameters {
         rolloutLength = (int) getParameterValue("rolloutLength");
         rolloutLengthPerPlayer = (boolean) getParameterValue("rolloutLengthPerPlayer");
         maxTreeDepth = (int) getParameterValue("maxTreeDepth");
+        commonRandomNumbers = (boolean) getParameterValue("commonRandomNumbers");
+        samplesPerAction = (int) getParameterValue("samplesPerAction");
+        flatFallbackBatches = (int) getParameterValue("flatFallbackBatches");
         rolloutIncrementType = (MCTSEnums.RolloutIncrement) getParameterValue("rolloutIncrementType");
         rolloutType = (MCTSEnums.Strategies) getParameterValue("rolloutType");
         rolloutTermination = (MCTSEnums.RolloutTermination) getParameterValue("rolloutTermination");
@@ -152,6 +166,10 @@ public class MCTSParams extends PlayerParameters {
         information = (MCTSEnums.Information) getParameterValue("information");
         treePolicy = (MCTSEnums.TreePolicy) getParameterValue("treePolicy");
         selectionPolicy = (MCTSEnums.SelectionPolicy) getParameterValue("selectionPolicy");
+        if (commonRandomNumbers && selectionPolicy == MCTSEnums.SelectionPolicy.ROBUST) {
+            // all root actions have the same number of visits
+            selectionPolicy = SIMPLE;
+        }
         opponentTreePolicy = (MCTSEnums.OpponentTreePolicy) getParameterValue("opponentTreePolicy");
         if(opponentTreePolicy == MCTSEnums.OpponentTreePolicy.MultiTree && numDeterminizations > 1)
         {

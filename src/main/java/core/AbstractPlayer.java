@@ -55,6 +55,7 @@ public abstract class AbstractPlayer {
      * First of all this applies any decorators to the list of possible actions.
      * Then we choose one (delegating to the _getAction() implemented by the AbstractPlayer subclass)
      * Then we apply any decorators to the chosen action.
+     * The random number generator of the gameState is left unchanged by this call.
      */
     public final AbstractAction getAction(AbstractGameState gameState, List<AbstractAction> observedActions) {
         for (IPlayerDecorator decorator : decorators) {
@@ -62,11 +63,17 @@ public abstract class AbstractPlayer {
         }
         AbstractAction action = switch (observedActions.size()) {
             case 0 -> throw new AssertionError("No actions available for player " + this);
-            case 1 -> observedActions.get(0);
+            case 1 -> observedActions.getFirst();
             default -> {
-                // we then use our Random for any random choices
+                // we use our Random for any random choices, and then restore the state's own Random so that
+                // subsequent game events (on a rollout, or on the live game state) are not driven by this player
+                Random gameRnd = gameState.rnd;
                 gameState.rnd = this.rnd;
-                yield _getAction(gameState, observedActions);
+                try {
+                    yield _getAction(gameState, observedActions);
+                } finally {
+                    gameState.rnd = gameRnd;
+                }
             }
         };
         for (IPlayerDecorator decorator : decorators) {
