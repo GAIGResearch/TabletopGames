@@ -166,6 +166,10 @@ public class MCTSParams extends PlayerParameters {
         information = (MCTSEnums.Information) getParameterValue("information");
         treePolicy = (MCTSEnums.TreePolicy) getParameterValue("treePolicy");
         selectionPolicy = (MCTSEnums.SelectionPolicy) getParameterValue("selectionPolicy");
+        if (commonRandomNumbers && selectionPolicy == MCTSEnums.SelectionPolicy.ROBUST) {
+            // all root actions have the same number of visits
+            selectionPolicy = SIMPLE;
+        }
         opponentTreePolicy = (MCTSEnums.OpponentTreePolicy) getParameterValue("opponentTreePolicy");
         if(opponentTreePolicy == MCTSEnums.OpponentTreePolicy.MultiTree && numDeterminizations > 1)
         {

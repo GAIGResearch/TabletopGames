@@ -84,6 +84,21 @@ public class NestedMCTSTest {
         assertEquals(4, root.getFMCalls());
     }
 
+    @Test public void robustSelectionIsNotUsedWithCommonRandomNumbers() {
+        MCTSParams params = params(20, 10, PlayerConstants.BUDGET_ITERATIONS, 1000);
+        params.setParameterValue("selectionPolicy", MCTSEnums.SelectionPolicy.ROBUST);
+        assertEquals(MCTSEnums.SelectionPolicy.SIMPLE, params.selectionPolicy);
+        assertEquals(MCTSEnums.SelectionPolicy.SIMPLE, ((MCTSParams) params.copy()).selectionPolicy);
+        Fixture f = ttt(params);
+        AbstractAction chosen = f.player.getAction(f.state, f.actions);
+        var root = f.player.getRoot();
+        double best = f.actions.stream().mapToDouble(a -> root.getCRNValue(a).orElseThrow()).max().orElseThrow();
+        assertEquals(best, root.getCRNValue(chosen).orElseThrow(), 1e-4);
+
+        params.setParameterValue("commonRandomNumbers", false);
+        assertEquals(MCTSEnums.SelectionPolicy.ROBUST, params.selectionPolicy);
+    }
+
     @Test public void crnRootCanUseUcbBelowIt() {
         MCTSParams params = params(3, 1, PlayerConstants.BUDGET_ITERATIONS, 100);
         params.setParameterValue("maxTreeDepth", 3);
@@ -283,12 +298,27 @@ public class NestedMCTSTest {
         Fixture f = ttt(params);
         var root = choose(f);
         assertBudgetUsed(25, root.getFMCalls());
-        assertEquals(1, root.flatFallbackBatches);
         assertEquals(0, root.getCompletedCRNBatches());
-        assertTrue(root.usedFlatFallback);
-        assertEquals(9, root.flatFallbackValues.size());
+        assertTrue(root.usedFlatFallback());
+        assertTrue(root.getVisits() < 9);
         for (AbstractAction action : f.actions) assertTrue(root.getCRNValue(action).isPresent());
         assertTrue(f.player.getDecisionStats().values().stream().allMatch(v -> v.containsKey("crnValue")));
+    }
+
+    @Test public void flatFallbackIsDiscardedOnceANestedBatchIsComplete() {
+        MCTSParams params = nestedParams(PlayerConstants.BUDGET_FM_CALLS, 10000, 2);
+        params.setParameterValue("flatFallbackBatches", 3);
+        Fixture f = ttt(params);
+        var root = choose(f);
+        assertFalse(root.usedFlatFallback());
+        assertEquals(2, root.getCompletedCRNBatches());
+        assertEquals(18, root.getVisits());
+        assertEquals(18, root.budget.getNestedDecisions());
+        assertEquals(0, root.budget.getNestedFallbacks());
+        // 2 calls for each fallback iteration; and 10 for each nested one
+        assertEquals(27 * 2 + 18 * 10, root.getFMCalls());
+        for (AbstractAction action : f.actions)
+            assertEquals(root.getValue(action), root.getCRNValue(action).orElseThrow(), 0.0);
     }
 
     @Test public void zeroBudgetStillCompletesOneIteration() {

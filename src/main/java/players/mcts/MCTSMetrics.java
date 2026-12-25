@@ -28,8 +28,7 @@ public class MCTSMetrics implements IMetricsCollection {
             records.put("NestedDecisions", root == null ? 0 : root.budget.getNestedDecisions());
             records.put("NestedFallbacks", root == null ? 0 : root.budget.getNestedFallbacks());
             records.put("CompletedCRNBatches", root == null ? 0 : root.getCompletedCRNBatches());
-            records.put("FlatFallbackBatches", root == null ? 0 : root.flatFallbackBatches);
-            records.put("UsedFlatFallback", root != null && root.usedFlatFallback ? 1 : 0);
+            records.put("UsedFlatFallback", root != null && root.usedFlatFallback() ? 1 : 0);
             return true;
         }
 
@@ -40,7 +39,7 @@ public class MCTSMetrics implements IMetricsCollection {
         @Override public Map<String, Class<?>> getColumns(int nPlayersPerGame, Set<String> playerNames) {
             return Map.of("PlayerID", Integer.class, "TotalFMCalls", Integer.class, "TotalCopyCalls", Integer.class,
                     "NestedDecisions", Integer.class, "NestedFallbacks", Integer.class, "CompletedCRNBatches", Integer.class,
-                    "FlatFallbackBatches", Integer.class, "UsedFlatFallback", Integer.class);
+                    "UsedFlatFallback", Integer.class);
         }
     }
 

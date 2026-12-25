@@ -339,42 +339,10 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         }
     }
 
-    /**
-     * The best action from a one-level search without nested search, or null if this does not complete a batch
-     */
-    private AbstractAction flatFallback(List<AbstractAction> actions) {
+    private boolean usesFlatFallback() {
         MCTSParams p = getParameters();
-        if (p.flatFallbackBatches == 0 || !p.commonRandomNumbers || !usesNestedMCTS()
-                || p.budgetType == PlayerConstants.BUDGET_ITERATIONS || searchBudget.isExhausted()) return null;
-        MCTSParams flatParams = (MCTSParams) p.copy();
-        flatParams.setParameterValue("flatFallbackBatches", 0);
-        flatParams.setParameterValue("maxTreeDepth", 1);
-        flatParams.setParameterValue("treePolicy", MCTSEnums.TreePolicy.UniformFlat);
-        flatParams.setParameterValue("selectionPolicy", MCTSEnums.SelectionPolicy.SIMPLE);
-        flatParams.setParameterValue("backupPolicy", MCTSEnums.BackupPolicy.MonteCarlo);
-        flatParams.setParameterValue("samplesPerAction", p.flatFallbackBatches);
-        flatParams.setParameterValue("budgetType", PlayerConstants.BUDGET_ITERATIONS);
-        flatParams.setParameterValue("budget", Integer.MAX_VALUE);
-        if (p.getRolloutStrategy() instanceof MCTSPlayer) flatParams.setParameterValue("rolloutType", MCTSEnums.Strategies.RANDOM);
-        if (p.getOpponentModel() instanceof MCTSPlayer) flatParams.setParameterValue("oppModelType", MCTSEnums.Strategies.RANDOM);
-        // a separate player is used so that its value estimates are not mixed with those from nested search
-        MCTSPlayer flat = new MCTSPlayer(flatParams);
-        flat.clearDecorators();
-        getDecorators().forEach(decorator -> flat.addDecorator(decorator.copy()));
-        long fallbackSeed = rnd.nextLong();
-        AbstractGameState observation = root.state.copy(-1, rnd.nextLong());
-        searchBudget.recordCopy();
-        flat.setPlayerID(observation.getCurrentPlayer());
-        flat.setForwardModel(root.forwardModel);
-        flat.initializePlayer(observation);
-        flat.getRnd().setSeed(fallbackSeed);
-        AbstractAction result = flat.getNestedAction(observation, actions, searchBudget, root.forwardModel);
-        root.flatFallbackBatches = flat.root.getCompletedCRNBatches();
-        if (root.flatFallbackBatches == 0) return null;
-        Map<AbstractAction, Double> values = new LinkedHashMap<>();
-        for (AbstractAction action : actions) flat.root.getCRNValue(action).ifPresent(value -> values.put(action, value));
-        root.flatFallbackValues = values;
-        return result;
+        return p.flatFallbackBatches > 0 && p.commonRandomNumbers && usesNestedMCTS()
+                && p.budgetType != PlayerConstants.BUDGET_ITERATIONS;
     }
 
     @Override
@@ -390,19 +358,19 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         // creating the root node also sets the Forward Model (and wraps it in any decorators)
         createRootNode(gameState);
         if (getParameters().commonRandomNumbers) root.restrictCRNRootActions(actions);
+        if (usesFlatFallback()) {
+            root.flatFallback = true;
+            root.mctsSearch(0);
+            // we keep the action values, and then start the main search with a new tree
+            Map<AbstractAction, Double> fallbackValues = root.crnValues;
+            createRootNode(gameState);
+            root.restrictCRNRootActions(actions);
+            root.crnValues = fallbackValues;
+        }
         long timeTaken = System.nanoTime() - currentTimeNano;
 
-        AbstractAction fallback = null;
-        if (getParameters().flatFallbackBatches > 0) {
-            fallback = flatFallback(actions);
-            timeTaken = System.nanoTime() - currentTimeNano;
-        }
         root.mctsSearch(timeTaken / 1000000);
-        if (fallback != null && root.getCompletedCRNBatches() == 0) {
-            root.usedFlatFallback = true;
-            lastAction = Pair.of(gameState.getCurrentPlayer(), fallback);
-            return lastAction.b.copy();
-        }
+
         if (getParameters().actionHeuristic instanceof ITreeProcessor)
             ((ITreeProcessor) getParameters().actionHeuristic).process(root);
         if (getParameters().getRolloutStrategy() instanceof ITreeProcessor)
@@ -537,7 +505,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             return retValue;
 
         int players = root.state.getNPlayers();
-        if (root.getVisits() > 1 || root.usedFlatFallback) {
+        if (root.getVisits() > 1 || root.usedFlatFallback()) {
             for (AbstractAction action : root.getActionValues().keySet()) {
                 ActionStats stats = root.getActionValues().get(action);
                 int visits = stats == null ? 0 : stats.nVisits;

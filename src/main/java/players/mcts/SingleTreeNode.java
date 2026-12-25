@@ -35,12 +35,12 @@ public class SingleTreeNode {
     // the root action to be tried in the current iteration if using commonRandomNumbers (otherwise null)
     private AbstractAction crnRootAction;
     private Set<AbstractAction> crnRootActions;
-    // action values after the last complete batch, when all actions had been tried with the same random seeds
-    private Map<AbstractAction, Double> crnValues = Map.of();
+    // action values after the last complete batch, when all actions had been tried with the same random seeds.
+    // Before the first complete batch these are the values from the flat fallback (if there is one)
+    Map<AbstractAction, Double> crnValues = Map.of();
     private int completedCRNBatches;
-    int flatFallbackBatches;
-    boolean usedFlatFallback;
-    Map<AbstractAction, Double> flatFallbackValues = Map.of();
+    // if true, then this search is for MCTSParams.flatFallbackBatches, and uses random actions instead of nested search
+    boolean flatFallback;
     protected int paranoidPlayer = -1;
     // Action taken to reach this node
     // In vanilla MCTS this will likely be an action taken by some other player (not the decisionPlayer at this node)
@@ -407,6 +407,8 @@ public class SingleTreeNode {
     /** The action chosen by the rollout policy or opponent model */
     protected AbstractAction rolloutAction(AbstractPlayer agent, AbstractGameState trajectory, List<AbstractAction> actions) {
         if (actions.size() > 1 && agent instanceof MCTSPlayer nested) {
+            if (root.flatFallback)
+                return actions.get(nested.getRnd().nextInt(actions.size()));
             if (root.budget.isExhausted()) {
                 root.budget.recordNestedDecision(true);
                 return actions.get(root.rnd.nextInt(actions.size()));
@@ -425,6 +427,10 @@ public class SingleTreeNode {
 
     public int getCompletedCRNBatches() { return completedCRNBatches; }
 
+    boolean usedFlatFallback() {
+        return completedCRNBatches == 0 && !crnValues.isEmpty();
+    }
+
     /** Includes the calls made in any nested searches */
     public int getFMCalls() {
         return root.budget.getFMCalls();
@@ -436,7 +442,7 @@ public class SingleTreeNode {
     }
 
     public OptionalDouble getCRNValue(AbstractAction action) {
-        Double value = (usedFlatFallback ? flatFallbackValues : crnValues).get(action);
+        Double value = crnValues.get(action);
         return value == null ? OptionalDouble.empty() : OptionalDouble.of(value);
     }
 
@@ -480,17 +486,15 @@ public class SingleTreeNode {
         initialiseRootMetrics();
         initialisationTimeTaken = initialisationTime;
         ElapsedCpuTimer elapsedTimer = new ElapsedCpuTimer();
-        crnValues = Map.of();
-        completedCRNBatches = 0;
-        crnRootAction = null;
 
         // TODO STORE THE ORIGINAL DECORATORS HERE
 
         // Tracking number of iterations for iteration budget
         int numIters = 0;
-        List<AbstractAction> initialActions = params.commonRandomNumbers || params.samplesPerAction > 0
+        int samplesPerAction = flatFallback ? params.flatFallbackBatches : params.samplesPerAction;
+        List<AbstractAction> initialActions = params.commonRandomNumbers || samplesPerAction > 0
                 ? new ArrayList<>(getActionsFromOpenLoopState(decisionPlayer)) : List.of();
-        long sampleLimit = params.samplesPerAction > 0 ? (long) params.samplesPerAction * initialActions.size() : Long.MAX_VALUE;
+        long sampleLimit = samplesPerAction > 0 ? (long) samplesPerAction * initialActions.size() : Long.MAX_VALUE;
         if (params.commonRandomNumbers && initialActions.isEmpty()) throw new IllegalArgumentException("Common random numbers require root actions");
         Random crnRandom = params.commonRandomNumbers ? new Random(rnd.nextLong()) : null;
         CRNSeeds crnSeeds = null;
