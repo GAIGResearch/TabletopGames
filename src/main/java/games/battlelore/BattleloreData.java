@@ -3,8 +3,6 @@ package games.battlelore;
 import core.AbstractGameData;
 import core.components.*;
 import games.battlelore.components.Unit;
-
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 

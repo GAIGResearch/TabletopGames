@@ -63,9 +63,13 @@ public class NestedMCTSTest {
         return root;
     }
 
+    private static CRNRootNode chooseCRN(Fixture f) {
+        return (CRNRootNode) choose(f);
+    }
+
     @Test public void flatCRNSearchIsBalancedAndUsesExistingTree() {
         Fixture f = ttt(params(2, 0, PlayerConstants.BUDGET_ITERATIONS, 100));
-        SingleTreeNode root = choose(f);
+        var root = chooseCRN(f);
         assertEquals(18, root.getVisits());
         assertEquals(2, root.getCompletedCRNBatches());
         assertEquals(18, root.getFMCalls());
@@ -77,7 +81,7 @@ public class NestedMCTSTest {
         Fixture f = ttt(params(2, 0, PlayerConstants.BUDGET_ITERATIONS, 100));
         List<AbstractAction> candidates = f.actions.subList(0, 2);
         assertTrue(candidates.contains(f.player.getAction(f.state, candidates)));
-        var root = f.player.getRoot();
+        var root = (CRNRootNode) f.player.getRoot();
         assertEquals(4, root.getVisits());
         assertEquals(2, root.getCompletedCRNBatches());
         assertEquals(new HashSet<>(candidates), root.getActionValues().keySet());
@@ -91,7 +95,7 @@ public class NestedMCTSTest {
         assertEquals(MCTSEnums.SelectionPolicy.SIMPLE, ((MCTSParams) params.copy()).selectionPolicy);
         Fixture f = ttt(params);
         AbstractAction chosen = f.player.getAction(f.state, f.actions);
-        var root = f.player.getRoot();
+        var root = (CRNRootNode) f.player.getRoot();
         double best = f.actions.stream().mapToDouble(a -> root.getCRNValue(a).orElseThrow()).max().orElseThrow();
         assertEquals(best, root.getCRNValue(chosen).orElseThrow(), 1e-4);
 
@@ -106,6 +110,10 @@ public class NestedMCTSTest {
         var root = choose(ttt(params));
         assertEquals(27, root.getVisits());
         for (int visits : root.actionVisits()) assertEquals(3, visits);
+        // only the root uses common random numbers to select actions
+        assertTrue(root instanceof CRNRootNode);
+        assertTrue(root.children.values().stream().filter(Objects::nonNull).flatMap(Arrays::stream)
+                .filter(Objects::nonNull).noneMatch(child -> child instanceof CRNRootNode));
         assertTrue(root.children.values().stream().filter(Objects::nonNull).flatMap(Arrays::stream)
                 .filter(Objects::nonNull).anyMatch(child -> child.children.values().stream().anyMatch(Objects::nonNull)));
     }
@@ -120,7 +128,7 @@ public class NestedMCTSTest {
 
     @Test public void nestedSearchCountsAllModelCallsAndCopies() {
         Fixture f = ttt(nestedParams(PlayerConstants.BUDGET_ITERATIONS, 100, 1));
-        var root = choose(f);
+        var root = chooseCRN(f);
         assertEquals(9, root.getVisits());
         assertEquals(9, root.budget.getNestedDecisions());
         assertEquals(90, root.getFMCalls());
@@ -167,7 +175,7 @@ public class NestedMCTSTest {
     @Test public void crnSearchStopsOnceSharedBudgetIsUsed() {
         for (PlayerConstants type : List.of(PlayerConstants.BUDGET_FM_CALLS, PlayerConstants.BUDGET_COPY_CALLS,
                 PlayerConstants.BUDGET_FMANDCOPY_CALLS)) {
-            var root = choose(ttt(nestedParams(type, 17, 10)));
+            var root = chooseCRN(ttt(nestedParams(type, 17, 10)));
             int total = switch (type) {
                 case BUDGET_FM_CALLS -> root.getFMCalls();
                 case BUDGET_COPY_CALLS -> root.getCopyCalls();
@@ -177,7 +185,7 @@ public class NestedMCTSTest {
             assertEquals(0, root.getCompletedCRNBatches());
             assertTrue(root.budget.getNestedDecisions() > 0);
         }
-        var root = choose(ttt(params(10, 0, PlayerConstants.BUDGET_FM_CALLS, 20)));
+        var root = chooseCRN(ttt(params(10, 0, PlayerConstants.BUDGET_FM_CALLS, 20)));
         assertEquals(21, root.getFMCalls()); // stops after the iteration that exceeds the budget
         assertEquals(2, root.getCompletedCRNBatches());
         assertEquals(21, root.getVisits());
@@ -202,7 +210,7 @@ public class NestedMCTSTest {
         assertTrue(actions.contains(player.getAction(state, actions)));
         double first = player.getRoot().getValue(actions.get(0));
         assertEquals(first, player.getRoot().getValue(actions.get(1)), 0.0);
-        assertEquals(10, player.getRoot().getCompletedCRNBatches());
+        assertEquals(10, ((CRNRootNode) player.getRoot()).getCompletedCRNBatches());
         MCTSPlayer repeat = new MCTSPlayer(params);
         repeat.setForwardModel(fm);
         repeat.getAction(state, actions);
@@ -251,7 +259,7 @@ public class NestedMCTSTest {
         middle.setParameterValue("oppModelType", MCTSEnums.Strategies.PARAMS);
         middle.setParameterValue("opponentModelParams", params(1, 0, PlayerConstants.BUDGET_ITERATIONS, 100));
         outer.setParameterValue("opponentModelParams", middle);
-        var root = choose(ttt(outer));
+        var root = chooseCRN(ttt(outer));
         assertEquals(81, root.budget.getNestedDecisions());
         assertEquals(666, root.getFMCalls());
         assertEquals(748, root.getCopyCalls());
@@ -267,7 +275,7 @@ public class NestedMCTSTest {
         player.setForwardModel(fm);
         var actions = fm.computeAvailableActions(state);
         assertTrue(actions.contains(player.getAction(state, actions)));
-        var root = player.getRoot();
+        var root = (CRNRootNode) player.getRoot();
         assertEquals(state.count.copies, root.getCopyCalls());
         assertEquals(fm.calls, root.getFMCalls());
         assertEquals(2, root.getCompletedCRNBatches());
@@ -290,35 +298,6 @@ public class NestedMCTSTest {
         }
         assertNotEquals(outer.get(0).hidden1, outer.get(2).hidden1);
         assertEquals(root.getValue(actions.get(0)), root.getValue(actions.get(1)), 0.0);
-    }
-
-    @Test public void flatFallbackUsesTheSameBudgetAndSeparateBalancedValues() {
-        MCTSParams params = nestedParams(PlayerConstants.BUDGET_FM_CALLS, 25, 10);
-        params.setParameterValue("flatFallbackBatches", 1);
-        Fixture f = ttt(params);
-        var root = choose(f);
-        assertBudgetUsed(25, root.getFMCalls());
-        assertEquals(0, root.getCompletedCRNBatches());
-        assertTrue(root.usedFlatFallback());
-        assertTrue(root.getVisits() < 9);
-        for (AbstractAction action : f.actions) assertTrue(root.getCRNValue(action).isPresent());
-        assertTrue(f.player.getDecisionStats().values().stream().allMatch(v -> v.containsKey("crnValue")));
-    }
-
-    @Test public void flatFallbackIsDiscardedOnceANestedBatchIsComplete() {
-        MCTSParams params = nestedParams(PlayerConstants.BUDGET_FM_CALLS, 10000, 2);
-        params.setParameterValue("flatFallbackBatches", 3);
-        Fixture f = ttt(params);
-        var root = choose(f);
-        assertFalse(root.usedFlatFallback());
-        assertEquals(2, root.getCompletedCRNBatches());
-        assertEquals(18, root.getVisits());
-        assertEquals(18, root.budget.getNestedDecisions());
-        assertEquals(0, root.budget.getNestedFallbacks());
-        // 2 calls for each fallback iteration; and 10 for each nested one
-        assertEquals(27 * 2 + 18 * 10, root.getFMCalls());
-        for (AbstractAction action : f.actions)
-            assertEquals(root.getValue(action), root.getCRNValue(action).orElseThrow(), 0.0);
     }
 
     @Test public void zeroBudgetStillCompletesOneIteration() {

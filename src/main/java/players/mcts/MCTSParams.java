@@ -33,9 +33,6 @@ public class MCTSParams extends PlayerParameters {
     public boolean commonRandomNumbers = false;
     // if positive, then the search stops after this number of iterations per root action (or earlier if the budget is used)
     public int samplesPerAction = 0;
-    // the number of batches to run without nested search, to be used if the main search does not complete a batch.
-    // Only used with commonRandomNumbers, an MCTS rollout policy or opponent model, and a budgetType other than BUDGET_ITERATIONS
-    public int flatFallbackBatches = 0;
     public int maxTreeDepth = 1000; // effectively no limit
     public MCTSEnums.Information information = Information_Set;  // this should be the default in TAG, given that most games have hidden information
     public MCTSEnums.MASTType MAST = None;
@@ -87,6 +84,8 @@ public class MCTSParams extends PlayerParameters {
     public int maxBackupThreshold = 1000000;
     public Class<?> instantiationClass;
     public int numDeterminizations = 1;
+    // the agent used if the main search does not try every action. This requires instantiationClass to be FallbackMCTSPlayer
+    public ITunableParameters<? extends AbstractPlayer> fallbackAgent;
     public MCTSEnums.PerfectInformationPolicy perfectInformationPolicy = AverageValue;
     double DDAGameThreshold = 1_000_000.0; // If our projected result is higher than this, then we play badly
     double DDAMoveThreshold = 0.0; // When playing badly, we will take actions up to this amount less than the best action
@@ -99,7 +98,6 @@ public class MCTSParams extends PlayerParameters {
         addTunableParameter("rolloutLengthPerPlayer", false);
         addTunableParameter("commonRandomNumbers", false, Arrays.asList(false, true));
         addTunableParameter("samplesPerAction", 0, Arrays.asList(0, 1, 10, 100));
-        addTunableParameter("flatFallbackBatches", 0, Arrays.asList(0, 1, 2));
         addTunableParameter("maxTreeDepth", 1000, Arrays.asList(1, 3, 10, 30, 100, 1000));
         addTunableParameter("rolloutIncrementType", TICK, Arrays.asList(MCTSEnums.RolloutIncrement.values()));
         addTunableParameter("rolloutType", RANDOM, Arrays.asList(MCTSEnums.Strategies.values()));
@@ -143,6 +141,7 @@ public class MCTSParams extends PlayerParameters {
         addTunableParameter("backupLambda", 1.0);
         addTunableParameter("maxBackupThreshold", 1_000_000);
         addTunableParameter("instantiationClass", "players.mcts.MCTSPlayer");
+        addTunableParameter("fallbackAgent", ITunableParameters.class);
         addTunableParameter("perfectInformationPolicy", AverageValue, Arrays.asList(MCTSEnums.PerfectInformationPolicy.values()));
         addTunableParameter("numDeterminizations", 1, Arrays.asList(1, 10, 30, 100, 300, 1000));
         addTunableParameter("DDAGameThreshold", 1_000_000.0);
@@ -158,7 +157,6 @@ public class MCTSParams extends PlayerParameters {
         maxTreeDepth = (int) getParameterValue("maxTreeDepth");
         commonRandomNumbers = (boolean) getParameterValue("commonRandomNumbers");
         samplesPerAction = (int) getParameterValue("samplesPerAction");
-        flatFallbackBatches = (int) getParameterValue("flatFallbackBatches");
         rolloutIncrementType = (MCTSEnums.RolloutIncrement) getParameterValue("rolloutIncrementType");
         rolloutType = (MCTSEnums.Strategies) getParameterValue("rolloutType");
         rolloutTermination = (MCTSEnums.RolloutTermination) getParameterValue("rolloutTermination");
@@ -206,6 +204,7 @@ public class MCTSParams extends PlayerParameters {
         MCGSExpandAfterClash = (boolean) getParameterValue("MCGSExpandAfterClash");
         rolloutPolicyParams = (TunableParameters<AbstractPlayer>) getParameterValue("rolloutPolicyParams");
         opponentModelParams = (TunableParameters) getParameterValue("opponentModelParams");
+        fallbackAgent = (TunableParameters) getParameterValue("fallbackAgent");
         // we then null those elements of params which are constructed (lazily) from the above
         firstPlayUrgency = (double) getParameterValue("FPU");
         initialiseVisits = (int) getParameterValue("initialiseVisits");
@@ -337,15 +336,17 @@ public class MCTSParams extends PlayerParameters {
             throw new AssertionError("MAST data not being collected, but MAST is being used as the rollout policy or as the action heuristic. Set MAST parameter.");
         }
         checkActionHeuristic();
+        if (fallbackAgent != null && (instantiationClass == null || !FallbackMCTSPlayer.class.isAssignableFrom(instantiationClass)))
+            throw new IllegalArgumentException("fallbackAgent is only used if instantiationClass is " + FallbackMCTSPlayer.class.getName());
         if (instantiationClass == null || instantiationClass == MCTSPlayer.class)
             return new MCTSPlayer((MCTSParams) this.copy());
         else {
             // the instantiation Class should implement a constructor that takes a MCTSParams object
             // which we find and then instantiate
             try {
-                return (MCTSPlayer) instantiationClass.getConstructor(MCTSParams.class).newInstance(this);
+                return (MCTSPlayer) instantiationClass.getConstructor(MCTSParams.class).newInstance((MCTSParams) this.copy());
             } catch (Exception e) {
-                throw new AssertionError("Could not instantiate class : " + instantiationClass.getName());
+                throw new AssertionError("Could not instantiate class : " + instantiationClass.getName(), e);
             }
         }
     }

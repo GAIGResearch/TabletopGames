@@ -27,5 +27,6 @@
     "rolloutType": "RANDOM",
     "oppModelType": "RANDOM"
   },
-  "flatFallbackBatches": 1
+  "instantiationClass": "players.mcts.FallbackMCTSPlayer",
+  "fallbackAgent": "json/players/mcs-fallback.json"
 }

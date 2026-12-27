@@ -9,7 +9,6 @@ import core.interfaces.IStateHeuristic;
 import evaluation.metrics.Event;
 import llm.IHasStateHeuristic;
 import players.IAnyTimePlayer;
-import players.PlayerConstants;
 import utilities.Pair;
 import utilities.Utils;
 
@@ -264,7 +263,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         return newRoot;
     }
 
-    protected void createRootNode(AbstractGameState gameState) {
+    protected void createRootNode(AbstractGameState gameState, List<AbstractAction> actions) {
         SingleTreeNode newRoot = enclosingBudget == null ? newRootNode(gameState) : null;
         if (newRoot == null) {
             if (getParameters().opponentTreePolicy == MultiTree)
@@ -273,6 +272,9 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
                 if(getParameters().numDeterminizations > 1)
                 {
                     root = new ForestNode(this, gameState, rnd);
+                }
+                else if (getParameters().commonRandomNumbers) {
+                    root = new CRNRootNode(this, gameState, rnd, actions);
                 }
                 else {
                     root = SingleTreeNode.createRootNode(this, gameState, rnd, getFactory());
@@ -321,14 +323,9 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         }
     }
 
-    private boolean usesNestedMCTS() {
-        return getParameters().getRolloutStrategy() instanceof MCTSPlayer
-                || getParameters().getOpponentModel() instanceof MCTSPlayer;
-    }
-
     private void validateSearchOptions() {
         MCTSParams p = getParameters();
-        if (p.samplesPerAction < 0 || p.flatFallbackBatches < 0) throw new IllegalArgumentException("Sample and fallback counts must be non-negative");
+        if (p.samplesPerAction < 0) throw new IllegalArgumentException("samplesPerAction must be non-negative");
         if (p.commonRandomNumbers && (p.information == MCTSEnums.Information.Closed_Loop
                 || p.decoupled || p.numDeterminizations > 1 || p.reuseTree || p.initialiseVisits > 0
                 || p.progressiveWideningConstant > 0
@@ -337,12 +334,6 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
                 || p.treePolicy == MCTSEnums.TreePolicy.EXP3 || p.treePolicy == MCTSEnums.TreePolicy.RegretMatching)) {
             throw new IllegalArgumentException("Common random numbers require a fresh sequential OneTree or SelfOnly open/information-set search without progressive widening, seeded visits or EXP3/regret matching");
         }
-    }
-
-    private boolean usesFlatFallback() {
-        MCTSParams p = getParameters();
-        return p.flatFallbackBatches > 0 && p.commonRandomNumbers && usesNestedMCTS()
-                && p.budgetType != PlayerConstants.BUDGET_ITERATIONS;
     }
 
     @Override
@@ -354,19 +345,16 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         // each tree in a forest has its own budget
         boolean forest = getParameters().numDeterminizations > 1 && getParameters().opponentTreePolicy != MultiTree;
         searchBudget = forest ? SearchBudget.aggregate(enclosingBudget) : new SearchBudget(getParameters(), enclosingBudget);
+        return search(gameState, actions);
+    }
+
+    /**
+     * Search for the best action using the current budget, and set lastAction to this
+     */
+    protected AbstractAction search(AbstractGameState gameState, List<AbstractAction> actions) {
         long currentTimeNano = System.nanoTime();
         // creating the root node also sets the Forward Model (and wraps it in any decorators)
-        createRootNode(gameState);
-        if (getParameters().commonRandomNumbers) root.restrictCRNRootActions(actions);
-        if (usesFlatFallback()) {
-            root.flatFallback = true;
-            root.mctsSearch(0);
-            // we keep the action values, and then start the main search with a new tree
-            Map<AbstractAction, Double> fallbackValues = root.crnValues;
-            createRootNode(gameState);
-            root.restrictCRNRootActions(actions);
-            root.crnValues = fallbackValues;
-        }
+        createRootNode(gameState, actions);
         long timeTaken = System.nanoTime() - currentTimeNano;
 
         root.mctsSearch(timeTaken / 1000000);
@@ -505,7 +493,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             return retValue;
 
         int players = root.state.getNPlayers();
-        if (root.getVisits() > 1 || root.usedFlatFallback()) {
+        if (root.getVisits() > 1) {
             for (AbstractAction action : root.getActionValues().keySet()) {
                 ActionStats stats = root.getActionValues().get(action);
                 int visits = stats == null ? 0 : stats.nVisits;
@@ -524,7 +512,8 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
                 actionValues.put("visits", visits);
                 actionValues.put("visitProportion", visitProportion);
                 actionValues.put("nodeValue", meanValues);
-                root.getCRNValue(action).ifPresent(value -> actionValues.put("crnValue", value));
+                if (root instanceof CRNRootNode crnRoot)
+                    crnRoot.getCRNValue(action).ifPresent(value -> actionValues.put("crnValue", value));
                 actionValues.put("heuristicValue", heuristicValues);
                 actionValues.put("actionHeuristicValue", actionValue);
                 retValue.put(action, actionValues);
