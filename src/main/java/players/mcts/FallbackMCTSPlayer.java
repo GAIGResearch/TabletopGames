@@ -11,17 +11,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * An MCTSPlayer that first runs a second, and much cheaper, MCTSPlayer (the fallback). The decision of the fallback is
- * used if the main search does not have time to try every action.
- * This is most useful with nested search, for which a single iteration can use most of the budget.
+ * Runs a second MCTSPlayer (MCTSParams.fallbackAgent) before the main search, and uses its decision if the main search
+ * does not have time to try every action. This is most useful with nested search, for which a single iteration can use
+ * most of the budget.
  * <p>
- * To use this set the parameters of the main search in MCTSParams as normal, plus:
- * - instantiationClass : players.mcts.FallbackMCTSPlayer
- * - fallbackAgent : the MCTSParams of the fallback (or the name of a JSON file that contains them)
- * <p>
- * Both searches share the budget of the main search. The fallback also has its own budget, and this
- * (or samplesPerAction) should be set to use only a small part of the total.
- * If the main search uses BUDGET_ITERATIONS, then the budget cannot be shared, and the fallback is not run.
+ * The budget is shared by both searches, so the fallback should be configured to use only a small part of it.
  */
 public class FallbackMCTSPlayer extends MCTSPlayer {
 
@@ -41,13 +35,14 @@ public class FallbackMCTSPlayer extends MCTSPlayer {
         if (!(params.fallbackAgent.instantiate() instanceof MCTSPlayer mctsPlayer))
             throw new IllegalArgumentException("fallbackAgent must be an MCTSPlayer, so that its work is counted against the budget");
         fallback = mctsPlayer;
-        // both have to choose between the same actions
+        // the fallback must have the same actions available as the main search
         fallback.getParameters().actionSpace = params.actionSpace;
     }
 
     @Override
     protected AbstractAction search(AbstractGameState gameState, List<AbstractAction> actions) {
         usedFallback = false;
+        // a budget of iterations cannot be shared, so in this case we do not run the fallback
         if (getParameters().budgetType == PlayerConstants.BUDGET_ITERATIONS)
             return super.search(gameState, actions);
 
@@ -55,7 +50,8 @@ public class FallbackMCTSPlayer extends MCTSPlayer {
         AbstractAction fallbackAction = fallback.getNestedAction(gameState, actions, getSearchBudget(), getForwardModel());
         AbstractAction mainAction = super.search(gameState, actions);
 
-        // We do not check that every action has been tried, as with progressive widening (for example) some may never be
+        // Some actions may never be tried, for example with progressive widening. So we check that there have been enough
+        // visits to try every action
         SingleTreeNode mainRoot = root instanceof MultiTreeNode multiRoot ? multiRoot.getRoot(multiRoot.decisionPlayer) : root;
         if (mainRoot.getVisits() >= actions.size())
             return mainAction;
@@ -64,7 +60,6 @@ public class FallbackMCTSPlayer extends MCTSPlayer {
         return fallbackAction.copy();
     }
 
-    /** True if the last decision was made by the fallback */
     public boolean usedFallback() {
         return usedFallback;
     }
@@ -73,7 +68,7 @@ public class FallbackMCTSPlayer extends MCTSPlayer {
         return fallback;
     }
 
-    // The statistics are from whichever search made the decision. getRoot() is always from the main search.
+    // These statistics are from the search that made the decision. getRoot() is always the root of the main search.
 
     @Override
     public Map<AbstractAction, Map<String, Object>> getDecisionStats() {

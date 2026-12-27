@@ -275,7 +275,6 @@ public class SingleTreeNode {
         }
     }
 
-    /** The actions to consider at this node for one player */
     protected List<AbstractAction> availableActions(AbstractGameState actionState, int actingPlayer) {
         return forwardModel.computeAvailableActions(actionState, params.actionSpace, actingPlayer);
     }
@@ -457,7 +456,6 @@ public class SingleTreeNode {
         timeTaken = elapsedTimer.elapsedMillis();
     }
 
-    /** The limit from params.samplesPerAction (if any). This applies in addition to the budget */
     private long maxIterations() {
         return params.samplesPerAction > 0
                 ? (long) params.samplesPerAction * getActionsFromOpenLoopState(decisionPlayer).size()
@@ -816,7 +814,7 @@ public class SingleTreeNode {
             // then pick the best one. Each branch calculates the values it actually needs
             actionChosen = switch (params.treePolicy) {
                 case Uniform -> availableActions.get(rnd.nextInt(availableActions.size()));
-                // the least visited action, ties going to the first; with a fixed set of actions this takes each in turn
+                // with a fixed set of actions this tries each in turn
                 case UniformFlat -> Collections.min(availableActions, Comparator.comparingInt(a -> actionVisits(pds, a)));
                 case Greedy -> {
                     // check exploration first
@@ -1593,7 +1591,7 @@ public class SingleTreeNode {
     }
 
     /**
-     * The value used by bestAction() to choose between actions. Empty if the action should not be chosen
+     * The value of the action when making the final decision (or empty if it should not be chosen)
      */
     protected OptionalDouble selectionValue(AbstractAction action) {
         // a nested search may stop before every action has been tried

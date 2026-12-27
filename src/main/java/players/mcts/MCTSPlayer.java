@@ -349,7 +349,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
     }
 
     /**
-     * Search for the best action using the current budget, and set lastAction to this
+     * Also sets lastAction to the action chosen
      */
     protected AbstractAction search(AbstractGameState gameState, List<AbstractAction> actions) {
         long currentTimeNano = System.nanoTime();

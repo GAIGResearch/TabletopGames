@@ -8,13 +8,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * The root node when using common random numbers (MCTSParams.commonRandomNumbers).
- * <p>
- * Iterations are run in batches. Each batch tries every root action once, with the same random seeds for each.
- * This reduces the variance of the difference in value between actions. The action values used to make the decision are
- * those after the last complete batch, when all actions had been tried with the same seeds.
- * <p>
- * Only the root node will be a CRNRootNode. The rest of the tree is unchanged, and uses MCTSParams.treePolicy as normal.
+ * The root node if using MCTSParams.commonRandomNumbers
  */
 public class CRNRootNode extends SingleTreeNode {
 
@@ -25,7 +19,6 @@ public class CRNRootNode extends SingleTreeNode {
         }
     }
 
-    // the only actions to be considered at the root
     private final Set<AbstractAction> permittedActions;
     // the root actions in the order they are tried in the current batch
     private final List<AbstractAction> batchActions;
@@ -33,14 +26,12 @@ public class CRNRootNode extends SingleTreeNode {
     private Seeds seeds;
     private int iterationsInBatch;
     private int completedBatches;
-    // empty until the first batch is complete
+    // the value of each action after the last complete batch, when all actions had been tried with the same seeds
+    // (or empty before the first batch is complete)
     private Map<AbstractAction, Double> crnValues = Map.of();
 
-    /**
-     * @param actions the actions to choose between
-     */
     CRNRootNode(MCTSPlayer player, AbstractGameState state, Random rnd, List<AbstractAction> actions) {
-        this.permittedActions = new HashSet<>(actions);  // needed by initialiseRoot()
+        this.permittedActions = new HashSet<>(actions);  // used by availableActions() during initialiseRoot()
         initialiseRoot(player, state, rnd, player.getFactory(), player.getSearchBudget());
         batchActions = new ArrayList<>(getActionsFromOpenLoopState(decisionPlayer));
         if (batchActions.isEmpty())
@@ -82,9 +73,9 @@ public class CRNRootNode extends SingleTreeNode {
         return batchActions.get(iterationsInBatch);
     }
 
-    /** The root does not use UCT, or any other selection. Each action is tried in turn */
     @Override
     protected AbstractAction jointTreePolicyAction(boolean explore) {
+        // we do not use UCT (or any selection) on the root node
         return currentRootAction();
     }
 

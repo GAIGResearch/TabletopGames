@@ -46,7 +46,6 @@ public class FallbackMCTSPlayerTest {
         actions = fm.computeAvailableActions(state);
     }
 
-    /** One rollout action after each root action, so that each iteration is 2 FM calls (plus those in any nested search) */
     private static MCTSParams flat(int samplesPerAction) {
         MCTSParams params = new MCTSParams();
         params.setParameterValue("randomSeed", 42);
@@ -54,16 +53,17 @@ public class FallbackMCTSPlayerTest {
         params.setParameterValue("treePolicy", MCTSEnums.TreePolicy.UniformFlat);
         params.setParameterValue("commonRandomNumbers", true);
         params.setParameterValue("samplesPerAction", samplesPerAction);
+        // each iteration is 2 FM calls (plus those in any nested search)
         params.setParameterValue("rolloutLength", 1);
         params.setParameterValue("budgetType", PlayerConstants.BUDGET_ITERATIONS);
         params.setParameterValue("budget", 100000);
         return params;
     }
 
-    /** The opponent model is a flat search with 1 FM call for each of 8 actions, so that each iteration is 10 FM calls */
     private static MCTSParams nestedWithFallback(int budget) {
         MCTSParams params = flat(2);
         MCTSParams inner = flat(1);
+        // the opponent model uses 1 FM call for each of 8 actions, so each iteration of the main search is 10 FM calls
         inner.setParameterValue("rolloutLength", 0);
         params.setParameterValue("oppModelType", MCTSEnums.Strategies.PARAMS);
         params.setParameterValue("opponentModelParams", inner);
@@ -136,7 +136,8 @@ public class FallbackMCTSPlayerTest {
     public void fallbackDoesNotRequireCommonRandomNumbers() {
         for (var policy : List.of(MCTSEnums.OpponentTreePolicy.OneTree, MCTSEnums.OpponentTreePolicy.SelfOnly,
                 MCTSEnums.OpponentTreePolicy.MultiTree)) {
-            // The fallback uses 54. The opponent has their own tree in MultiTree, so an iteration may only be 2 FM calls
+            // The fallback uses 54 FM calls. The opponent has their own tree in MultiTree, and an iteration of the main
+            // search can then use just 2 FM calls
             for (int budget : new int[]{60, 10000}) {
                 MCTSParams params = nestedWithFallback(budget);
                 params.setParameterValue("commonRandomNumbers", false);
@@ -162,7 +163,7 @@ public class FallbackMCTSPlayerTest {
     public void sameSeedGivesTheSameDecision() {
         MCTSParams params = nestedWithFallback(80);
         FallbackMCTSPlayer first = decide(params);
-        // the seed of the fallback itself makes no difference
+        // the random seed of the fallbackAgent makes no difference
         params.setParameterValue("fallbackAgent.randomSeed", 99);
         FallbackMCTSPlayer second = decide(params);
         for (AbstractAction action : actions)
@@ -208,7 +209,7 @@ public class FallbackMCTSPlayerTest {
 
     private static void assertRejected(MCTSParams params, String message) {
         AssertionError error = assertThrows(AssertionError.class, params::instantiate);
-        // the constructor is called by reflection
+        // the constructor is called by reflection, which wraps the original exception
         String cause = error.getCause().getCause().getMessage();
         assertTrue(cause, cause.contains(message));
     }

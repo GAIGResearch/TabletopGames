@@ -84,7 +84,8 @@ public class MCTSParams extends PlayerParameters {
     public int maxBackupThreshold = 1000000;
     public Class<?> instantiationClass;
     public int numDeterminizations = 1;
-    // the agent used if the main search does not try every action. This requires instantiationClass to be FallbackMCTSPlayer
+    // the agent to use if the main search does not have time to try every action.
+    // This requires instantiationClass to be players.mcts.FallbackMCTSPlayer
     public ITunableParameters<? extends AbstractPlayer> fallbackAgent;
     public MCTSEnums.PerfectInformationPolicy perfectInformationPolicy = AverageValue;
     double DDAGameThreshold = 1_000_000.0; // If our projected result is higher than this, then we play badly
