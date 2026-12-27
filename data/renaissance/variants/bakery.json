@@ -4,14 +4,14 @@
   "gathering": "UP_TO_LIMIT",
   "gatherLimit": 3,
   "maxSameMaterial": 2,
-  "repeatStockMinimum": 3,
+  "repeatBankMinimum": 3,
   "reservationSource": "BOTH",
   "reservationFee": 1,
   "creditSupply": 8,
   "reservationCredit": 1,
   "patronAcquisition": "AUTOMATIC_ONE",
-  "nobleRequiredCards": 4,
-  "nobleRequiredGuilds": 2,
-  "nobleFocusCards": 2,
+  "patronRequiredWorkshops": 4,
+  "patronRequiredGuilds": 2,
+  "patronFocusWorkshops": 2,
   "targetPrestige": 24
 }

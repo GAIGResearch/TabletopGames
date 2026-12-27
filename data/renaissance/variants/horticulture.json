@@ -9,9 +9,9 @@
   "reservationLimit": 1,
   "exchangeEnabled": false,
   "patronAcquisition": "AUTOMATIC_ALL",
-  "nobleRequiredCards": 4,
-  "nobleRequiredGuilds": 3,
-  "nobleFocusCards": 1,
+  "patronRequiredWorkshops": 4,
+  "patronRequiredGuilds": 3,
+  "patronFocusWorkshops": 1,
   "roundLimit": 25,
   "targetPrestige": 16
 }

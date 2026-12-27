@@ -29,8 +29,9 @@ import games.cribbage.CribbageParameters;
 import games.descent2e.DescentParameters;
 import games.pitch.PitchParameters;
 import games.president.PresidentParameters;
-import games.rummy.RummyParameters;
 import games.renaissance.RenaissanceParameters;
+import games.renaissance.components.RenaissanceTheme;
+import games.rummy.RummyParameters;
 import games.scarto.ScartoParameters;
 import games.scopa.ScopaParameters;
 import games.skitgubbe.SkitgubbeParameters;
@@ -48,9 +49,9 @@ public class ForwardModelTestsWithMCTS {
     public void testRenaissance() {
         new ForwardModelTester("game=Renaissance", "nGames=1", "nPlayers=2", "agent=json/players/mcts.json", "budget=20", "seed=42");
         RenaissanceParameters params = new RenaissanceParameters();
-        params.setParameterValue("nobleRequiredCards", 3);
-        params.setParameterValue("nobleRequiredGuilds", 2);
-        params.setParameterValue("nobleFocusCards", 1);
+        params.setParameterValue("patronRequiredWorkshops", 3);
+        params.setParameterValue("patronRequiredGuilds", 2);
+        params.setParameterValue("patronFocusWorkshops", 1);
         params.setParameterValue("roundLimit", 12);
         params.setParameterValue("targetPrestige", 12);
         new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=4", "agent=json/players/mcts.json", "budget=20", "seed=43");
@@ -61,7 +62,7 @@ public class ForwardModelTestsWithMCTS {
         params.setParameterValue("reservationCredit", 1);
         params.setParameterValue("patronAcquisition", RenaissanceParameters.PatronAcquisition.AUTOMATIC_ONE);
         params.setParameterValue("gathering", RenaissanceParameters.Gathering.UP_TO_LIMIT);
-        params.setParameterValue("theme", games.renaissance.RenaissanceTheme.BAKERY);
+        params.setParameterValue("theme", RenaissanceTheme.BAKERY);
         params.setParameterValue("roundLimit", 10);
         new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=3", "seed=44", "agent=json/players/mcts.json", "budget=20");
     }

@@ -5,49 +5,83 @@ import core.AbstractPlayer;
 import core.Game;
 import core.actions.AbstractAction;
 import core.actions.DoNothing;
+import core.components.Card;
+import core.components.Deck;
 import games.GameType;
 import games.renaissance.RenaissanceGameState;
 import games.renaissance.RenaissanceParameters;
-import games.renaissance.RenaissanceTheme;
 import games.renaissance.actions.BuyWorkshop;
-import games.renaissance.actions.PetitionNoble;
+import games.renaissance.actions.PetitionPatron;
 import games.renaissance.actions.ReserveWorkshop;
 import games.renaissance.components.Material;
-import games.renaissance.components.NobleCard;
+import games.renaissance.components.PatronCard;
+import games.renaissance.components.RenaissanceTheme;
 import games.renaissance.components.WorkshopCard;
-import games.renaissance.graphics.RenaissanceCardGraphics;
 import gui.AbstractGUIManager;
+import gui.ClickRegion;
 import gui.GamePanel;
 import gui.IScreenHighlight;
 import gui.views.RulesView;
 import players.human.ActionController;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import java.util.Locale;
+import java.util.*;
 import java.util.List;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-import java.util.StringJoiner;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
+
+import static games.renaissance.RenaissanceParameters.N_TIERS;
 
 public class RenaissanceGUIManager extends AbstractGUIManager {
-    private Color paper;
-    private RenaissanceTheme theme;
+
+    private static final int WIDTH = 1220, HEIGHT = 900, ACTIONS_HEIGHT = 155, HOLDINGS_WIDTH = 345;
+    private static final int GALLERY_CARD_WIDTH = 216, GALLERY_CARD_HEIGHT = 300;
     private static final Color INK = new Color(40, 39, 51);
-    private final JLabel[][] marketCards = new JLabel[3][5];
-    private final WorkshopCard[][] displayedCards = new WorkshopCard[3][5];
-    private final JLabel[] nobleCards = new JLabel[5];
-    private final NobleCard[] displayedNobles = new NobleCard[5];
-    private final JLabel[] deckCounts = new JLabel[3];
-    private final Map<Integer, ImageIcon> graphicCache = new HashMap<>();
-    private final JLabel[][] graphicMarket = new JLabel[3][5];
-    private final JLabel[] graphicPatrons = new JLabel[5];
+    private static final Color PATRON = new Color(244, 227, 173);
+    private static final Color CLICKABLE = new Color(205, 240, 205);
+    private static final Color ACTIVE_PLAYER = new Color(225, 242, 224);
+
+    /**
+     * A place for a card, which is shown as text on the Game tab and as a picture on the Card gallery tab. The card is
+     * null while the place is empty.
+     */
+    private static class Slot<C extends Card> {
+        final JLabel text = cardLabel();
+        final JLabel picture = new JLabel("", SwingConstants.CENTER);
+        C card;
+
+        Slot(BiConsumer<C, MouseEvent> onClick) {
+            MouseAdapter listener = new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    if (card != null) onClick.accept(card, e);
+                }
+            };
+            text.addMouseListener(listener);
+            picture.addMouseListener(listener);
+        }
+
+        void setToolTip(String toolTip) {
+            text.setToolTipText(toolTip);
+            picture.setToolTipText(toolTip);
+        }
+    }
+
+    private final List<Slot<PatronCard>> patronSlots = new ArrayList<>();
+    // the slots of each tier
+    private final List<List<Slot<WorkshopCard>>> marketSlots = new ArrayList<>();
+    private final JLabel[] marketTitles = new JLabel[N_TIERS];
+    // the pictures drawn so far, by the name of the card's illustration
+    private final Map<String, ImageIcon> pictures = new HashMap<>();
     private JTabbedPane tabs;
     private JPanel gallery;
     private JLabel bank;
@@ -58,16 +92,57 @@ public class RenaissanceGUIManager extends AbstractGUIManager {
     public RenaissanceGUIManager(GamePanel parent, Game game, ActionController ac, Set<Integer> humans) {
         super(parent, game, ac, humans);
         if (game == null || game.getGameState() == null) return;
-        shown = (RenaissanceGameState) game.getGameState();
-        theme = shown.getParams().theme;
-        paper = new Color(theme.paper);
-        width = 1220;
-        height = 900;
+        shown = (RenaissanceGameState) game.getGameState().copy();
+        width = WIDTH;
+        height = HEIGHT;
+        createSlots();
 
-        JPanel board = new ScrollablePanel();
-        board.setLayout(new BoxLayout(board, BoxLayout.Y_AXIS));
-        board.setBackground(paper);
-        board.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        JPanel table = new JPanel(new BorderLayout(5, 0));
+        table.add(verticalScroll(createBoard()), BorderLayout.CENTER);
+        JScrollPane holdings = verticalScroll(createPlayerAreas());
+        holdings.setPreferredSize(new Dimension(HOLDINGS_WIDTH, 0));
+        table.add(holdings, BorderLayout.EAST);
+
+        JPanel main = new JPanel(new BorderLayout());
+        main.add(createGameStateInfoPanel(theme().title, shown, width, defaultInfoPanelHeight), BorderLayout.NORTH);
+        main.add(table, BorderLayout.CENTER);
+        main.add(createActionPanel(new IScreenHighlight[0], width, ACTIONS_HEIGHT), BorderLayout.SOUTH);
+
+        tabs = new JTabbedPane();
+        tabs.add("Game", main);
+        RulesView.addTabs(tabs, GameType.Renaissance, shown.getGameParameters(), height);
+        gallery = createGallery();
+        tabs.add("Card gallery", verticalScroll(gallery));
+        tabs.addChangeListener(e -> updateGallery());
+
+        parent.setLayout(new BorderLayout());
+        parent.add(tabs, BorderLayout.CENTER);
+        parent.setPreferredSize(new Dimension(width, height));
+        _update(null, shown);
+        parent.revalidate();
+        parent.repaint();
+    }
+
+    private RenaissanceTheme theme() {
+        return shown.getParams().theme;
+    }
+
+    private void createSlots() {
+        for (int i = 0; i < shown.getParams().patronCount; i++)
+            patronSlots.add(new Slot<>((card, e) -> choose(petition(card))));
+        for (int tier = 1; tier <= N_TIERS; tier++) {
+            List<Slot<WorkshopCard>> row = new ArrayList<>();
+            for (int i = 0; i < shown.getParams().marketSize; i++)
+                row.add(new Slot<>((card, e) -> {
+                    if (SwingUtilities.isLeftMouseButton(e)) choose(purchase(card));
+                    if (SwingUtilities.isRightMouseButton(e)) choose(reservation(card));
+                }));
+            marketSlots.add(row);
+        }
+    }
+
+    private JPanel createBoard() {
+        JPanel board = verticalPanel();
         bank = new JLabel();
         bank.setFont(bank.getFont().deriveFont(Font.BOLD, 16f));
         bank.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -75,48 +150,20 @@ public class RenaissanceGUIManager extends AbstractGUIManager {
         activeHolding = new JLabel();
         activeHolding.setAlignmentX(Component.CENTER_ALIGNMENT);
         board.add(activeHolding);
-        board.add(sectionTitle("Available " + theme.patron + "s"));
-        JPanel nobles = new JPanel(new GridLayout(1, 5, 5, 5));
-        nobles.setOpaque(false);
-        for (int i = 0; i < nobleCards.length; i++) {
-            JLabel label = cardLabel();
-            nobleCards[i] = label;
-            nobles.add(label);
-            int slot = i;
-            label.addMouseListener(new MouseAdapter() {
-                @Override public void mouseClicked(MouseEvent e) {
-                    NobleCard card = displayedNobles[slot];
-                    if (card != null) submit(clickable.matching(PetitionNoble.class, a -> a.guild == card.getFocus()));
-                }
-            });
+        if (!patronSlots.isEmpty()) {
+            board.add(sectionTitle("Available " + theme().patron + "s"));
+            board.add(textRow(patronSlots));
         }
-        board.add(nobles);
-        for (int tier = 0; tier < 3; tier++) {
-            deckCounts[tier] = sectionTitle("");
-            board.add(deckCounts[tier]);
-            JPanel row = new JPanel(new GridLayout(1, shown.getParams().marketSize, 5, 5));
-            row.setOpaque(false);
-            for (int slot = 0; slot < shown.getParams().marketSize; slot++) {
-                JLabel label = cardLabel();
-                marketCards[tier][slot] = label;
-                row.add(label);
-                int t = tier, s = slot;
-                label.addMouseListener(new MouseAdapter() {
-                    @Override public void mouseClicked(MouseEvent e) {
-                        WorkshopCard card = displayedCards[t][s];
-                        if (card == null) return;
-                        int id = card.getCatalogueId();
-                        if (SwingUtilities.isRightMouseButton(e)) submit(clickable.matching(ReserveWorkshop.class, a -> a.catalogueId == id));
-                        else submit(clickable.matching(BuyWorkshop.class, a -> a.catalogueId == id));
-                    }
-                });
-            }
-            board.add(row);
+        for (int i = 0; i < N_TIERS; i++) {
+            marketTitles[i] = sectionTitle("");
+            board.add(marketTitles[i]);
+            board.add(textRow(marketSlots.get(i)));
         }
-        JPanel players = new ScrollablePanel();
-        players.setLayout(new BoxLayout(players, BoxLayout.Y_AXIS));
-        players.setBackground(paper);
-        players.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        return board;
+    }
+
+    private JPanel createPlayerAreas() {
+        JPanel players = verticalPanel();
         players.add(sectionTitle("Portfolio and holdings"));
         playerAreas = new JLabel[shown.getNPlayers()];
         for (int p = 0; p < playerAreas.length; p++) {
@@ -127,138 +174,58 @@ public class RenaissanceGUIManager extends AbstractGUIManager {
             players.add(playerAreas[p]);
             players.add(Box.createVerticalStrut(6));
         }
-        JScrollPane holdings = new JScrollPane(players, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        holdings.setPreferredSize(new Dimension(345, 0));
-        JPanel table = new JPanel(new BorderLayout(5, 0));
-        table.add(new JScrollPane(board, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER), BorderLayout.CENTER);
-        table.add(holdings, BorderLayout.EAST);
-
-        JPanel main = new JPanel(new BorderLayout());
-        main.add(createGameStateInfoPanel(theme.title, shown, width, defaultInfoPanelHeight), BorderLayout.NORTH);
-        main.add(table, BorderLayout.CENTER);
-        main.add(createActionPanel(new IScreenHighlight[0], width, 155), BorderLayout.SOUTH);
-        tabs = new JTabbedPane();
-        tabs.add("Game", main);
-        RulesView.addTabs(tabs, GameType.Renaissance, shown.getGameParameters(), height);
-        gallery = createGallery();
-        tabs.add("Card gallery", new JScrollPane(gallery));
-        tabs.addChangeListener(e -> {
-            if (tabs.getSelectedIndex() == tabs.getTabCount() - 1) updateGallery();
-        });
-        parent.setLayout(new BorderLayout());
-        parent.add(tabs, BorderLayout.CENTER);
-        parent.setPreferredSize(new Dimension(width, height));
-        _update(null, shown);
-        parent.revalidate();
-        parent.repaint();
+        return players;
     }
 
     private JPanel createGallery() {
-        JPanel panel = new ScrollablePanel();
-        panel.setBackground(paper);
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        JPanel patronRow = galleryRow();
-        panel.add(patronRow);
-        for (int slot = 0; slot < graphicPatrons.length; slot++) {
-            JLabel label = new JLabel("", SwingConstants.CENTER);
-            graphicPatrons[slot] = label;
-            patronRow.add(label);
-            int s = slot;
-            label.addMouseListener(new MouseAdapter() {
-                @Override public void mouseClicked(MouseEvent e) {
-                    NobleCard card = displayedNobles[s];
-                    if (card != null) submit(clickable.matching(PetitionNoble.class, a -> a.guild == card.getFocus()));
-                }
-            });
-        }
-        for (int tier = 0; tier < 3; tier++) {
-            JPanel row = galleryRow();
-            panel.add(row);
-            for (int slot = 0; slot < 5; slot++) {
-                JLabel label = new JLabel("", SwingConstants.CENTER);
-                graphicMarket[tier][slot] = label;
-                row.add(label);
-                int t = tier, s = slot;
-                label.addMouseListener(new MouseAdapter() {
-                    @Override public void mouseClicked(MouseEvent e) {
-                        WorkshopCard card = displayedCards[t][s];
-                        if (card == null) return;
-                        int id = card.getCatalogueId();
-                        if (SwingUtilities.isRightMouseButton(e)) submit(clickable.matching(ReserveWorkshop.class, a -> a.catalogueId == id));
-                        else submit(clickable.matching(BuyWorkshop.class, a -> a.catalogueId == id));
-                    }
-                });
-            }
-        }
+        JPanel panel = verticalPanel();
+        if (!patronSlots.isEmpty()) panel.add(pictureRow(patronSlots));
+        for (List<Slot<WorkshopCard>> row : marketSlots) panel.add(pictureRow(row));
         return panel;
     }
 
-    private JPanel galleryRow() {
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
+    private JPanel verticalPanel() {
+        JPanel panel = new ScrollablePanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBackground(new Color(theme().paper));
+        panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        return panel;
+    }
+
+    private static JScrollPane verticalScroll(JPanel panel) {
+        return new JScrollPane(panel, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    }
+
+    private static JPanel textRow(List<? extends Slot<?>> slots) {
+        JPanel row = new JPanel(new GridLayout(1, slots.size(), 5, 5));
         row.setOpaque(false);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 312));
+        for (Slot<?> slot : slots) row.add(slot.text);
         return row;
     }
 
-    private ImageIcon thumbnail(BufferedImage image) {
-        return new ImageIcon(image.getScaledInstance(216, 300, Image.SCALE_SMOOTH));
+    private static JPanel pictureRow(List<? extends Slot<?>> slots) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
+        row.setOpaque(false);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, GALLERY_CARD_HEIGHT + 12));
+        for (Slot<?> slot : slots) row.add(slot.picture);
+        return row;
     }
 
-    private BufferedImage illustration(String name) {
-        Path directory = Path.of("data", "renaissance", "artworks", theme.name().toLowerCase(Locale.ROOT));
-        try {
-            return RenaissanceCardGraphics.readArt(directory, name);
-        } catch (IOException e) {
-            System.err.println(e.getMessage());
-            return null;
-        }
-    }
-
-    private void updateGallery() {
-        if (gallery == null) return;
-        for (int slot = 0; slot < graphicPatrons.length; slot++) {
-            NobleCard card = displayedNobles[slot];
-            graphicPatrons[slot].setIcon(card == null ? null : graphicCache.computeIfAbsent(-1 - card.getFocus().ordinal(),
-                    id -> thumbnail(RenaissanceCardGraphics.patron(card, shown.getParams(), illustration("patron-" + card.getFocus().name())))));
-            graphicPatrons[slot].setVisible(card != null);
-            graphicPatrons[slot].setToolTipText(nobleCards[slot].getToolTipText());
-        }
-        for (int tier = 0; tier < 3; tier++) for (int slot = 0; slot < 5; slot++) {
-            WorkshopCard card = displayedCards[tier][slot];
-            graphicMarket[tier][slot].setIcon(card == null ? null : graphicCache.computeIfAbsent(card.getCatalogueId(),
-                    id -> thumbnail(RenaissanceCardGraphics.workshop(card, shown.getParams(), illustration(Integer.toString(id))))));
-            graphicMarket[tier][slot].setVisible(card != null);
-            graphicMarket[tier][slot].setToolTipText(card == null ? null : marketCards[tier][slot].getToolTipText());
-        }
-        gallery.revalidate();
-        gallery.repaint();
-    }
-
-    private static class ScrollablePanel extends JPanel implements Scrollable {
-        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
-        @Override public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) { return 24; }
-        @Override public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) { return Math.max(24, visibleRect.height - 24); }
-        @Override public boolean getScrollableTracksViewportWidth() { return true; }
-        @Override public boolean getScrollableTracksViewportHeight() { return false; }
-    }
-
-    // Up to 125 nonempty allocations of at most four materials, 20 exchanges,
-    // 30 market actions, 15 private reservations, 3 reserved purchases and 5 petitions.
-    @Override public int getMaxActionSpace() { return 200; }
-
-    private JLabel cardLabel() {
+    private static JLabel cardLabel() {
         JLabel label = new JLabel("", SwingConstants.CENTER);
         label.setOpaque(true);
         label.setBackground(Color.WHITE);
         label.setForeground(INK);
-        label.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(180, 160, 130)),
-                BorderFactory.createEmptyBorder(5, 7, 5, 7)));
+        label.setBorder(cardBorder(new Color(180, 160, 130)));
         label.setPreferredSize(new Dimension(150, 86));
         return label;
     }
 
-    private JLabel sectionTitle(String title) {
+    private static Border cardBorder(Color colour) {
+        return BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(colour, 2), BorderFactory.createEmptyBorder(4, 4, 4, 4));
+    }
+
+    private static JLabel sectionTitle(String title) {
         JLabel label = new JLabel(title);
         label.setForeground(INK);
         label.setFont(label.getFont().deriveFont(Font.BOLD, 14f));
@@ -267,97 +234,112 @@ public class RenaissanceGUIManager extends AbstractGUIManager {
         return label;
     }
 
-    private void submit(List<? extends AbstractAction> matching) {
-        if (matching.size() == 1) chooseClicked(matching.getFirst());
-    }
-
-    private String quantities(int[] quantities) {
-        StringJoiner text = new StringJoiner(" · ");
-        for (Material material : Material.values()) if (quantities[material.ordinal()] > 0)
-            text.add(theme.abbreviation(material) + " " + quantities[material.ordinal()]);
-        return text.length() == 0 ? "None" : text.toString();
-    }
-
-    private String cost(WorkshopCard card) {
-        int[] cost = new int[Material.values().length];
-        for (Material material : Material.values()) cost[material.ordinal()] = card.getCost(material);
-        return quantities(cost);
+    @Override
+    public int getMaxActionSpace() {
+        // With the largest limits in RenaissanceParameters there are 125 ways to gather, 20 exchanges, 15 cards to buy
+        // or reserve, 15 private reservations, 3 reserved cards to buy and 5 patrons to petition
+        return 200;
     }
 
     @Override
-    protected void _update(AbstractPlayer player, AbstractGameState gs) {
-        if (gs == null || bank == null) return;
-        shown = (RenaissanceGameState) gs;
-        RenaissanceParameters params = shown.getParams();
-        StringJoiner stock = new StringJoiner("   ", "Bank    ", "");
-        for (Material material : Material.values()) stock.add(theme.material(material) + " " + shown.getBank(material));
-        if (params.creditSupply > 0) stock.add("Credits " + shown.getBankCredits());
-        bank.setText(stock.toString());
+    protected void _update(AbstractPlayer player, AbstractGameState gameState) {
+        if (gameState == null || bank == null) return;
+        shown = (RenaissanceGameState) gameState;
+        StringJoiner supply = new StringJoiner("   ", "Bank    ", "");
+        for (Material material : Material.values()) supply.add(theme().material(material) + " " + shown.getBank(material));
+        if (shown.getParams().creditSupply > 0) supply.add("Credits " + shown.getBankCredits());
+        bank.setText(supply.toString());
+
         int current = shown.getCurrentPlayer();
-        int[] currentMaterials = new int[Material.values().length];
-        for (Material material : Material.values()) currentMaterials[material.ordinal()] = shown.getMaterial(current, material);
-        activeHolding.setText("Player " + current + " · Materials " + quantities(currentMaterials)
-                + (params.creditSupply > 0 ? " · Credits " + shown.getCredits(current) : "") + " · Discounts " + quantities(shown.discounts(current)));
-        for (int i = 0; i < nobleCards.length; i++) {
-            NobleCard card = i < shown.getNobles().getSize() ? shown.getNobles().get(i) : null;
-            displayedNobles[i] = card;
-            JLabel label = nobleCards[i];
-            label.setBackground(card == null ? paper : new Color(244, 227, 173));
-            label.setText(card == null ? "—" : "<html><center><b>" + card.getComponentName() + "</b><br>"
-                    + params.noblePrestige + " prestige<br>" + params.nobleRequiredCards + " " + theme.workshop + "s · " + params.nobleRequiredGuilds
-                    + " types<br>" + params.nobleFocusCards + " " + theme.material(card.getFocus()) + " cards</center></html>");
-            label.setToolTipText(card == null ? null : "Petition this patron using the action buttons or a click when eligible.");
+        activeHolding.setText("Player " + current + " · Materials " + holding(current) + " · Discounts " + quantities(shown.getDiscounts(current)));
+        fill(patronSlots, shown.getAvailablePatrons());
+        patronSlots.forEach(this::showPatron);
+        for (int tier = 1; tier <= N_TIERS; tier++) {
+            marketTitles[tier - 1].setText(theme().tier(tier) + " market · " + shown.getDrawDeck(tier).getSize() + " cards in draw deck");
+            fill(marketSlots.get(tier - 1), shown.getMarket(tier));
+            marketSlots.get(tier - 1).forEach(this::showWorkshop);
         }
-        for (int t = 0; t < 3; t++) {
-            deckCounts[t].setText(theme.tier(t + 1) + " market · " + shown.getDrawDeck(t + 1).getSize() + " cards undisclosed");
-            for (int slot = 0; slot < params.marketSize; slot++) {
-                WorkshopCard card = slot < shown.getMarket(t + 1).getSize() ? shown.getMarket(t + 1).get(slot) : null;
-                displayedCards[t][slot] = card;
-                JLabel label = marketCards[t][slot];
-                label.setBackground(card == null ? paper : Color.WHITE);
-                label.setText(card == null ? "—" : "<html><center><b>" + card.getComponentName() + "</b><br>"
-                        + card.getPrestige() + " prestige · " + theme.material(card.getGuild()) + " −" + card.getDiscount() + "<br>Cost " + cost(card).replaceFirst("((?:[^·]+ · ){2})", "$1<br>") + "</center></html>");
-                Color accent = card == null ? paper : new Color(theme.colour(card.getGuild()));
-                label.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(accent, 2), BorderFactory.createEmptyBorder(4, 4, 4, 4)));
-                label.setToolTipText(card == null ? null : "<html>" + card.getComponentName() + "<br>Left click buys, right click reserves, when offered.</html>");
-            }
-        }
-        for (int p = 0; p < playerAreas.length; p++) {
-            String agent = game.getPlayers().size() > p ? game.getPlayers().get(p).toString() : "";
-            int[] holding = new int[Material.values().length];
-            for (Material material : Material.values()) holding[material.ordinal()] = shown.getMaterial(p, material);
-            StringJoiner reserved = new StringJoiner("; ");
-            for (WorkshopCard card : shown.getReservations(p).getComponents()) {
-                reserved.add(card.getComponentName() + " (" + card.getPrestige() + " pts, −" + card.getDiscount() + " " + theme.material(card.getGuild()) + ", cost " + cost(card) + ")");
-            }
-            if (params.privateReservations()) {
-                for (int tier = 1; tier <= 3; tier++) {
-                    var privateDeck = shown.getPrivateReservations(p, tier);
-                    if (viewingPlayer(shown) == p || shown.getCoreGameParameters().alwaysDisplayFullObservable) {
-                        for (WorkshopCard card : privateDeck.getComponents())
-                            reserved.add(card.getComponentName() + " (private, " + card.getPrestige() + " pts, cost " + cost(card) + ")");
-                    } else if (privateDeck.getSize() > 0) {
-                        reserved.add(privateDeck.getSize() + " private " + theme.tier(tier));
-                    }
-                }
-            }
-            String safeAgent = agent.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-            playerAreas[p].setText("<html><div style='width:220px'><b>Player " + p + " · " + safeAgent + " · " + (int) shown.getGameScore(p)
-                    + " prestige</b><br>Materials (" + shown.getMaterialTotal(p) + "/" + params.materialCapacity + "): " + quantities(holding) + (params.creditSupply > 0 ? " · Credits " + shown.getCredits(p) : "")
-                    + "<br>Discounts: " + quantities(shown.discounts(p)) + "<br>Portfolio: " + quantities(shown.guildCounts(p))
-                    + " · " + theme.patron + "s " + shown.getPatrons(p).getSize() + "<br>Reserved: " + (reserved.length() == 0 ? "None" : reserved) + "</div></html>");
-            playerAreas[p].setMaximumSize(new Dimension(Integer.MAX_VALUE, playerAreas[p].getPreferredSize().height));
-            playerAreas[p].setBackground(shown.isNotTerminal() && shown.getCurrentPlayer() == p ? new Color(225, 242, 224) : Color.WHITE);
-        }
+        for (int p = 0; p < playerAreas.length; p++) showPlayer(p);
     }
 
-    private String purchasePayment(int player, WorkshopCard card) {
-        int[] payment = shown.payment(player, card);
-        int credits = shown.creditsRequired(player, payment);
-        for (Material material : Material.values()) {
-            payment[material.ordinal()] = Math.min(payment[material.ordinal()], shown.getMaterial(player, material));
+    private static <C extends Card> void fill(List<Slot<C>> slots, Deck<C> cards) {
+        for (int i = 0; i < slots.size(); i++) slots.get(i).card = i < cards.getSize() ? cards.get(i) : null;
+    }
+
+    private void showPatron(Slot<PatronCard> slot) {
+        PatronCard card = slot.card;
+        RenaissanceParameters params = shown.getParams();
+        slot.text.setBackground(card == null ? new Color(theme().paper) : PATRON);
+        slot.text.setText(card == null ? "—" : "<html><center><b>" + card + "</b><br>" + params.patronPrestige + " prestige<br>"
+                + params.patronRequiredWorkshops + " " + theme().workshop + "s · " + params.patronRequiredGuilds + " " + theme().guild + "s<br>"
+                + params.patronFocusWorkshops + " " + theme().material(card.focus) + "</center></html>");
+        slot.setToolTip(null);
+    }
+
+    private void showWorkshop(Slot<WorkshopCard> slot) {
+        WorkshopCard card = slot.card;
+        slot.text.setBackground(card == null ? new Color(theme().paper) : Color.WHITE);
+        slot.text.setBorder(cardBorder(new Color(card == null ? theme().paper : theme().colour(card.guild))));
+        slot.text.setText(card == null ? "—" : "<html><center><b>" + card + "</b><br>" + card.prestige + " prestige · "
+                + theme().material(card.guild) + " −" + card.discount + "<br>Cost " + cost(card) + "</center></html>");
+        slot.setToolTip(null);
+    }
+
+    private void showPlayer(int player) {
+        RenaissanceParameters params = shown.getParams();
+        String agent = player < game.getPlayers().size() ? game.getPlayers().get(player).toString() : "";
+        agent = agent.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        playerAreas[player].setText("<html><div style='width:220px'><b>Player " + player + " [" + agent + "]: "
+                + (int) shown.getGameScore(player) + " prestige</b>"
+                + "<br>Materials (" + shown.getTotalHeld(player) + "/" + params.materialCapacity + "): " + holding(player)
+                + "<br>Discounts: " + quantities(shown.getDiscounts(player))
+                + "<br>Portfolio: " + quantities(shown.getGuildCounts(player)) + " · " + theme().patron + "s " + shown.getPatrons(player).getSize()
+                + "<br>Reserved: " + reserved(player) + "</div></html>");
+        playerAreas[player].setMaximumSize(new Dimension(Integer.MAX_VALUE, playerAreas[player].getPreferredSize().height));
+        playerAreas[player].setBackground(shown.isNotTerminal() && shown.getCurrentPlayer() == player ? ACTIVE_PLAYER : Color.WHITE);
+    }
+
+    private String reserved(int player) {
+        StringJoiner text = new StringJoiner("; ");
+        text.setEmptyValue("None");
+        for (WorkshopCard card : shown.getReservations(player).getComponents())
+            text.add(card + " (" + details(card) + ")");
+        List<WorkshopCard> hidden = shown.getPrivateReservations(player).getComponents();
+        if (showHiddenInfo(shown, player)) {
+            for (WorkshopCard card : hidden) text.add(card + " (private, " + details(card) + ")");
+        } else {
+            for (int tier = 1; tier <= N_TIERS; tier++) {
+                int t = tier;
+                long count = hidden.stream().filter(c -> c.tier == t).count();
+                if (count > 0) text.add(count + " private " + theme().tier(tier));
+            }
         }
-        return quantities(payment) + (credits > 0 ? " + " + credits + " credits" : "");
+        return text.toString();
+    }
+
+    private String details(WorkshopCard card) {
+        return card.prestige + " prestige, −" + card.discount + " " + theme().material(card.guild) + ", cost " + cost(card);
+    }
+
+    private String holding(int player) {
+        return quantities(m -> shown.getMaterial(player, m))
+                + (shown.getParams().creditSupply > 0 ? " · Credits " + shown.getCredits(player) : "");
+    }
+
+    private String cost(WorkshopCard card) {
+        return quantities(card::getCost);
+    }
+
+    private String quantities(int[] quantities) {
+        return quantities(m -> quantities[m.ordinal()]);
+    }
+
+    private String quantities(ToIntFunction<Material> quantity) {
+        StringJoiner text = new StringJoiner(" · ");
+        text.setEmptyValue("None");
+        for (Material material : Material.values())
+            if (quantity.applyAsInt(material) > 0) text.add(theme().abbreviation(material) + " " + quantity.applyAsInt(material));
+        return text.toString();
     }
 
     @Override
@@ -365,32 +347,137 @@ public class RenaissanceGUIManager extends AbstractGUIManager {
         return action instanceof DoNothing ? "Rest" : super.actionLabel(action, gameState, playerID);
     }
 
-    @Override public void update(AbstractPlayer player, AbstractGameState gameState, boolean showActions) {
+    @Override
+    public void update(AbstractPlayer player, AbstractGameState gameState, boolean showActions) {
         super.update(player, gameState, showActions);
-        if (shown == null) return;
-        for (int t = 0; t < 3; t++) {
-            for (int s = 0; s < shown.getParams().marketSize; s++) {
-                WorkshopCard card = displayedCards[t][s];
-                if (card == null) continue;
-                int id = card.getCatalogueId();
-                boolean buy = !clickable.matching(BuyWorkshop.class, a -> a.catalogueId == id).isEmpty();
-                boolean reserve = !clickable.matching(ReserveWorkshop.class, a -> a.catalogueId == id).isEmpty();
-                if (buy || reserve) marketCards[t][s].setBackground(new Color(232, 248, 232));
-                marketCards[t][s].setToolTipText("<html>" + card.getComponentName() + "<br>Cost " + cost(card) + "<br>"
-                        + (buy ? "Left click to buy. Pay " + purchasePayment(clickable.player(), card) + ".<br>" : "Purchase unavailable.<br>")
-                        + (reserve ? "Right click to reserve for " + shown.getParams().reservationFee + " " + theme.material(card.getGuild()) + "." : "Reservation unavailable.") + "</html>");
+        if (tabs == null) return;
+        // super.update sets the legal actions, which decide what can be clicked
+        for (Slot<PatronCard> slot : patronSlots) {
+            if (slot.card == null) continue;
+            if (!petition(slot.card).isEmpty()) slot.text.setBackground(CLICKABLE);
+            slot.setToolTip(toolTip(slot.card));
+        }
+        for (List<Slot<WorkshopCard>> row : marketSlots) {
+            for (Slot<WorkshopCard> slot : row) {
+                if (slot.card == null) continue;
+                if (!purchase(slot.card).isEmpty() || !reservation(slot.card).isEmpty()) slot.text.setBackground(CLICKABLE);
+                slot.setToolTip(toolTip(slot.card));
             }
         }
-        for (int i = 0; i < nobleCards.length; i++) {
-            NobleCard noble = displayedNobles[i];
-            if (noble == null) continue;
-            if (!clickable.matching(PetitionNoble.class, a -> a.guild == noble.getFocus()).isEmpty()) {
-                nobleCards[i].setBackground(new Color(195, 235, 199));
-                nobleCards[i].setToolTipText("Click to petition for " + shown.getParams().noblePrestige + " prestige.");
-            } else {
-                nobleCards[i].setToolTipText(shown.getParams().explicitPatrons() ? "Petition unavailable for this turn." : "Awarded automatically when eligible.");
+        updateGallery();
+    }
+
+    private String toolTip(PatronCard card) {
+        if (!shown.getParams().petitions()) return "Attracted automatically at the end of an eligible player's turn";
+        return petition(card).isEmpty() ? "You cannot petition for this now" : "Click to petition for " + shown.getParams().patronPrestige + " prestige";
+    }
+
+    private String toolTip(WorkshopCard card) {
+        String buy = "You cannot buy this now", reserve = "You cannot reserve this now";
+        if (!purchase(card).isEmpty()) {
+            int[] discounts = shown.getDiscounts(clickable.player());
+            int credits = shown.getCreditsRequired(clickable.player(), card, discounts);
+            buy = "Left click to buy. You will pay: " + quantities(shown.getPayment(clickable.player(), card, discounts))
+                    + (credits > 0 ? " and " + credits + " credits" : "");
+        }
+        if (!reservation(card).isEmpty())
+            reserve = "Right click to reserve. You will pay: " + shown.getParams().reservationFee + " " + theme().material(card.guild);
+        return "<html>" + card + "<br>" + buy + "<br>" + reserve + "</html>";
+    }
+
+    private List<BuyWorkshop> purchase(WorkshopCard card) {
+        return clickable.matching(BuyWorkshop.class, a -> a.card.equals(card));
+    }
+
+    private List<ReserveWorkshop> reservation(WorkshopCard card) {
+        return clickable.matching(ReserveWorkshop.class, a -> a.card.equals(card));
+    }
+
+    private List<PetitionPatron> petition(PatronCard card) {
+        return clickable.matching(PetitionPatron.class, a -> a.patron.equals(card));
+    }
+
+    private void choose(List<? extends AbstractAction> actions) {
+        if (!actions.isEmpty()) chooseClicked(actions.getFirst());
+    }
+
+    @Override
+    public List<ClickRegion> getClickRegions() {
+        List<ClickRegion> regions = new ArrayList<>();
+        for (Slot<PatronCard> slot : patronSlots) addRegions(regions, slot, petition(slot.card));
+        for (List<Slot<WorkshopCard>> row : marketSlots) {
+            for (Slot<WorkshopCard> slot : row) {
+                List<AbstractAction> actions = new ArrayList<>(purchase(slot.card));
+                actions.addAll(reservation(slot.card));
+                addRegions(regions, slot, actions);
             }
         }
-        if (tabs != null && tabs.getSelectedIndex() == tabs.getTabCount() - 1) updateGallery();
+        return regions;
+    }
+
+    private static void addRegions(List<ClickRegion> regions, Slot<?> slot, List<? extends AbstractAction> actions) {
+        if (actions.isEmpty()) return;
+        for (JLabel label : List.of(slot.text, slot.picture))
+            regions.add(new ClickRegion(label, new Rectangle(label.getSize()), actions));
+    }
+
+    private void updateGallery() {
+        // the pictures are slow to draw, so they are only updated while the gallery is open
+        if (tabs.getSelectedIndex() != tabs.getTabCount() - 1) return;
+        for (Slot<PatronCard> slot : patronSlots)
+            showPicture(slot, RenaissanceCardGraphics::artName, RenaissanceCardGraphics::patron);
+        for (List<Slot<WorkshopCard>> row : marketSlots)
+            for (Slot<WorkshopCard> slot : row)
+                showPicture(slot, RenaissanceCardGraphics::artName, RenaissanceCardGraphics::workshop);
+        gallery.revalidate();
+        gallery.repaint();
+    }
+
+    private interface Painter<C extends Card> {
+        BufferedImage paint(C card, RenaissanceParameters params, BufferedImage illustration);
+    }
+
+    private <C extends Card> void showPicture(Slot<C> slot, Function<C, String> artName, Painter<C> painter) {
+        slot.picture.setVisible(slot.card != null);
+        if (slot.card == null) return;
+        slot.picture.setIcon(pictures.computeIfAbsent(artName.apply(slot.card), name -> new ImageIcon(
+                painter.paint(slot.card, shown.getParams(), illustration(name))
+                        .getScaledInstance(GALLERY_CARD_WIDTH, GALLERY_CARD_HEIGHT, Image.SCALE_SMOOTH))));
+    }
+
+    private BufferedImage illustration(String name) {
+        try {
+            return RenaissanceCardGraphics.readArt(Path.of("data", "renaissance", "artworks", theme().name().toLowerCase(Locale.ROOT)), name);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // fills the width of its scroll pane, and scrolls vertically
+    private static class ScrollablePanel extends JPanel implements Scrollable {
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 24;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(24, visibleRect.height - 24);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 }

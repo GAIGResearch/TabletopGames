@@ -27,8 +27,9 @@ import games.perudo.PerudoParameters;
 import games.cribbage.CribbageParameters;
 import games.pitch.PitchParameters;
 import games.president.PresidentParameters;
-import games.rummy.RummyParameters;
 import games.renaissance.RenaissanceParameters;
+import games.renaissance.components.RenaissanceTheme;
+import games.rummy.RummyParameters;
 import games.scarto.ScartoParameters;
 import games.scopa.ScopaParameters;
 import games.skitgubbe.SkitgubbeParameters;
@@ -44,7 +45,7 @@ public class ForwardModelTestsWithRandom {
         params.setParameterValue("gatherLimit", 3);
         params.setParameterValue("maxSameMaterial", 1);
         params.setParameterValue("reservationLimit", 0);
-        params.setParameterValue("nobleCount", 0);
+        params.setParameterValue("patronCount", 0);
         params.setParameterValue("roundLimit", 10);
         new ForwardModelTester(params, "game=Renaissance", "nGames=2", "nPlayers=4", "seed=43");
         params = new RenaissanceParameters();
@@ -54,7 +55,7 @@ public class ForwardModelTestsWithRandom {
         params.setParameterValue("reservationCredit", 1);
         params.setParameterValue("patronAcquisition", RenaissanceParameters.PatronAcquisition.AUTOMATIC_ONE);
         params.setParameterValue("gathering", RenaissanceParameters.Gathering.UP_TO_LIMIT);
-        params.setParameterValue("theme", games.renaissance.RenaissanceTheme.BAKERY);
+        params.setParameterValue("theme", RenaissanceTheme.BAKERY);
         params.setParameterValue("roundLimit", 10);
         new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=3", "seed=44");
     }

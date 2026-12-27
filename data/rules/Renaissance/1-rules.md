@@ -1,24 +1,73 @@
-## Renaissance
+## {theme.title}
 
-Build an economic engine, earn prestige and gain the favour of patrons. The player with the highest prestige at the end of the game wins. The selected theme is {theme}. The market cards represent workshops, recipes, designs or plantings according to the commercial sector.
+You gather materials to buy {theme.workshop}s, which make later {theme.workshop}s cheaper and earn prestige. The player with the most prestige at the end wins.
 
-### Materials and the market
+### Setup
 
-The five material types depend on the theme. The bank starts with {baseSupply} plus {supplyPerPlayer} per player of each material, including any materials given to players during setup. Each player initially receives {startingMaterials} of each. Holding capacity is {materialCapacity}, including purchasing credits. There are {creditSupply} credits in the game, with up to {startingCredits} initially allocated equally to each player within supply and space.
+The bank holds {baseSupply} of each material, plus {supplyPerPlayer} for each player.<!-- if startingMaterials --> Each player takes {startingMaterials} of each material from it.<!-- end --><!-- if creditSupply --> It also holds {creditSupply} credits.<!-- if startingCredits --> Each player takes {startingCredits}, if there are enough for everybody.<!-- end --><!-- end -->
 
-The market has three card tiers with up to {marketSize} cards in each. Future cards are hidden in shuffled tier decks. The market refills from the matching tier when a market card is purchased or reserved.
+There are three tiers of {theme.workshop}s: {theme.tier(1)}, {theme.tier(2)} and {theme.tier(3)}. Each tier has a face-down draw deck and a market of {marketSize} face-up cards. A card taken from a market is replaced from the draw deck.
 
-### Each turn
+### Your turn
 
-Choose one available action.
+Take one action. You may hold at most {materialCapacity} materials<!-- if creditSupply --> and credits in total<!-- end -->.
 
-- **Gather.** Collect up to {gatherLimit} materials, with at most {maxSameMaterial} of one material. A bank stock of at least {repeatStockMinimum} is required to collect a repeated material. The collection policy is {gathering}. MAXIMUM collects as many as possible, UP_TO_LIMIT allows any positive quantity within the limit, and EXACT_LIMIT requires the configured quantity.
-- **Exchange.** If enabled ({exchangeEnabled}), return {exchangeCost} of one material and take {exchangeGain} of a different material from the bank, within holding capacity.
-- **Buy.** Pay a card's cost reduced by the permanent discounts in your portfolio. Discounts cannot reduce a cost below zero. Matching materials are paid first and purchasing credits cover any shortage. Gain the card's prestige and discount. Buy from the market or your own reservations.
-- **Reserve.** The reservation source is {reservationSource}. MARKET allows taking a public market card, PRIVATE_STOCK allows drawing a private card from a chosen tier, and BOTH allows either. Pay {reservationFee} of a material (the card's guild for a market reservation, or a material of your choice for private stock). Receive up to {reservationCredit} purchasing credits, limited by bank stock and holding space. Hold up to {reservationLimit} reservations in total. Other players know the tier and count of private reservations.
-- **Patrons.** Qualify for a patron by owning at least {nobleRequiredCards} cards in at least {nobleRequiredGuilds} guilds or specialisms, including {nobleFocusCards} in the patron's focus. Each grants {noblePrestige} prestige, up to {nobleLimit} patrons per player. The acquisition policy is {patronAcquisition}. PETITION requires a turn action, AUTOMATIC_ONE awards the first eligible patron at the end of the turn, and AUTOMATIC_ALL awards all eligible patrons up to the limit. Claimed patrons leave the market permanently.
-- **Rest.** Pass when no other action is available.
+<!-- if gathering == MAXIMUM -->
+- **Gather** {gatherLimit} materials from the bank, or as many as you can if that is fewer.
+<!-- elif gathering == UP_TO_LIMIT -->
+- **Gather** from 1 to {gatherLimit} materials from the bank.
+<!-- else -->
+- **Gather** exactly {gatherLimit} materials from the bank.
+<!-- end -->
+<!-- if maxSameMaterial == 1 -->
+They must all be different.
+<!-- else -->
+At most {maxSameMaterial} may be the same.<!-- if repeatBankMinimum --> You may take only 1 of a material if the bank has fewer than {repeatBankMinimum} of it.<!-- end -->
+<!-- end -->
+<!-- if exchangeEnabled -->
+- **Exchange** {exchangeCost} of one material for {exchangeGain} of another from the bank.
+<!-- end -->
+- **Buy** a {theme.workshop} from a market<!-- if reservationLimit --> or one that you have reserved<!-- end -->. Pay its cost to the bank, less the discounts of the {theme.workshop}s you own.<!-- if creditSupply --> Pay 1 credit for each material that you do not have.<!-- end -->
+<!-- if reservationLimit -->
+<!-- if reservationSource != DRAW_DECK -->
+- **Reserve** a {theme.workshop} from a market, so that only you can buy it.<!-- if reservationFee --> Pay {reservationFee} of the material that it gives a discount on.<!-- end -->
+<!-- end -->
+<!-- if reservationSource != MARKET -->
+- **Reserve privately** the top card of a draw deck. The other players see only its tier.<!-- if reservationFee --> Pay {reservationFee} of any one material.<!-- end -->
+<!-- end -->
+<!-- end -->
+<!-- if patronAcquisition == PETITION and patronCount -->
+- **Petition** a {theme.patron} that you are eligible for.
+<!-- end -->
+- **Rest** if you can do nothing else.
 
-### Game end
+<!-- if reservationLimit -->
+You may have at most {reservationLimit} reserved {theme.workshop}s at a time.<!-- if creditSupply and reservationCredit --> Each time you reserve, you also take {reservationCredit}<!-- if reservationCredit == 1 --> credit from the bank, if it has one and you have room.<!-- else --> credits from the bank, or fewer if it does not have enough or you do not have room.<!-- end --><!-- end -->
+<!-- end -->
 
-The game ends after everyone has taken their turn in the round where a player attains {targetPrestige} prestige, or after {roundLimit} rounds. Card and patron prestige determine the winner. <!-- if tieBreakByGuilds -->Among tied players, the player with the most represented guilds or specialisms ranks higher. <!-- end -->Players still tied share their rank.
+<!-- if patronCount -->
+### Attracting a {theme.patron}
+
+There are {patronCount} {theme.patron}s, and each has a focus on one material. You are eligible for a {theme.patron} once you own:
+
+- at least {patronRequiredWorkshops} {theme.workshop}s in total,
+- from at least {patronRequiredGuilds} {theme.guild}s (a {theme.guild} is all the cards that give a discount on the same material),
+- with at least {patronFocusWorkshops} from the {theme.guild} that is the focus of the {theme.patron}.
+
+A {theme.patron} is worth {patronPrestige} prestige to the first player to attract them. You may attract at most {patronLimit}.
+<!-- if patronAcquisition == AUTOMATIC_ONE -->
+At the end of your turn you attract the first {theme.patron} that you are eligible for.
+<!-- elif patronAcquisition == AUTOMATIC_ALL -->
+At the end of your turn you attract every {theme.patron} that you are eligible for.
+<!-- end -->
+<!-- end -->
+
+### End of the game
+
+The game ends after a round in which a player has reached {targetPrestige} prestige, or after {roundLimit} rounds.
+
+<!-- if tieBreakByGuilds -->
+If players have the same prestige, the one with {theme.workshop}s from more {theme.guild}s is ahead. Players who are still level share the place.
+<!-- else -->
+Players with the same prestige share the place.
+<!-- end -->

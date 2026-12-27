@@ -5,303 +5,360 @@ import core.AbstractParameters;
 import core.components.Component;
 import core.components.Deck;
 import games.GameType;
+import games.renaissance.RenaissanceParameters.Gathering;
 import games.renaissance.components.Material;
-import games.renaissance.components.NobleCard;
+import games.renaissance.components.PatronCard;
 import games.renaissance.components.WorkshopCard;
+import utilities.DeterminisationUtilities;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import static games.renaissance.RenaissanceParameters.N_TIERS;
+
+/**
+ * bank - the materials not held by any player, indexed by Material
+ * materials - the materials held by each player, indexed by player and then Material
+ * bankCredits - the credits not held by any player
+ * credits - the credits held by each player
+ * drawDecks, markets - the face-down and face-up workshops that no player has taken, one deck for each tier
+ * workshops - the workshops each player has bought
+ * reservations - the workshops each player has reserved from a market
+ * privateReservations - the workshops each player has reserved from a draw deck, which only they have seen
+ * availablePatrons - the patrons that no player has attracted
+ * patrons - the patrons each player has attracted
+ */
 public class RenaissanceGameState extends AbstractGameState {
+
     int[] bank;
     int[][] materials;
     int bankCredits;
     int[] credits;
-    List<Deck<WorkshopCard>> privateReservations;
-    List<Deck<WorkshopCard>> drawDecks, markets, workshops, reservations;
-    Deck<NobleCard> nobles;
-    List<Deck<NobleCard>> patrons;
+    List<Deck<WorkshopCard>> drawDecks, markets;
+    List<Deck<WorkshopCard>> workshops, reservations, privateReservations;
+    Deck<PatronCard> availablePatrons;
+    List<Deck<PatronCard>> patrons;
 
-    public RenaissanceGameState(AbstractParameters parameters, int nPlayers) { super(parameters, nPlayers); }
-
-    public RenaissanceParameters getParams() { return (RenaissanceParameters) gameParameters; }
-    public int getBank(Material material) { return bank[material.ordinal()]; }
-    public int getMaterial(int player, Material material) { return materials[player][material.ordinal()]; }
-    public int getBankCredits() { return bankCredits; }
-    public int getCredits(int player) { return credits[player]; }
-    public int getMaterialTotal(int player) {
-        int total = credits[player];
-        for (int amount : materials[player]) total += amount;
-        return total;
-    }
-    public Deck<WorkshopCard> getDrawDeck(int tier) { return drawDecks.get(tier - 1); }
-    public Deck<WorkshopCard> getMarket(int tier) { return markets.get(tier - 1); }
-    public Deck<WorkshopCard> getWorkshops(int player) { return workshops.get(player); }
-    public Deck<WorkshopCard> getReservations(int player) { return reservations.get(player); }
-    public Deck<WorkshopCard> getPrivateReservations(int player, int tier) { return privateReservations.get(player * 3 + tier - 1); }
-    public int reservationCount(int player) {
-        int total = getReservations(player).getSize();
-        if (getParams().privateReservations()) for (int tier = 1; tier <= 3; tier++) total += getPrivateReservations(player, tier).getSize();
-        return total;
+    public RenaissanceGameState(AbstractParameters parameters, int nPlayers) {
+        super(parameters, nPlayers);
     }
 
-    public Deck<NobleCard> getNobles() { return nobles; }
-    public Deck<NobleCard> getPatrons(int player) { return patrons.get(player); }
-
-    public int[] guildCounts(int player) {
-        int[] counts = new int[Material.values().length];
-        for (WorkshopCard workshop : getWorkshops(player).getComponents()) counts[workshop.getGuild().ordinal()]++;
-        return counts;
+    @Override
+    protected GameType _getGameType() {
+        return GameType.Renaissance;
     }
 
-    public int distinctGuilds(int player) {
-        return distinctGuilds(guildCounts(player));
-    }
-
-    int distinctGuilds(int[] counts) {
-        int distinct = 0;
-        for (int count : counts) if (count > 0) distinct++;
-        return distinct;
-    }
-
-    public int[] discounts(int player) {
-        int[] discounts = new int[Material.values().length];
-        for (WorkshopCard workshop : getWorkshops(player).getComponents()) discounts[workshop.getGuild().ordinal()] += workshop.getDiscount();
-        return discounts;
-    }
-
-    public int[] payment(int player, WorkshopCard card) {
-        int[] discount = discounts(player);
-        for (Material material : Material.values()) discount[material.ordinal()] = Math.max(0, card.getCost(material) - discount[material.ordinal()]);
-        return discount;
-    }
-
-    public boolean canBuy(int player, WorkshopCard card, int[] discounts) {
-        int available = credits[player];
-        for (Material material : Material.values()) {
-            available -= Math.max(0, card.getCost(material) - discounts[material.ordinal()] - getMaterial(player, material));
-            if (available < 0) return false;
-        }
-        return true;
-    }
-
-    public int creditsRequired(int player, int[] payment) {
-        int needed = 0;
-        for (Material material : Material.values()) needed += Math.max(0, payment[material.ordinal()] - getMaterial(player, material));
-        return needed;
-    }
-
-    public boolean canPay(int player, int[] payment) {
-        return creditsRequired(player, payment) <= credits[player];
-    }
-
-    public boolean canReserve(int player, WorkshopCard card) {
-        return getParams().marketReservations() && canReserveWithFee(player, card.getGuild());
-    }
-
-    public boolean canReservePrivate(int player, int tier, Material feeMaterial) {
-        return getParams().privateReservations() && tier >= 1 && tier <= 3
-                && getDrawDeck(tier).getSize() > 0 && (getParams().reservationFee != 0 || feeMaterial == null)
-                && canReserveWithFee(player, feeMaterial);
-    }
-
-    private boolean canReserveWithFee(int player, Material feeMaterial) {
-        return reservationCount(player) < getParams().reservationLimit
-                && (getParams().reservationFee == 0 || feeMaterial != null && getMaterial(player, feeMaterial) >= getParams().reservationFee);
-    }
-
-    public void payReservationFee(int player, Material feeMaterial) {
-        if (getParams().reservationFee > 0) transferMaterial(player, feeMaterial, -getParams().reservationFee);
-        int award = Math.min(Math.min(getParams().reservationCredit, bankCredits), getParams().materialCapacity - getMaterialTotal(player));
-        transferCredits(player, award);
-    }
-
-    public void transferCredits(int player, int amount) {
-        if (bankCredits - amount < 0 || credits[player] + amount < 0) throw new IllegalArgumentException("Insufficient credits");
-        bankCredits -= amount;
-        credits[player] += amount;
-    }
-
-    public boolean canPetition(int player, NobleCard noble) {
-        int[] counts = guildCounts(player);
-        return canPetition(player, noble, counts, distinctGuilds(counts));
-    }
-
-    boolean canPetition(int player, NobleCard noble, int[] guildCounts, int distinctGuilds) {
-        RenaissanceParameters params = getParams();
-        return getPatrons(player).getSize() < params.nobleLimit && getWorkshops(player).getSize() >= params.nobleRequiredCards
-                && distinctGuilds >= params.nobleRequiredGuilds && guildCounts[noble.getFocus().ordinal()] >= params.nobleFocusCards;
-    }
-
-    public int gatherCount(int player) {
-        return gatherCountFromTotal(getMaterialTotal(player));
-    }
-
-    int gatherCountFromTotal(int materialTotal) {
-        int available = 0;
-        for (Material material : Material.values()) available += gatherMaximum(material);
-        int limit = Math.min(Math.min(available, getParams().gatherLimit), getParams().materialCapacity - materialTotal);
-        return getParams().gathering == RenaissanceParameters.Gathering.EXACT_LIMIT && limit < getParams().gatherLimit ? 0 : limit;
-    }
-
-    public int gatherMaximum(Material material) {
-        int stock = getBank(material);
-        int limit = stock < getParams().repeatStockMinimum ? 1 : getParams().maxSameMaterial;
-        return Math.min(stock, limit);
-    }
-
-    public boolean canGather(int player, int[] amounts) {
-        if (amounts.length != Material.values().length) return false;
-        int total = 0;
-        for (Material material : Material.values()) {
-            int amount = amounts[material.ordinal()];
-            if (amount < 0 || amount > gatherMaximum(material)) return false;
-            total += amount;
-        }
-        int maximum = gatherCount(player);
-        return total > 0 && total <= maximum
-                && (getParams().gathering == RenaissanceParameters.Gathering.UP_TO_LIMIT || total == maximum);
-    }
-
-    public boolean canExchange(int player, Material give, Material receive) {
-        return canExchange(player, give, receive, getMaterialTotal(player));
-    }
-
-    boolean canExchange(int player, Material give, Material receive, int materialTotal) {
-        RenaissanceParameters params = getParams();
-        return params.exchangeEnabled && give != receive && getMaterial(player, give) >= params.exchangeCost && getBank(receive) >= params.exchangeGain
-                && materialTotal - params.exchangeCost + params.exchangeGain <= params.materialCapacity;
-    }
-
-    public WorkshopCard findMarketWorkshop(int id) {
-        for (Deck<WorkshopCard> market : markets) {
-            for (WorkshopCard card : market.getComponents()) if (card.getCatalogueId() == id) return card;
-        }
-        return null;
-    }
-
-    public WorkshopCard findReservation(int player, int id) {
-        for (WorkshopCard card : getReservations(player).getComponents()) if (card.getCatalogueId() == id) return card;
-        if (getParams().privateReservations()) for (int tier = 1; tier <= 3; tier++) {
-            for (WorkshopCard card : getPrivateReservations(player, tier).getComponents()) if (card.getCatalogueId() == id) return card;
-        }
-        return null;
-    }
-
-    public void removeReservation(int player, WorkshopCard card) {
-        if (getReservations(player).getComponents().contains(card)) getReservations(player).remove(card);
-        else getPrivateReservations(player, card.getTier()).remove(card);
-    }
-
-    public WorkshopCard findVisibleWorkshop(int id) {
-        WorkshopCard card = findMarketWorkshop(id);
-        if (card != null) return card;
-        for (int player = 0; player < nPlayers; player++) {
-            for (WorkshopCard reserved : getReservations(player).getComponents()) if (reserved.getCatalogueId() == id) return reserved;
-            for (WorkshopCard workshop : getWorkshops(player).getComponents()) {
-                if (workshop.getCatalogueId() == id) return workshop;
-            }
-        }
-        return null;
-    }
-
-    public NobleCard findNoble(Material guild) {
-        for (NobleCard noble : nobles.getComponents()) if (noble.getFocus() == guild) return noble;
-        return null;
-    }
-
-    /** Positive amounts transfer material from the bank to a player, negative amounts return it. */
-    public void transferMaterial(int player, Material material, int amount) {
-        int index = material.ordinal();
-        if (bank[index] - amount < 0 || materials[player][index] + amount < 0) throw new IllegalArgumentException("Insufficient material");
-        bank[index] -= amount;
-        materials[player][index] += amount;
-    }
-
-    @Override protected GameType _getGameType() { return GameType.Renaissance; }
-
-    @Override protected List<Component> _getAllComponents() {
+    @Override
+    protected List<Component> _getAllComponents() {
         List<Component> components = new ArrayList<>();
         components.addAll(drawDecks);
         components.addAll(markets);
         components.addAll(workshops);
         components.addAll(reservations);
         components.addAll(privateReservations);
-        components.add(nobles);
+        components.add(availablePatrons);
         components.addAll(patrons);
         return components;
     }
 
-    @Override protected RenaissanceGameState _copy(int playerId) {
-        // Player-perspective copies conceal the setup seed. Full simulation copies can share their parameters.
-        RenaissanceGameState copy = new RenaissanceGameState(playerId < 0 ? gameParameters : gameParameters.copy(), nPlayers);
+    public RenaissanceParameters getParams() {
+        return (RenaissanceParameters) gameParameters;
+    }
+
+    public int getBank(Material material) {
+        return bank[material.ordinal()];
+    }
+
+    public int getMaterial(int player, Material material) {
+        return materials[player][material.ordinal()];
+    }
+
+    public int getBankCredits() {
+        return bankCredits;
+    }
+
+    public int getCredits(int player) {
+        return credits[player];
+    }
+
+    /**
+     * The number of materials and credits held, which both count towards RenaissanceParameters.materialCapacity.
+     */
+    public int getTotalHeld(int player) {
+        int total = credits[player];
+        for (int amount : materials[player]) total += amount;
+        return total;
+    }
+
+    public Deck<WorkshopCard> getDrawDeck(int tier) {
+        return drawDecks.get(tier - 1);
+    }
+
+    public Deck<WorkshopCard> getMarket(int tier) {
+        return markets.get(tier - 1);
+    }
+
+    public Deck<WorkshopCard> getWorkshops(int player) {
+        return workshops.get(player);
+    }
+
+    public Deck<WorkshopCard> getReservations(int player) {
+        return reservations.get(player);
+    }
+
+    public Deck<WorkshopCard> getPrivateReservations(int player) {
+        return privateReservations.get(player);
+    }
+
+    public Deck<PatronCard> getAvailablePatrons() {
+        return availablePatrons;
+    }
+
+    public Deck<PatronCard> getPatrons(int player) {
+        return patrons.get(player);
+    }
+
+    /**
+     * The number of workshops the player has bought from each guild, indexed by Material.
+     */
+    public int[] getGuildCounts(int player) {
+        int[] counts = new int[Material.values().length];
+        for (WorkshopCard card : getWorkshops(player).getComponents()) counts[card.guild.ordinal()]++;
+        return counts;
+    }
+
+    public int getDistinctGuilds(int player) {
+        int distinct = 0;
+        for (int count : getGuildCounts(player))
+            if (count > 0) distinct++;
+        return distinct;
+    }
+
+    /**
+     * The reduction in the cost of a workshop for the player, indexed by Material.
+     */
+    public int[] getDiscounts(int player) {
+        int[] discounts = new int[Material.values().length];
+        for (WorkshopCard card : getWorkshops(player).getComponents()) discounts[card.guild.ordinal()] += card.discount;
+        return discounts;
+    }
+
+    /**
+     * The materials that the player would pay for the card, indexed by Material.
+     */
+    public int[] getPayment(int player, WorkshopCard card, int[] discounts) {
+        int[] payment = new int[Material.values().length];
+        for (Material material : Material.values())
+            payment[material.ordinal()] = Math.min(costAfterDiscount(card, material, discounts), getMaterial(player, material));
+        return payment;
+    }
+
+    /**
+     * The credits that the player would pay for the card.
+     */
+    public int getCreditsRequired(int player, WorkshopCard card, int[] discounts) {
+        int required = 0;
+        for (Material material : Material.values())
+            required += Math.max(0, costAfterDiscount(card, material, discounts) - getMaterial(player, material));
+        return required;
+    }
+
+    private int costAfterDiscount(WorkshopCard card, Material material, int[] discounts) {
+        return Math.max(0, card.getCost(material) - discounts[material.ordinal()]);
+    }
+
+    /**
+     * Does not check that the card is for sale to the player.
+     */
+    public boolean canPayFor(int player, WorkshopCard card, int[] discounts) {
+        return getCreditsRequired(player, card, discounts) <= credits[player];
+    }
+
+    /**
+     * The number of materials the player must gather, or the most they may gather under Gathering.UP_TO_LIMIT.
+     */
+    public int getGatherCount(int player) {
+        RenaissanceParameters params = getParams();
+        int available = 0;
+        for (Material material : Material.values()) available += getGatherMaximum(material);
+        int count = Math.min(Math.min(available, params.gatherLimit), params.materialCapacity - getTotalHeld(player));
+        return params.gathering == Gathering.EXACT_LIMIT && count < params.gatherLimit ? 0 : count;
+    }
+
+    /**
+     * The most of the material that a player may gather in one turn.
+     */
+    public int getGatherMaximum(Material material) {
+        RenaissanceParameters params = getParams();
+        int limit = getBank(material) < params.repeatBankMinimum ? 1 : params.maxSameMaterial;
+        return Math.min(getBank(material), limit);
+    }
+
+    public boolean canExchange(int player, Material give, Material receive) {
+        RenaissanceParameters params = getParams();
+        return params.exchangeEnabled && give != receive
+                && getMaterial(player, give) >= params.exchangeCost
+                && getBank(receive) >= params.exchangeGain
+                && getTotalHeld(player) - params.exchangeCost + params.exchangeGain <= params.materialCapacity;
+    }
+
+    public int getReservationCount(int player) {
+        return getReservations(player).getSize() + getPrivateReservations(player).getSize();
+    }
+
+    public boolean canReserve(int player, WorkshopCard card) {
+        return getParams().marketReservations() && getMarket(card.tier).contains(card)
+                && canReserveWithFee(player, card.guild);
+    }
+
+    /**
+     * @param feeMaterial the material used to pay the fee, or null if there is no fee
+     */
+    public boolean canReservePrivate(int player, int tier, Material feeMaterial) {
+        return getParams().privateReservations() && getDrawDeck(tier).getSize() > 0
+                && (feeMaterial == null) == (getParams().reservationFee == 0)
+                && canReserveWithFee(player, feeMaterial);
+    }
+
+    private boolean canReserveWithFee(int player, Material feeMaterial) {
+        int fee = getParams().reservationFee;
+        return getReservationCount(player) < getParams().reservationLimit
+                && (fee == 0 || getMaterial(player, feeMaterial) >= fee);
+    }
+
+    /**
+     * Also gives the player their credits for making a reservation.
+     */
+    public void payReservationFee(int player, Material feeMaterial) {
+        RenaissanceParameters params = getParams();
+        if (params.reservationFee > 0) gainMaterial(player, feeMaterial, -params.reservationFee);
+        int space = params.materialCapacity - getTotalHeld(player);
+        gainCredits(player, Math.min(Math.min(params.reservationCredit, bankCredits), space));
+    }
+
+    public List<PatronCard> getEligiblePatrons(int player) {
+        RenaissanceParameters params = getParams();
+        if (getPatrons(player).getSize() >= params.patronLimit
+                || getWorkshops(player).getSize() < params.patronRequiredWorkshops
+                || getDistinctGuilds(player) < params.patronRequiredGuilds) return List.of();
+        int[] counts = getGuildCounts(player);
+        List<PatronCard> eligible = new ArrayList<>();
+        for (PatronCard patron : availablePatrons.getComponents())
+            if (counts[patron.focus.ordinal()] >= params.patronFocusWorkshops) eligible.add(patron);
+        return eligible;
+    }
+
+    public void attractPatron(int player, PatronCard patron) {
+        availablePatrons.remove(patron);
+        getPatrons(player).add(patron);
+    }
+
+    /**
+     * Takes the material from the bank, or returns it if the amount is negative.
+     */
+    public void gainMaterial(int player, Material material, int amount) {
+        int m = material.ordinal();
+        if (bank[m] < amount || materials[player][m] + amount < 0)
+            throw new IllegalStateException("Player " + player + " cannot gain " + amount + " " + material);
+        bank[m] -= amount;
+        materials[player][m] += amount;
+    }
+
+    /**
+     * Takes the credits from the bank, or returns them if the amount is negative.
+     */
+    public void gainCredits(int player, int amount) {
+        if (bankCredits < amount || credits[player] + amount < 0)
+            throw new IllegalStateException("Player " + player + " cannot gain " + amount + " credits");
+        bankCredits -= amount;
+        credits[player] += amount;
+    }
+
+    /**
+     * Also replaces the card from the draw deck.
+     */
+    public void takeFromMarket(WorkshopCard card) {
+        Deck<WorkshopCard> market = getMarket(card.tier);
+        Deck<WorkshopCard> drawDeck = getDrawDeck(card.tier);
+        market.remove(card);
+        if (drawDeck.getSize() > 0) market.addToBottom(drawDeck.draw());
+    }
+
+    @Override
+    protected RenaissanceGameState _copy(int playerId) {
+        RenaissanceGameState copy = new RenaissanceGameState(gameParameters, nPlayers);
         copy.bank = bank.clone();
+        copy.materials = Arrays.stream(materials).map(int[]::clone).toArray(int[][]::new);
         copy.bankCredits = bankCredits;
         copy.credits = credits.clone();
-        copy.privateReservations = privateReservations.stream().map(Deck::copy).toList();
-        copy.materials = Arrays.stream(materials).map(int[]::clone).toArray(int[][]::new);
-        copy.drawDecks = drawDecks.stream().map(Deck::copy).toList();
-        copy.markets = markets.stream().map(Deck::copy).toList();
-        copy.workshops = workshops.stream().map(Deck::copy).toList();
-        copy.reservations = reservations.stream().map(Deck::copy).toList();
-        copy.nobles = nobles.copy();
-        copy.patrons = patrons.stream().map(Deck::copy).toList();
+        copy.drawDecks = copyOf(drawDecks);
+        copy.markets = copyOf(markets);
+        copy.workshops = copyOf(workshops);
+        copy.reservations = copyOf(reservations);
+        copy.privateReservations = copyOf(privateReservations);
+        copy.availablePatrons = availablePatrons.copy();
+        copy.patrons = copyOf(patrons);
         return copy;
     }
 
-    @Override public void redeterminise(int playerId) {
-        for (int tier = 1; tier <= 3; tier++) {
-            Deck<WorkshopCard> draw = getDrawDeck(tier);
-            if (!getParams().privateReservations()) {
-                draw.shuffle(redeterminisationRnd);
-                continue;
-            }
-            List<WorkshopCard> unknown = new ArrayList<>(draw.getComponents());
-            for (int player = 0; player < nPlayers; player++) {
-                if (player != playerId) unknown.addAll(getPrivateReservations(player, tier).getComponents());
-            }
-            Collections.shuffle(unknown, redeterminisationRnd);
-            int start = draw.getSize();
-            draw.setComponents(new ArrayList<>(unknown.subList(0, start)));
-            for (int player = 0; player < nPlayers; player++) {
-                if (player == playerId) continue;
-                Deck<WorkshopCard> reserved = getPrivateReservations(player, tier);
-                int end = start + reserved.getSize();
-                reserved.setComponents(new ArrayList<>(unknown.subList(start, end)));
-                start = end;
-            }
+    private <C extends Component> List<Deck<C>> copyOf(List<Deck<C>> decks) {
+        List<Deck<C>> copies = new ArrayList<>(decks.size());
+        for (Deck<C> deck : decks) copies.add(deck.copy());
+        return copies;
+    }
+
+    @Override
+    public void redeterminise(int playerId) {
+        // the tier of a private reservation is public, so cards are only exchanged with others of the same tier
+        for (int tier = 1; tier <= N_TIERS; tier++) {
+            int t = tier;
+            List<Deck<WorkshopCard>> decks = new ArrayList<>(privateReservations);
+            decks.add(getDrawDeck(tier));
+            DeterminisationUtilities.reshuffle(playerId, decks, card -> card.tier == t, redeterminisationRnd);
         }
     }
 
-    @Override public double getGameScore(int playerId) {
-        double score = (double) getPatrons(playerId).getSize() * getParams().noblePrestige;
-        for (WorkshopCard card : getWorkshops(playerId).getComponents()) score += card.getPrestige();
+    @Override
+    public double getGameScore(int playerId) {
+        int score = getPatrons(playerId).getSize() * getParams().patronPrestige;
+        for (WorkshopCard card : getWorkshops(playerId).getComponents()) score += card.prestige;
         return score;
     }
 
-    @Override public double getTiebreak(int playerId, int tier) {
-        return tier == 1 && getParams().tieBreakByGuilds ? distinctGuilds(playerId) : Double.MAX_VALUE;
+    @Override
+    public double getTiebreak(int playerId, int tier) {
+        return getParams().tieBreakByGuilds ? getDistinctGuilds(playerId) : Double.MAX_VALUE;
     }
 
-    @Override public int getTiebreakLevels() { return 1; }
-
-    @Override protected double _getHeuristicScore(int playerId) {
-        return isNotTerminal() ? Math.min(0.99, getGameScore(playerId) / getParams().targetPrestige) : getPlayerResults()[playerId].value;
+    @Override
+    public int getTiebreakLevels() {
+        return 1;
     }
 
-    @Override protected boolean _equals(Object o) {
-        return o instanceof RenaissanceGameState other && Arrays.equals(bank, other.bank)
+    @Override
+    protected double _getHeuristicScore(int playerId) {
+        if (!isNotTerminal()) return getPlayerResults()[playerId].value;
+        // reaching the target is not yet a win, as the other players may finish the round
+        return Math.min(0.99, getGameScore(playerId) / getParams().targetPrestige);
+    }
+
+    @Override
+    protected boolean _equals(Object o) {
+        return o instanceof RenaissanceGameState other
+                && Arrays.equals(bank, other.bank) && Arrays.deepEquals(materials, other.materials)
                 && bankCredits == other.bankCredits && Arrays.equals(credits, other.credits)
-                && privateReservations.equals(other.privateReservations) && Arrays.deepEquals(materials, other.materials) && drawDecks.equals(other.drawDecks)
-                && markets.equals(other.markets) && workshops.equals(other.workshops) && reservations.equals(other.reservations)
-                && nobles.equals(other.nobles) && patrons.equals(other.patrons);
+                && drawDecks.equals(other.drawDecks) && markets.equals(other.markets)
+                && workshops.equals(other.workshops) && reservations.equals(other.reservations)
+                && privateReservations.equals(other.privateReservations)
+                && availablePatrons.equals(other.availablePatrons) && patrons.equals(other.patrons);
     }
 
-    @Override public int hashCode() {
-        return Objects.hash(super.hashCode(), Arrays.hashCode(bank), Arrays.deepHashCode(materials), bankCredits, Arrays.hashCode(credits), privateReservations, drawDecks, markets,
-                workshops, reservations, nobles, patrons);
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), Arrays.hashCode(bank), Arrays.deepHashCode(materials), bankCredits,
+                Arrays.hashCode(credits), drawDecks, markets, workshops, reservations, privateReservations,
+                availablePatrons, patrons);
     }
 }

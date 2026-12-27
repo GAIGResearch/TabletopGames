@@ -5,9 +5,11 @@ import core.StandardForwardModel;
 import core.actions.AbstractAction;
 import core.actions.DoNothing;
 import core.components.Deck;
+import games.renaissance.RenaissanceParameters.Gathering;
+import games.renaissance.RenaissanceParameters.PatronAcquisition;
 import games.renaissance.actions.*;
 import games.renaissance.components.Material;
-import games.renaissance.components.NobleCard;
+import games.renaissance.components.PatronCard;
 import games.renaissance.components.WorkshopCard;
 
 import java.util.ArrayList;
@@ -15,138 +17,147 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static core.CoreConstants.VisibilityMode.HIDDEN_TO_ALL;
-import static core.CoreConstants.VisibilityMode.VISIBLE_TO_ALL;
-import static core.CoreConstants.VisibilityMode.VISIBLE_TO_OWNER;
+import static core.CoreConstants.VisibilityMode.*;
+import static games.renaissance.RenaissanceParameters.N_TIERS;
 
 public class RenaissanceForwardModel extends StandardForwardModel {
-    @Override protected void _setup(AbstractGameState gs) {
-        RenaissanceGameState state = (RenaissanceGameState) gs;
+
+    @Override
+    protected void _setup(AbstractGameState firstState) {
+        RenaissanceGameState state = (RenaissanceGameState) firstState;
         RenaissanceParameters params = state.getParams();
-        int players = state.getNPlayers(), materials = Material.values().length;
-        params.validate(players);
-        state.bank = new int[materials];
-        Arrays.fill(state.bank, params.supply(players) - players * params.startingMaterials);
-        state.materials = new int[players][materials];
-        state.credits = new int[players];
-        int initialCredits = params.initialCredits(players);
-        Arrays.fill(state.credits, initialCredits);
-        state.bankCredits = params.creditSupply - players * initialCredits;
-        state.privateReservations = new ArrayList<>();
-        state.drawDecks = new ArrayList<>();
-        state.markets = new ArrayList<>();
+        int nPlayers = state.getNPlayers();
+        params.validate(nPlayers);
+
+        state.bank = new int[Material.values().length];
+        Arrays.fill(state.bank, params.materialSupply(nPlayers) - nPlayers * params.startingMaterials);
+        state.materials = new int[nPlayers][Material.values().length];
+        for (int[] held : state.materials) Arrays.fill(held, params.startingMaterials);
+        state.credits = new int[nPlayers];
+        Arrays.fill(state.credits, params.initialCredits(nPlayers));
+        state.bankCredits = params.creditSupply - nPlayers * params.initialCredits(nPlayers);
+
         state.workshops = new ArrayList<>();
         state.reservations = new ArrayList<>();
+        state.privateReservations = new ArrayList<>();
         state.patrons = new ArrayList<>();
-        for (int player = 0; player < players; player++) {
-            Arrays.fill(state.materials[player], params.startingMaterials);
-            state.workshops.add(new Deck<>("Workshops " + player, player, VISIBLE_TO_ALL));
-            state.reservations.add(new Deck<>("Reservations " + player, player, VISIBLE_TO_ALL));
-            state.patrons.add(new Deck<>("Patrons " + player, player, VISIBLE_TO_ALL));
-            if (params.privateReservations()) for (int tier = 1; tier <= 3; tier++) {
-                state.privateReservations.add(new Deck<>("Private tier " + tier + " reservations " + player, player, VISIBLE_TO_OWNER));
-            }
+        for (int p = 0; p < nPlayers; p++) {
+            state.workshops.add(new Deck<>("Workshops of player " + p, p, VISIBLE_TO_ALL));
+            state.reservations.add(new Deck<>("Reservations of player " + p, p, VISIBLE_TO_ALL));
+            state.privateReservations.add(new Deck<>("Private reservations of player " + p, p, VISIBLE_TO_OWNER));
+            state.patrons.add(new Deck<>("Patrons of player " + p, p, VISIBLE_TO_ALL));
         }
-        for (int tier = 1; tier <= 3; tier++) {
+
+        state.drawDecks = new ArrayList<>();
+        state.markets = new ArrayList<>();
+        for (int tier = 1; tier <= N_TIERS; tier++) {
             Deck<WorkshopCard> drawDeck = new Deck<>("Tier " + tier + " draw deck", HIDDEN_TO_ALL);
-            drawDeck.add(RenaissanceCatalogue.workshops(params, tier));
+            drawDeck.add(RenaissanceUtils.createWorkshops(params, tier));
             drawDeck.shuffle(state.getRnd());
             Deck<WorkshopCard> market = new Deck<>("Tier " + tier + " market", VISIBLE_TO_ALL);
-            for (int slot = 0; slot < params.marketSize && drawDeck.getSize() > 0; slot++) market.addToBottom(drawDeck.draw());
+            while (market.getSize() < params.marketSize && drawDeck.getSize() > 0) market.addToBottom(drawDeck.draw());
             state.drawDecks.add(drawDeck);
             state.markets.add(market);
         }
-        List<Material> guilds = new ArrayList<>(List.of(Material.values()));
-        Collections.shuffle(guilds, state.getRnd());
-        state.nobles = new Deck<>("Nobles", VISIBLE_TO_ALL);
-        for (int i = 0; i < params.nobleCount; i++) state.nobles.addToBottom(new NobleCard(guilds.get(i), params.theme));
+
+        List<Material> focuses = new ArrayList<>(List.of(Material.values()));
+        Collections.shuffle(focuses, state.getRnd());
+        state.availablePatrons = new Deck<>("Available patrons", VISIBLE_TO_ALL);
+        for (Material focus : focuses.subList(0, params.patronCount))
+            state.availablePatrons.addToBottom(new PatronCard(focus, params.theme));
     }
 
-    @Override protected List<AbstractAction> _computeAvailableActions(AbstractGameState gs) {
+    @Override
+    protected List<AbstractAction> _computeAvailableActions(AbstractGameState gs) {
         RenaissanceGameState state = (RenaissanceGameState) gs;
-        if (!state.isNotTerminal()) return List.of();
-        int player = state.getCurrentPlayer();
         List<AbstractAction> actions = new ArrayList<>();
-        int materialTotal = state.getMaterialTotal(player);
-        int gatherCount = state.gatherCountFromTotal(materialTotal);
-        int minimum = state.getParams().gathering == RenaissanceParameters.Gathering.UP_TO_LIMIT ? 1 : gatherCount;
-        for (int count = minimum; count <= gatherCount && count > 0; count++)
-            gatherOptions(state, actions, Material.values(), new int[Material.values().length], 0, count);
-        for (Material give : Material.values()) {
-            for (Material receive : Material.values()) {
-                if (state.canExchange(player, give, receive, materialTotal)) actions.add(new ExchangeMaterials(give, receive));
-            }
-        }
-        int[] discounts = state.discounts(player);
-        for (Deck<WorkshopCard> market : state.markets) {
-            for (WorkshopCard card : market.getComponents()) {
-                if (state.canBuy(player, card, discounts)) actions.add(new BuyWorkshop(card.getCatalogueId()));
-                if (state.canReserve(player, card)) actions.add(new ReserveWorkshop(card.getCatalogueId()));
-            }
-        }
-        for (WorkshopCard card : state.getReservations(player).getComponents()) {
-            if (state.canBuy(player, card, discounts)) actions.add(new BuyWorkshop(card.getCatalogueId()));
-        }
-        if (state.getParams().privateReservations()) {
-            for (int tier = 1; tier <= 3; tier++) {
-                for (WorkshopCard card : state.getPrivateReservations(player, tier).getComponents()) {
-                    if (state.canBuy(player, card, discounts)) actions.add(new BuyWorkshop(card.getCatalogueId()));
-                }
-                if (state.getParams().reservationFee == 0) {
-                    if (state.canReservePrivate(player, tier, null)) actions.add(new ReservePrivateWorkshop(tier, null));
-                } else for (Material material : Material.values()) {
-                    if (state.canReservePrivate(player, tier, material)) actions.add(new ReservePrivateWorkshop(tier, material));
-                }
-            }
-        }
-        int[] guildCounts = state.guildCounts(player);
-        int distinctGuilds = state.distinctGuilds(guildCounts);
-        for (NobleCard noble : state.nobles.getComponents()) {
-            if (state.getParams().explicitPatrons() && state.canPetition(player, noble, guildCounts, distinctGuilds)) actions.add(new PetitionNoble(noble.getFocus()));
-        }
+        if (!state.isNotTerminal()) return actions;
+        addGathering(state, actions);
+        addExchanges(state, actions);
+        addPurchases(state, actions);
+        addReservations(state, actions);
+        if (state.getParams().petitions())
+            for (PatronCard patron : state.getEligiblePatrons(state.getCurrentPlayer())) actions.add(new PetitionPatron(patron));
         if (actions.isEmpty()) actions.add(new DoNothing());
         return actions;
     }
 
-    private void gatherOptions(RenaissanceGameState state, List<AbstractAction> actions, Material[] materials,
-                               int[] amounts, int index, int remaining) {
-        if (index == materials.length) {
+    private void addGathering(RenaissanceGameState state, List<AbstractAction> actions) {
+        int[] maximums = new int[Material.values().length];
+        for (Material material : Material.values()) maximums[material.ordinal()] = state.getGatherMaximum(material);
+        int most = state.getGatherCount(state.getCurrentPlayer());
+        int fewest = state.getParams().gathering == Gathering.UP_TO_LIMIT ? 1 : most;
+        for (int count = Math.max(1, fewest); count <= most; count++)
+            addGathering(actions, maximums, new int[maximums.length], 0, count);
+    }
+
+    // chooses the amounts of the materials from index onwards, which must add up to remaining
+    private void addGathering(List<AbstractAction> actions, int[] maximums, int[] amounts, int index, int remaining) {
+        if (index == amounts.length) {
             if (remaining == 0) actions.add(new GatherMaterials(amounts));
             return;
         }
-        int maximum = Math.min(remaining, state.gatherMaximum(materials[index]));
-        for (int amount = 0; amount <= maximum; amount++) {
+        for (int amount = 0; amount <= Math.min(remaining, maximums[index]); amount++) {
             amounts[index] = amount;
-            gatherOptions(state, actions, materials, amounts, index + 1, remaining - amount);
+            addGathering(actions, maximums, amounts, index + 1, remaining - amount);
         }
     }
 
-    @Override protected void _afterAction(AbstractGameState gs, AbstractAction action) {
+    private void addExchanges(RenaissanceGameState state, List<AbstractAction> actions) {
+        int player = state.getCurrentPlayer();
+        for (Material give : Material.values())
+            for (Material receive : Material.values())
+                if (state.canExchange(player, give, receive)) actions.add(new ExchangeMaterials(give, receive));
+    }
+
+    private void addPurchases(RenaissanceGameState state, List<AbstractAction> actions) {
+        int player = state.getCurrentPlayer();
+        int[] discounts = state.getDiscounts(player);
+        List<Deck<WorkshopCard>> forSale = new ArrayList<>(state.markets);
+        forSale.add(state.getReservations(player));
+        forSale.add(state.getPrivateReservations(player));
+        for (Deck<WorkshopCard> deck : forSale)
+            for (WorkshopCard card : deck.getComponents())
+                if (state.canPayFor(player, card, discounts)) actions.add(new BuyWorkshop(card));
+    }
+
+    private void addReservations(RenaissanceGameState state, List<AbstractAction> actions) {
+        int player = state.getCurrentPlayer();
+        if (state.getReservationCount(player) >= state.getParams().reservationLimit) return;
+        for (Deck<WorkshopCard> market : state.markets)
+            for (WorkshopCard card : market.getComponents())
+                if (state.canReserve(player, card)) actions.add(new ReserveWorkshop(card));
+        for (int tier = 1; tier <= N_TIERS; tier++) {
+            if (state.canReservePrivate(player, tier, null)) actions.add(new ReservePrivateWorkshop(tier, null));
+            for (Material fee : Material.values())
+                if (state.canReservePrivate(player, tier, fee)) actions.add(new ReservePrivateWorkshop(tier, fee));
+        }
+    }
+
+    @Override
+    protected void _afterAction(AbstractGameState gs, AbstractAction action) {
         RenaissanceGameState state = (RenaissanceGameState) gs;
-        int current = state.getCurrentPlayer();
-        if (!state.getParams().explicitPatrons()) {
-            for (NobleCard patron : List.copyOf(state.getNobles().getComponents())) {
-                if (!state.canPetition(current, patron)) continue;
-                state.getNobles().remove(patron);
-                state.getPatrons(current).add(patron);
-                if (state.getParams().patronAcquisition == RenaissanceParameters.PatronAcquisition.AUTOMATIC_ONE) break;
+        int player = state.getCurrentPlayer();
+        if (!state.getParams().petitions()) attractPatrons(state, player);
+
+        endPlayerTurn(state);
+        if (state.getCurrentPlayer() > player) return;
+
+        endRound(state);
+        if (!state.isNotTerminal()) return; // the round limit has been reached
+        for (int p = 0; p < state.getNPlayers(); p++) {
+            if (state.getGameScore(p) >= state.getParams().targetPrestige) {
+                endGame(state);
+                return;
             }
         }
-        int next = (current + 1) % state.getNPlayers();
-        while (next != current && !state.isNotTerminalForPlayer(next)) next = (next + 1) % state.getNPlayers();
-        if (next <= current) {
-            endPlayerTurn(state, current);
-            endRound(state, next);
-            if (state.isNotTerminal()) {
-                for (int player = 0; player < state.getNPlayers(); player++) {
-                    if (state.getGameScore(player) >= state.getParams().targetPrestige) {
-                        endGame(state);
-                        break;
-                    }
-                }
-            }
-        } else {
-            endPlayerTurn(state, next);
+    }
+
+    private void attractPatrons(RenaissanceGameState state, int player) {
+        for (PatronCard patron : state.getEligiblePatrons(player)) {
+            if (state.getPatrons(player).getSize() == state.getParams().patronLimit) return;
+            state.attractPatron(player, patron);
+            if (state.getParams().patronAcquisition == PatronAcquisition.AUTOMATIC_ONE) return;
         }
     }
 }

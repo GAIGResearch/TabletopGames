@@ -553,7 +553,7 @@ public enum GameType {
     Rummy(2, 6, Arrays.asList(Cards, Simple),
             Arrays.asList(SetCollection),
             RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class),
-    Renaissance(2, 4, List.of(Strategy, Economic, Category.Renaissance), List.of(EngineBuilding, TableauBuilding, SetCollection, Trading, Drafting),
+    Renaissance(2, 4, List.of(Strategy, Cards, Economic, Category.Renaissance), List.of(EngineBuilding, TableauBuilding, SetCollection, Drafting),
             RenaissanceGameState.class, RenaissanceForwardModel.class, RenaissanceParameters.class, RenaissanceGUIManager.class);
 
 

@@ -1,8 +1,8 @@
-package games.renaissance;
+package games.renaissance.components;
 
-import games.renaissance.components.Material;
-
-/** Presentation vocabulary and palette. Resource slots and catalogue identifiers are theme-independent. */
+/**
+ * The words and colours used to present the game.
+ */
 public enum RenaissanceTheme {
     RENAISSANCE("Renaissance", "workshop", "patron", "guild",
             new String[]{"Marble", "Timber", "Pigment", "Silk", "Bronze"},
@@ -26,9 +26,13 @@ public enum RenaissanceTheme {
             new int[]{0x916749, 0x4387AA, 0xA8A341, 0x568257, 0xB45F49}, 0xECF3DA);
 
     public final String title, workshop, patron, guild;
-    private final String[] materials, workshopTitles, tiers;
-    private final int[] colours;
+    // the background colour, as RGB
     public final int paper;
+    // indexed by Material
+    private final String[] materials;
+    private final int[] colours;
+    // indexed by tier - 1
+    private final String[] workshopTitles, tiers;
 
     RenaissanceTheme(String title, String workshop, String patron, String guild, String[] materials,
                      String[] workshopTitles, String[] tiers, int[] colours, int paper) {
@@ -43,14 +47,27 @@ public enum RenaissanceTheme {
         this.paper = paper;
     }
 
-    public String material(Material material) { return materials[material.ordinal()]; }
-    public String abbreviation(Material material) { return material(material).substring(0, 2); }
-    public int colour(Material material) { return colours[material.ordinal()]; }
-    public String tier(int tier) { return tiers[tier - 1]; }
-    public String workshopName(Material material, int tier, int variant) {
-        return material(material) + " " + workshopTitles[tier - 1] + " " + (variant + 1);
+    public String material(Material material) {
+        return materials[material.ordinal()];
     }
-    public String patronName(Material material) {
-        return Character.toUpperCase(patron.charAt(0)) + patron.substring(1) + " of " + material(material);
+
+    public String abbreviation(Material material) {
+        return material(material).substring(0, 2);
+    }
+
+    public int colour(Material material) {
+        return colours[material.ordinal()];
+    }
+
+    public String tier(int tier) {
+        return tiers[tier - 1];
+    }
+
+    public String workshopName(Material guild, int tier, int number) {
+        return material(guild) + " " + workshopTitles[tier - 1] + " " + number;
+    }
+
+    public String patronName(Material focus) {
+        return Character.toUpperCase(patron.charAt(0)) + patron.substring(1) + " of " + material(focus);
     }
 }

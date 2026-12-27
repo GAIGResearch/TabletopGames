@@ -1,9 +1,24 @@
 <!-- title: How to Play -->
+## How to Play
 
-The bank and patrons are above the three public markets. Each card shows its material specialism, prestige, permanent discount and material cost. The material abbreviations match the selected theme.
+The bank and the holding of the player to act are at the top. Below them are the available {theme.patron}s and the three markets. Materials are shown by their first two letters.
 
-The player panels show holdings, credits when enabled, discounts, portfolio counts, reservations and prestige. A pale green panel indicates the active player. Private reservations of other players are represented only by their tier and quantity.
+Each {theme.workshop} shows its prestige, its discount and its cost. A discount is shown as a material and a number, such as −1 if later cards will cost you 1 less of that material.
 
-Choose a legal action using the standard action buttons. Left-click a market card to buy it or right-click to reserve it when available. Click an eligible patron if petition actions are enabled. Green card highlighting and tooltips identify offered actions. Gathering, exchanging, drawing private reservations and buying held reservations use the action buttons.
+Cards that you can choose have a green background when it is your turn.
 
-The Card gallery tab displays graphical versions of the current public cards and supports the same market and patron clicks.
+- Left click on a {theme.workshop} to buy it.
+<!-- if reservationLimit and reservationSource != DRAW_DECK -->
+- Right click on a {theme.workshop} to reserve it.
+<!-- end -->
+<!-- if patronAcquisition == PETITION and patronCount -->
+- Click on a {theme.patron} to petition them.
+<!-- end -->
+
+**Tooltips.** Rest the mouse on a card to see what you would pay for it.
+
+The action buttons at the bottom offer the same choices. Use them for everything else, including buying a {theme.workshop} that you have reserved.
+
+**Players.** The panel on the right shows what each player holds, their discounts, the number of {theme.workshop}s they own from each {theme.guild} (their portfolio), and their reserved {theme.workshop}s. The player to act has a green background.
+
+**Card gallery.** This tab shows the same cards as pictures, which you can click on in the same way.
