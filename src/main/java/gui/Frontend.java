@@ -705,6 +705,8 @@ public class Frontend extends GUI {
     private HashMap<String, JComboBox<Object>> createParameterWindow(List<String> paramNames, TunableParameters pp, JFrame frame) {
         HashMap<String, JComboBox<Object>> paramValueOptions = new HashMap<>();
         frame.getContentPane().removeAll();
+        JPanel parameters = new JPanel();
+        parameters.setLayout(new BoxLayout(parameters, BoxLayout.Y_AXIS));
         for (String param : paramNames) {
             JPanel paramPanel = new JPanel(new BorderLayout());
             paramPanel.add(BorderLayout.WEST, new JLabel("  " + param));
@@ -713,7 +715,15 @@ public class Frontend extends GUI {
             valueOptions.setSelectedItem(pp.getParameterValue(param));
             paramValueOptions.put(param, valueOptions);
             paramPanel.add(BorderLayout.EAST, valueOptions);
-            frame.getContentPane().add(paramPanel);
+            parameters.add(paramPanel);
+        }
+        Dimension preferred = parameters.getPreferredSize();
+        if (preferred.height > 600) {
+            JScrollPane scroll = new JScrollPane(parameters, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            scroll.setPreferredSize(new Dimension(preferred.width + 25, 600));
+            frame.getContentPane().add(scroll);
+        } else {
+            frame.getContentPane().add(parameters);
         }
         return paramValueOptions;
     }
