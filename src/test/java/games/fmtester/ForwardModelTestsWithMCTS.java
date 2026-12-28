@@ -29,8 +29,8 @@ import games.cribbage.CribbageParameters;
 import games.descent2e.DescentParameters;
 import games.pitch.PitchParameters;
 import games.president.PresidentParameters;
-import games.renaissance.RenaissanceParameters;
-import games.renaissance.components.RenaissanceTheme;
+import games.splendor.SplendorParameters;
+import games.splendor.components.SplendorTheme;
 import games.rummy.RummyParameters;
 import games.scarto.ScartoParameters;
 import games.scopa.ScopaParameters;
@@ -46,25 +46,27 @@ import java.util.List;
 public class ForwardModelTestsWithMCTS {
 
     @Test
-    public void testRenaissance() {
-        new ForwardModelTester("game=Renaissance", "nGames=1", "nPlayers=2", "agent=json/players/mcts.json", "budget=20", "seed=42");
-        RenaissanceParameters params = new RenaissanceParameters();
-        params.setParameterValue("patronRequiredWorkshops", 3);
-        params.setParameterValue("patronRequiredGuilds", 2);
-        params.setParameterValue("patronFocusWorkshops", 1);
+    public void testSplendor() {
+        new ForwardModelTester("game=Splendor", "nGames=1", "nPlayers=2", "agent=json/players/mcts.json", "budget=20", "seed=42");
+        SplendorParameters params = new SplendorParameters();
+        params.setParameterValue("nobleSet", SplendorParameters.NobleSet.FOCUS);
+        params.setParameterValue("cardSet", SplendorParameters.CardSet.BALANCED);
+        params.setParameterValue("nobleRequiredCards", 3);
+        params.setParameterValue("nobleRequiredColours", 2);
+        params.setParameterValue("nobleFocusCards", 1);
         params.setParameterValue("roundLimit", 12);
         params.setParameterValue("targetPrestige", 12);
-        new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=4", "agent=json/players/mcts.json", "budget=20", "seed=43");
-        params = new RenaissanceParameters();
-        params.setParameterValue("reservationSource", RenaissanceParameters.ReservationSource.BOTH);
+        new ForwardModelTester(params, "game=Splendor", "nGames=1", "nPlayers=4", "agent=json/players/mcts.json", "budget=20", "seed=43");
+        params = new SplendorParameters();
+        params.setParameterValue("reservationSource", SplendorParameters.ReservationSource.BOTH);
         params.setParameterValue("reservationFee", 0);
-        params.setParameterValue("creditSupply", 6);
-        params.setParameterValue("reservationCredit", 1);
-        params.setParameterValue("patronAcquisition", RenaissanceParameters.PatronAcquisition.AUTOMATIC_ONE);
-        params.setParameterValue("gathering", RenaissanceParameters.Gathering.UP_TO_LIMIT);
-        params.setParameterValue("theme", RenaissanceTheme.BAKERY);
+        params.setParameterValue("goldSupply", 6);
+        params.setParameterValue("reservationGold", 1);
+        params.setParameterValue("nobleAcquisition", SplendorParameters.NobleAcquisition.AUTOMATIC_ONE);
+        params.setParameterValue("gemTaking", SplendorParameters.GemTaking.UP_TO_LIMIT);
+        params.setParameterValue("theme", SplendorTheme.BAKERY);
         params.setParameterValue("roundLimit", 10);
-        new ForwardModelTester(params, "game=Renaissance", "nGames=1", "nPlayers=3", "seed=44", "agent=json/players/mcts.json", "budget=20");
+        new ForwardModelTester(params, "game=Splendor", "nGames=1", "nPlayers=3", "seed=44", "agent=json/players/mcts.json", "budget=20");
     }
 
     @Test
