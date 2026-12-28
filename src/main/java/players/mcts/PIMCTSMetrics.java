@@ -48,8 +48,8 @@ public class PIMCTSMetrics implements  IMetricsCollection {
                 records.put("maxVisitProportion", (maxVisits.isPresent() ? maxVisits.getAsInt() : 0) / (double) visits);
                 records.put("Action", e.action.getString(e.state));
                 records.put("ActionsAtRoot", root.getActionValues().size());
-                records.put("fmCalls", mctsPlayer.root.fmCallsCount / visits);
-                records.put("copyCalls", mctsPlayer.root.copyCount / visits);
+                records.put("fmCalls", mctsPlayer.root.getFMCalls() / visits);
+                records.put("copyCalls", mctsPlayer.root.getCopyCalls() / visits);
                 records.put("time", mctsPlayer.root.timeTaken);
                 records.put("initTime", mctsPlayer.root.initialisationTimeTaken);
                 return true;

@@ -155,6 +155,10 @@ import games.hearts.HeartsForwardModel;
 import games.hearts.HeartsGameState;
 import games.hearts.HeartsParameters;
 import games.hearts.gui.HeartsGUIManager;
+import games.lexyz.LexyzForwardModel;
+import games.lexyz.LexyzGameState;
+import games.lexyz.LexyzParameters;
+import games.lexyz.gui.LexyzGUIManager;
 import games.loveletter.LoveLetterForwardModel;
 import games.loveletter.LoveLetterGameState;
 import games.loveletter.LoveLetterParameters;
@@ -323,7 +327,7 @@ public enum GameType {
             GoFishParameters.class,
             GoFishGUIManager.class),
     LoveLetter(2, 4,
-            Arrays.asList(Cards, Deduction, Category.Renaissance),
+            Arrays.asList(Cards, Deduction, Renaissance),
             Arrays.asList(HandManagement, PlayerElimination),
             LoveLetterGameState.class, LoveLetterForwardModel.class, LoveLetterParameters.class, LoveLetterGUIManager.class),
     SeaSaltPaper(2, 4,
@@ -552,6 +556,9 @@ public enum GameType {
             SkitgubbeGameState.class, SkitgubbeForwardModel.class, SkitgubbeParameters.class, SkitgubbeGUIManager.class),
     Rummy(2, 6, Arrays.asList(Cards, Simple),
             Arrays.asList(SetCollection),
+            RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class),
+    Lexyz(1, 2, List.of(Simple, Abstract), List.of(TilePlacement, PatternBuilding),
+            LexyzGameState.class, LexyzForwardModel.class, LexyzParameters.class, LexyzGUIManager.class);
             RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class),
     Splendor(2, 4, List.of(Strategy, Cards, Economic, Category.Renaissance), List.of(EngineBuilding, TableauBuilding, SetCollection, Drafting),
             SplendorGameState.class, SplendorForwardModel.class, SplendorParameters.class, SplendorGUIManager.class);

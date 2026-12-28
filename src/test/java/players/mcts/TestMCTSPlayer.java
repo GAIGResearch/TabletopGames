@@ -54,11 +54,11 @@ public class TestMCTSPlayer extends MCTSPlayer {
     }
 
     @Override
-    protected void createRootNode(AbstractGameState gameState) {
+    protected void createRootNode(AbstractGameState gameState, List<AbstractAction> actions) {
         if (rolloutTest && getParameters().opponentTreePolicy == MultiTree)
             root = new MTNRollout(this, gameState, rnd);
         else
-            super.createRootNode(gameState);
+            super.createRootNode(gameState, actions);
     }
 
     public boolean wasRemoved(Object key) {

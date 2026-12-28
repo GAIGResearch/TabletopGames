@@ -313,7 +313,8 @@ public class CatanForwardModel extends StandardForwardModel {
 
         // land tiles, inside a ring of sea tiles at distance radius from the centre
         int radius = params.n_tiles_per_row / 2;
-        SparseGrid<HexCoord, CatanTile> board = SparseGrid.instantiateFullyObservable("Board");
+        SparseGrid<HexCoord, CatanTile> board = SparseGrid.instantiateFullyObservable("Board",
+                new HexCoord(-radius, -radius), new HexCoord(radius, radius));
         for (HexCoord hex : HexCoord.hexagon(radius)) {
             CatanTile.TileType type = null;
             int number = 0;

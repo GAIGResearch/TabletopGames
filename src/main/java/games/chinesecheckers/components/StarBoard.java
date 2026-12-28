@@ -44,7 +44,8 @@ public class StarBoard extends Component {
 
     public StarBoard() {
         super(CoreConstants.ComponentType.BOARD, "StarBoard");
-        pegs = SparseGrid.instantiateFullyObservable("Pegs");
+        pegs = SparseGrid.instantiateFullyObservable("Pegs",
+                new HexCoord(-2 * RADIUS, -2 * RADIUS), new HexCoord(2 * RADIUS, 2 * RADIUS));
     }
 
     private StarBoard(StarBoard orig) {

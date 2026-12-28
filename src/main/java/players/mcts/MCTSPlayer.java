@@ -29,6 +29,10 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
     // Heuristics used for the agent
     protected boolean debug = false;
     protected SingleTreeNode root;
+    // the budget for the current decision
+    private SearchBudget searchBudget;
+    // the budget of the MCTS search that is using this player as a policy (or null if there is none)
+    private SearchBudget enclosingBudget;
     protected Pair<Integer, AbstractAction> lastAction;
     List<Map<Object, Pair<Integer, Double>>> MASTStats;
     protected Map<Object, Integer> oldGraphKeys = new HashMap<>();
@@ -114,13 +118,17 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             if (newRoots[p] != null) {
                 // here we do not fully rootify as that would set the turnOwner and currentPlayer
                 // to the decision player, which we want to avoid
+                newRoots[p].budget = searchBudget;
                 newRoots[p].rootify(oldRoot, null);
                 newRoots[p].resetDepth(newRoots[p]);
                 newRoots[p].state = state.copy();
+                searchBudget.recordCopy();
             }
         }
         mtRoot.roots = newRoots;
+        mtRoot.budget = searchBudget;
         mtRoot.state = state.copy();
+        searchBudget.recordCopy();
         return mtRoot;
     }
 
@@ -161,6 +169,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             }
         //    int oldDepth = retValue.depth;
             retValue.setTranspositionMap(mcgsRoot.getTranspositionMap());
+            retValue.budget = searchBudget;
             retValue.rootify(root, gameState);
       //      retValue.depth = oldDepth;
             return retValue;
@@ -201,6 +210,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             // We need to make the new root the root of the tree
             // We need to remove the parent link from the new root
             //   newRoot.instantiate(null, null, gameState);
+            newRoot.budget = searchBudget;
             newRoot.rootify(root, gameState);
         }
         return newRoot;
@@ -253,8 +263,8 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         return newRoot;
     }
 
-    protected void createRootNode(AbstractGameState gameState) {
-        SingleTreeNode newRoot = newRootNode(gameState);
+    protected void createRootNode(AbstractGameState gameState, List<AbstractAction> actions) {
+        SingleTreeNode newRoot = enclosingBudget == null ? newRootNode(gameState) : null;
         if (newRoot == null) {
             if (getParameters().opponentTreePolicy == MultiTree)
                 root = new MultiTreeNode(this, gameState, rnd);
@@ -262,6 +272,9 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
                 if(getParameters().numDeterminizations > 1)
                 {
                     root = new ForestNode(this, gameState, rnd);
+                }
+                else if (getParameters().commonRandomNumbers) {
+                    root = new CRNRootNode(this, gameState, rnd, actions);
                 }
                 else {
                     root = SingleTreeNode.createRootNode(this, gameState, rnd, getFactory());
@@ -286,14 +299,62 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         }
     }
 
+    SearchBudget getSearchBudget() {
+        // this is null if a root node is created directly, without calling _getAction()
+        return searchBudget == null ? new SearchBudget(getParameters(), enclosingBudget) : searchBudget;
+    }
+
+    /**
+     * Take a decision as the rollout policy or opponent model of another MCTSPlayer
+     */
+    AbstractAction getNestedAction(AbstractGameState observation, List<AbstractAction> actions,
+                                   SearchBudget enclosing, AbstractForwardModel model) {
+        int previousPlayer = getPlayerID();
+        enclosingBudget = enclosing;
+        setPlayerID(observation.getCurrentPlayer());
+        MASTStats = null;
+        try {
+            setForwardModel(model);
+            AbstractAction chosen = getAction(observation, actions);
+            return actions.contains(chosen) ? chosen : actions.get(rnd.nextInt(actions.size())).copy();
+        } finally {
+            enclosingBudget = null;
+            setPlayerID(previousPlayer);
+        }
+    }
+
+    private void validateSearchOptions() {
+        MCTSParams p = getParameters();
+        if (p.samplesPerAction < 0) throw new IllegalArgumentException("samplesPerAction must be non-negative");
+        if (p.commonRandomNumbers && (p.information == MCTSEnums.Information.Closed_Loop
+                || p.decoupled || p.numDeterminizations > 1 || p.reuseTree || p.initialiseVisits > 0
+                || p.progressiveWideningConstant > 0
+                || (p.opponentTreePolicy != MCTSEnums.OpponentTreePolicy.OneTree
+                    && p.opponentTreePolicy != MCTSEnums.OpponentTreePolicy.SelfOnly)
+                || p.treePolicy == MCTSEnums.TreePolicy.EXP3 || p.treePolicy == MCTSEnums.TreePolicy.RegretMatching)) {
+            throw new IllegalArgumentException("Common random numbers require a fresh sequential OneTree or SelfOnly open/information-set search without progressive widening, seeded visits or EXP3/regret matching");
+        }
+    }
+
     @Override
     public AbstractAction _getAction(AbstractGameState gameState, List<AbstractAction> actions) {
         // Search for best action from the root
         if (actions.size() == 1)
             return actions.getFirst();  // take the only action available
+        validateSearchOptions();
+        // each tree in a forest has its own budget
+        boolean forest = getParameters().numDeterminizations > 1 && getParameters().opponentTreePolicy != MultiTree;
+        searchBudget = forest ? SearchBudget.aggregate(enclosingBudget) : new SearchBudget(getParameters(), enclosingBudget);
+        return search(gameState, actions);
+    }
+
+    /**
+     * Also sets lastAction to the action chosen
+     */
+    protected AbstractAction search(AbstractGameState gameState, List<AbstractAction> actions) {
         long currentTimeNano = System.nanoTime();
         // creating the root node also sets the Forward Model (and wraps it in any decorators)
-        createRootNode(gameState);
+        createRootNode(gameState, actions);
         long timeTaken = System.nanoTime() - currentTimeNano;
 
         root.mctsSearch(timeTaken / 1000000);
@@ -432,11 +493,11 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             return retValue;
 
         int players = root.state.getNPlayers();
-        if (root != null && root.getVisits() > 1) {
+        if (root.getVisits() > 1) {
             for (AbstractAction action : root.getActionValues().keySet()) {
                 ActionStats stats = root.getActionValues().get(action);
                 int visits = stats == null ? 0 : stats.nVisits;
-                double visitProportion = visits / (double) root.getVisits();
+                double visitProportion = root.getVisits() == 0 ? 0.0 : visits / (double) root.getVisits();
                 double[] meanValues = new double[players];
                 double[] heuristicValues = new double[players];
                 if (stats != null && visits > 0) {
@@ -451,6 +512,8 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
                 actionValues.put("visits", visits);
                 actionValues.put("visitProportion", visitProportion);
                 actionValues.put("nodeValue", meanValues);
+                if (root instanceof CRNRootNode crnRoot)
+                    crnRoot.getCRNValue(action).ifPresent(value -> actionValues.put("crnValue", value));
                 actionValues.put("heuristicValue", heuristicValues);
                 actionValues.put("actionHeuristicValue", actionValue);
                 retValue.put(action, actionValues);

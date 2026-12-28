@@ -40,14 +40,21 @@ public class GridBoard extends Component implements IComponentContainer<BoardNod
         super(CoreConstants.ComponentType.BOARD, name);
         this.width = width;
         this.height = height;
-        grid = SparseGrid.instantiateFullyObservable(name);
+        grid = emptyGrid();
     }
 
     private GridBoard(int width, int height, String name, int componentID) {
         super(CoreConstants.ComponentType.BOARD, name, componentID);
         this.width = width;
         this.height = height;
-        grid = SparseGrid.instantiateFullyObservable(name);
+        grid = emptyGrid();
+    }
+
+    private SparseGrid<SquareCoord, BoardNode> emptyGrid() {
+        // a board with no squares has no corners
+        if (width == 0 || height == 0)
+            return SparseGrid.instantiateFullyObservable(componentName);
+        return SparseGrid.instantiateFullyObservable(componentName, new SquareCoord(0, 0), new SquareCoord(width - 1, height - 1));
     }
 
     public static GridBoard instantiateEmpty(int width, int height, String name) {
@@ -91,7 +98,7 @@ public class GridBoard extends Component implements IComponentContainer<BoardNod
         Map<SquareCoord, BoardNode> old = new HashMap<>(grid.asMap());
         this.width = width;
         this.height = height;
-        grid = SparseGrid.instantiateFullyObservable(componentName);
+        grid = emptyGrid();
         for (Map.Entry<SquareCoord, BoardNode> e : old.entrySet()) {
             int x = e.getKey().x() + offsetX, y = e.getKey().y() + offsetY;
             if (inBounds(x, y))
@@ -289,7 +296,7 @@ public class GridBoard extends Component implements IComponentContainer<BoardNod
             properties.put(imgHash, new PropertyString((String) board.get("img")));
         }
 
-        grid = SparseGrid.instantiateFullyObservable(componentName);
+        grid = emptyGrid();
 
         JSONArray grids = (JSONArray) board.get("grid");
         int y = 0;
