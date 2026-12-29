@@ -37,6 +37,8 @@ public class ForestNode extends SingleTreeNode {
         this.params = player.getParameters();
         this.forwardModel = player.getForwardModel();
         this.rnd = rnd;
+        this.budget = player.getSearchBudget();
+        this.root = this;
         this.state = state;
         mctsPlayer = player;
         MASTStatistics = new ArrayList<>();
@@ -54,7 +56,10 @@ public class ForestNode extends SingleTreeNode {
 
         // Create determinised trees and run MCTS on each one independently.
         for (int i = 0; i < params.numDeterminizations; i++) {
-            roots[i] = SingleTreeNode.createRootNode(mctsPlayer, state.copy(state.getCurrentPlayer()), rnd, mctsPlayer.getFactory());
+            // params.budget has already been divided by the number of trees
+            SearchBudget treeBudget = new SearchBudget(params, budget);
+            treeBudget.recordCopy();
+            roots[i] = SingleTreeNode.createRootNode(mctsPlayer, state.copy(state.getCurrentPlayer()), rnd, mctsPlayer.getFactory(), treeBudget);
             roots[i].MASTStatistics = MASTStatistics;
             // MCTS on the determinised root.
             roots[i].mctsSearch(initialisationTime);

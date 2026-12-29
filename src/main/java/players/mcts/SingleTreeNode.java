@@ -30,9 +30,8 @@ public class SingleTreeNode {
     protected MCTSParams params;
     protected AbstractForwardModel forwardModel;
     protected Random rnd;
-    // Number of FM calls and State copies up until this node
-    protected int fmCallsCount;
-    protected int copyCount;
+    // The budget for this decision (only set on root nodes)
+    SearchBudget budget;
     protected int paranoidPlayer = -1;
     // Action taken to reach this node
     // In vanilla MCTS this will likely be an action taken by some other player (not the decisionPlayer at this node)
@@ -43,9 +42,7 @@ public class SingleTreeNode {
     // variables to track rollout - these were originally local in rollout(); but
     // having them on the node reduces verbiage in passing to advance() to check rollout termination in some edge cases
     // (specifically when using SelfOnly trees, with START/END_TURN/ROUND rollout termination conditions
-    protected int lastActorInRollout, lastTurnInRollout, lastRoundInRollout, roundAtStartOfRollout;
-    // turns played so far in the rollout, and the turn and round counters when they were last counted
-    protected int turnsInRollout, turnCounted, roundCounted;
+    protected int lastActorInRollout, lastTurnInRollout, lastRoundInRollout, turnAtStartOfRollout, roundAtStartOfRollout;
     // number of rollout actions already taken when the rollout clock started (only non-zero for MultiTree,
     // where players leave their trees at different times)
     protected int rolloutStartTick;
@@ -88,18 +85,32 @@ public class SingleTreeNode {
 
     // Called in tree expansion
     public static SingleTreeNode createRootNode(MCTSPlayer player, AbstractGameState state, Random rnd, Supplier<? extends SingleTreeNode> factory) {
+        return createRootNode(player, state, rnd, factory, player.getSearchBudget());
+    }
+
+    static SingleTreeNode createRootNode(MCTSPlayer player, AbstractGameState state, Random rnd,
+                                         Supplier<? extends SingleTreeNode> factory, SearchBudget budget) {
         SingleTreeNode retValue = factory.get();
-        retValue.factory = factory;
-        retValue.decisionPlayer = state.getCurrentPlayer();
-        retValue.params = player.getParameters();
-        retValue.forwardModel = player.getForwardModel();
-        retValue.rnd = rnd;
-        // only root node maintains MAST statistics
-        retValue.MASTStatistics = new ArrayList<>();
-        for (int i = 0; i < state.getNPlayers(); i++)
-            retValue.MASTStatistics.add(new HashMap<>());
-        retValue.instantiate(null, null, state);
+        retValue.initialiseRoot(player, state, rnd, factory, budget);
         return retValue;
+    }
+
+    /**
+     * @param factory used to create all the other nodes in the tree
+     */
+    protected void initialiseRoot(MCTSPlayer player, AbstractGameState state, Random rnd,
+                                  Supplier<? extends SingleTreeNode> factory, SearchBudget budget) {
+        this.budget = budget;
+        this.factory = factory;
+        this.decisionPlayer = state.getCurrentPlayer();
+        this.params = player.getParameters();
+        this.forwardModel = player.getForwardModel();
+        this.rnd = rnd;
+        // only root node maintains MAST statistics
+        MASTStatistics = new ArrayList<>();
+        for (int i = 0; i < state.getNPlayers(); i++)
+            MASTStatistics.add(new HashMap<>());
+        instantiate(null, null, state);
     }
 
     public static SingleTreeNode createChildNode(SingleTreeNode parent, AbstractAction actionToReach, AbstractGameState state,
@@ -110,7 +121,6 @@ public class SingleTreeNode {
     }
 
     protected void instantiate(SingleTreeNode parent, AbstractAction actionToReach, AbstractGameState rootState) {
-        this.fmCallsCount = 0;
         this.parent = parent;
         this.root = parent == null ? this : parent.root;
         this.params = root.params;
@@ -122,7 +132,7 @@ public class SingleTreeNode {
             // however this is only used at the root - and we can switch the copy off for other nodes for performance
             // these master copies *are* required if we want to do something funky with the final tree, and gather
             // features from the nodes - if we are gathering Expert Iteration data or Learning an Advantage function
-            root.copyCount++;
+            root.budget.recordCopy();
             this.state = rootState.copy();
         } else {
             this.state = rootState;
@@ -265,12 +275,16 @@ public class SingleTreeNode {
         }
     }
 
+    protected List<AbstractAction> availableActions(AbstractGameState actionState, int actingPlayer) {
+        return forwardModel.computeAvailableActions(actionState, params.actionSpace, actingPlayer);
+    }
+
     /**
      * Work out one player's options at this node on this iteration and initialise their statistics.
      */
     protected void setActionsForPlayer(AbstractGameState actionState, int actingPlayer) {
         PlayerDecisionStats pds = statsFor(actingPlayer);
-        pds.actionsFromOpenLoopState = forwardModel.computeAvailableActions(actionState, params.actionSpace, actingPlayer);
+        pds.actionsFromOpenLoopState = availableActions(actionState, actingPlayer);
         //      System.out.printf("Setting OLS actions for P%d (%d)%n%s%n", actingPlayer, actionState.getCurrentPlayer(),
 //                pds.actionsFromOpenLoopState.stream().map(a -> "\t" + a.toString() + "\n").collect(joining()));
         if (new HashSet<>(pds.actionsFromOpenLoopState).size() != pds.actionsFromOpenLoopState.size())
@@ -389,81 +403,81 @@ public class SingleTreeNode {
             pds.regretMatchingAverage.clear();
     }
 
+    /** The action chosen by the rollout policy or opponent model */
+    protected AbstractAction rolloutAction(AbstractPlayer agent, AbstractGameState trajectory, List<AbstractAction> actions) {
+        if (actions.size() > 1 && agent instanceof MCTSPlayer nested) {
+            if (root.budget.isExhausted()) {
+                root.budget.recordNestedDecision(true);
+                return actions.get(root.rnd.nextInt(actions.size()));
+            }
+            // a nested search uses a copy, so that it does not change the hidden information in this trajectory
+            int actor = trajectory.getCurrentPlayer();
+            int perspective = nested.getParameters().information == MCTSEnums.Information.Information_Set
+                    && trajectory.getCoreGameParameters().partialObservable ? actor : -1;
+            AbstractGameState observation = trajectory.copy(perspective, root.rnd.nextLong());
+            root.budget.recordCopy();
+            root.budget.recordNestedDecision(false);
+            return nested.getNestedAction(observation, actions, root.budget, forwardModel);
+        }
+        return agent.getAction(trajectory, actions);
+    }
+
+    /** Includes the calls made in any nested searches */
+    public int getFMCalls() {
+        return root.budget.getFMCalls();
+    }
+
+    /** Includes the copies made in any nested searches */
+    public int getCopyCalls() {
+        return root.budget.getCopyCalls();
+    }
+
     /**
      * Performs full MCTS search, using the defined budget limits.
      */
     public void mctsSearch(long initialisationTime) {
         initialiseRootMetrics();
         initialisationTimeTaken = initialisationTime;
-        // Variables for tracking time budget
-        double avgTimeTaken;
-        long remaining;
-        int remainingLimit = params.breakMS;
         ElapsedCpuTimer elapsedTimer = new ElapsedCpuTimer();
-        if (params.budgetType == BUDGET_TIME) {
-            elapsedTimer.setMaxTimeMillis(params.budget - initialisationTime);
-        }
 
         // Tracking number of iterations for iteration budget
         int numIters = 0;
-        // The determinisations of the root state that the iterations cycle through
-        List<AbstractGameState> determinisations = new ArrayList<>();
-        boolean stop = false;
-        while (!stop) {
+        long maxIterations = maxIterations();
+        do {
             // before each search iteration, we reset the forward model (and its decorators)
             forwardModel.reset();
-
-            switch (params.information) {
-                case Closed_Loop:
-                    setActionsFromOpenLoopState(state);
-                    break;
-                case Open_Loop:
-                    setActionsFromOpenLoopState(state.copy());
-                    copyCount++;
-                    break;
-                case Information_Set:
-                    if (redeterminisationPlayer == -1)
-                        redeterminisationPlayer = decisionPlayer;
-                    if (params.numDeterminizations > 1) {
-                        // Created when first needed, so that none are wasted if the budget runs out during the first cycle
-                        if (determinisations.size() < params.numDeterminizations) {
-                            determinisations.add(state.copy(redeterminisationPlayer));
-                            copyCount++;
-                        }
-                        // The iteration changes the state it is given, so it needs its own copy. This keeps the hidden
-                        // information, but has a new random seed (so later dice rolls and shuffles will vary)
-                        setActionsFromOpenLoopState(determinisations.get(numIters % params.numDeterminizations).copy());
-                    } else {
-                        setActionsFromOpenLoopState(state.copy(redeterminisationPlayer));
-                    }
-                    copyCount++;
-                    break;
-            }
+            startIteration();
             // Selection + expansion: navigate tree until a node not fully expanded is found, add a new node to the tree
             oneSearchIteration();
 
             // Finished iteration
             numIters++;
-            // Check stopping condition
-            PlayerConstants budgetType = params.budgetType;
-            if (budgetType == BUDGET_TIME) {
-                // Time budget
-                remaining = elapsedTimer.remainingTimeMillis();
-                avgTimeTaken = (double) elapsedTimer.elapsedMillis() / numIters;
-                stop = remaining <= 2 * avgTimeTaken || remaining <= remainingLimit;
-            } else if (budgetType == BUDGET_ITERATIONS) {
-                // Iteration budget
-                stop = numIters >= params.budget;
-            } else if (budgetType == BUDGET_FM_CALLS) {
-                // FM calls budget
-                stop = fmCallsCount > params.budget || numIters > params.budget;
-            } else if (budgetType == BUDGET_COPY_CALLS) {
-                stop = copyCount > params.budget || numIters > params.budget;
-            } else if (budgetType == BUDGET_FMANDCOPY_CALLS) {
-                stop = (copyCount + fmCallsCount) > params.budget || numIters > params.budget;
+        } while (numIters < maxIterations && !budget.isFinished(numIters, elapsedTimer));
+        timeTaken = elapsedTimer.elapsedMillis();
+    }
+
+    private long maxIterations() {
+        return params.samplesPerAction > 0
+                ? (long) params.samplesPerAction * getActionsFromOpenLoopState(decisionPlayer).size()
+                : Long.MAX_VALUE;
+    }
+
+    /**
+     * Sets openLoopState to the state from which the next iteration starts, and updates the available actions.
+     */
+    protected void startIteration() {
+        switch (params.information) {
+            case Closed_Loop -> setActionsFromOpenLoopState(state);
+            case Open_Loop -> {
+                setActionsFromOpenLoopState(state.copy());
+                budget.recordCopy();
+            }
+            case Information_Set -> {
+                if (redeterminisationPlayer == -1) redeterminisationPlayer = decisionPlayer;
+                setActionsFromOpenLoopState(state.copy(redeterminisationPlayer));
+                budget.recordCopy();
             }
         }
-        timeTaken = elapsedTimer.elapsedMillis();
     }
 
     /**
@@ -737,7 +751,7 @@ public class SingleTreeNode {
             root.actionsInTree.add(new Pair<>(actingPlayer, act));
         }
         forwardModel.next(gs, act.copy());
-        root.fmCallsCount++;
+        root.budget.recordFMCall();
         if (params.opponentTreePolicy != MultiTree &&
                 params.opponentTreePolicy.selfOnlyTree &&
                 gs.getCurrentPlayer() != decisionPlayer)
@@ -759,7 +773,7 @@ public class SingleTreeNode {
             List<AbstractAction> availableActions = forwardModel.computeAvailableActions(gs, params.actionSpace);
             if (availableActions.isEmpty())
                 throw new AssertionError("Should always have at least one action possible..." + (action != null ? " Last action: " + action : ""));
-            action = oppModel.getAction(gs, availableActions);
+            action = rolloutAction(oppModel, gs, availableActions);
             if (inRollout) {
                 root.actionsInRollout.add(new Pair<>(gs.getCurrentPlayer(), action));
                 lastActorInRollout = gs.getCurrentPlayer();
@@ -767,7 +781,7 @@ public class SingleTreeNode {
                 lastTurnInRollout = gs.getTurnCounter();
             }
             forwardModel.next(gs, action);
-            root.fmCallsCount++;
+            root.budget.recordFMCall();
         }
     }
 
@@ -800,19 +814,8 @@ public class SingleTreeNode {
             // then pick the best one. Each branch calculates the values it actually needs
             actionChosen = switch (params.treePolicy) {
                 case Uniform -> availableActions.get(rnd.nextInt(availableActions.size()));
-                case UniformFlat -> {
-                    // the least visited action, ties going to the first; with a fixed set of actions this takes each in turn
-                    AbstractAction leastVisited = availableActions.get(0);
-                    int fewestVisits = actionVisits(pds, leastVisited);
-                    for (AbstractAction availableAction : availableActions) {
-                        int visits = actionVisits(pds, availableAction);
-                        if (visits < fewestVisits) {
-                            fewestVisits = visits;
-                            leastVisited = availableAction;
-                        }
-                    }
-                    yield leastVisited;
-                }
+                // with a fixed set of actions this tries each in turn
+                case UniformFlat -> Collections.min(availableActions, Comparator.comparingInt(a -> actionVisits(pds, a)));
                 case Greedy -> {
                     // check exploration first
                     if (explore && rnd.nextDouble() < params.exploreEpsilon) {
@@ -880,8 +883,9 @@ public class SingleTreeNode {
      * into a SimultaneousAction.
      */
     protected AbstractAction jointTreePolicyAction(boolean explore) {
-        if (!isMultiActor())
+        if (!isMultiActor()) {
             return treePolicyAction(decisionPlayer, explore);
+        }
         Map<Integer, AbstractAction> choices = new LinkedHashMap<>();
         for (int p : actingPlayers)
             choices.put(p, treePolicyAction(p, explore));
@@ -1142,7 +1146,7 @@ public class SingleTreeNode {
     protected double[] rollout(int lastActor) {
         lastActorInRollout = lastActor;
         roundAtStartOfRollout = openLoopState.getRoundCounter();
-        startCountingTurns(openLoopState);
+        turnAtStartOfRollout = openLoopState.getTurnCounter();
         lastTurnInRollout = openLoopState.getTurnCounter();
         lastRoundInRollout = openLoopState.getRoundCounter();
 
@@ -1155,7 +1159,7 @@ public class SingleTreeNode {
                 // model at each action. Hence the current state on the node is the one we have been using up to now.
                 /// Hence we do not need to copy it.
                 rolloutState = state.copy();
-                root.copyCount++;
+                root.budget.recordCopy();
             }
 
             AbstractAction next = null;
@@ -1165,7 +1169,7 @@ public class SingleTreeNode {
                     throw new AssertionError("No actions available in rollout!" + (next != null ? " Last action: " + next : ""));
                 }
                 AbstractPlayer agent = rolloutState.getCurrentPlayer() == root.decisionPlayer ? params.getRolloutStrategy() : params.getOpponentModel();
-                next = agent.getAction(rolloutState, availableActions);
+                next = rolloutAction(agent, rolloutState, availableActions);
                 advanceState(rolloutState, next, true);
             }
         }
@@ -1181,43 +1185,19 @@ public class SingleTreeNode {
     }
 
     /**
-     * Turns in the rollout are counted from this state
-     */
-    protected void startCountingTurns(AbstractGameState state) {
-        turnsInRollout = 0;
-        turnCounted = state.getTurnCounter();
-        roundCounted = state.getRoundCounter();
-    }
-
-    /**
-     * Adds the turns played since they were last counted
-     */
-    private void countTurnsInRollout(AbstractGameState state) {
-        // the turn counter goes back to zero at the end of a round, so the turn that ended the round counts as one,
-        // and the turns of the new round are added to it
-        if (state.getRoundCounter() != roundCounted)
-            turnsInRollout += 1 + state.getTurnCounter();
-        else
-            turnsInRollout += state.getTurnCounter() - turnCounted;
-        turnCounted = state.getTurnCounter();
-        roundCounted = state.getRoundCounter();
-    }
-
-    /**
      * Checks if rollout is finished. Rollouts end on maximum length, or if game ended.
      *
      * @param rollerState - current state
      * @return - true if rollout finished, false otherwise
      */
     protected boolean finishRollout(AbstractGameState rollerState) {
-        countTurnsInRollout(rollerState);
         if (!rollerState.isNotTerminal())
             return true;
         int currentActor = rollerState.getTurnOwner();
         int maxRollout = params.rolloutLengthPerPlayer ? params.rolloutLength * rollerState.getNPlayers() : params.rolloutLength;
         int rolloutDepth = switch (params.rolloutIncrementType) {
             case TICK -> root.actionsInRollout.size() - rolloutStartTick;
-            case TURN -> turnsInRollout;
+            case TURN -> rollerState.getTurnCounter() - turnAtStartOfRollout;
             case ROUND -> rollerState.getRoundCounter() - roundAtStartOfRollout;
         };
         if (rolloutDepth >= maxRollout) {
@@ -1573,9 +1553,10 @@ public class SingleTreeNode {
                 if (!statsFor(decisionPlayer).actionValues.containsKey(action)) {
                     throw new AssertionError("Hashcode / equals contract issue for " + action);
                 }
-                double childValue = getValue(action);
+                OptionalDouble selectionValue = selectionValue(action);
+                if (selectionValue.isEmpty()) continue;
                 // Apply small noise to break ties randomly
-                childValue = noise(childValue, params.noiseEpsilon, rnd.nextDouble());
+                double childValue = noise(selectionValue.getAsDouble(), params.noiseEpsilon, rnd.nextDouble());
 
                 tempValues.add(Pair.of(action, childValue));
                 // Save best value
@@ -1607,6 +1588,15 @@ public class SingleTreeNode {
         }
 
         return bestAction;
+    }
+
+    /**
+     * The value of the action when making the final decision (or empty if it should not be chosen)
+     */
+    protected OptionalDouble selectionValue(AbstractAction action) {
+        // a nested search may stop before every action has been tried
+        if (budget.isNested() && nVisits > 0 && actionVisits(action) == 0) return OptionalDouble.empty();
+        return OptionalDouble.of(getValue(action));
     }
 
     public double getValue(AbstractAction action) {
@@ -1748,7 +1738,7 @@ public class SingleTreeNode {
                     .collect(joining(", "));
         }
         retValue.append(String.format("%d total visits, value %s, with %d children, %d actions, depth %d, FMCalls %d: \n",
-                nVisits, valueString, children.size(), nActions, depth, fmCallsCount));
+                nVisits, valueString, children.size(), nActions, depth, getFMCalls()));
         for (int p : players) {
             PlayerDecisionStats pds = statsFor(p);
             if (isMultiActor())

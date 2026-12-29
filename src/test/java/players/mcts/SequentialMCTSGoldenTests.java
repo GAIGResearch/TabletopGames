@@ -262,8 +262,8 @@ public class SequentialMCTSGoldenTests {
         StringBuilder dump = new StringBuilder();
         for (SingleTreeNode r : roots) {
             visits += r.getVisits();
-            fmCalls += r.fmCallsCount;
-            copies += r.copyCount;
+            fmCalls += r.getFMCalls();
+            copies += r.getCopyCalls();
             rolloutActions += r.rolloutActionsTaken;
             nodes += r.allNodesInTree().size();
             if (withDigest) dump.append(treeDump(r));

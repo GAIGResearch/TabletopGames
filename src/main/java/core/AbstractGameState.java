@@ -337,6 +337,25 @@ public abstract class AbstractGameState {
      * @return - reduced copy of the game state.
      */
     public final AbstractGameState copy(int playerId) {
+        return copy(playerId, gameParameters.redeterminisationSeed > 0);
+    }
+
+    /**
+     * As copy(playerId), except that copies made with the same seed have the same hidden information and future
+     * random events.
+     */
+    public final AbstractGameState copy(int playerId, long redeterminisationSeed) {
+        // _copy() and redeterminise() may both use redeterminisationRnd
+        Random previous = redeterminisationRnd;
+        redeterminisationRnd = new Random(redeterminisationSeed);
+        try {
+            return copy(playerId, true);
+        } finally {
+            redeterminisationRnd = previous;
+        }
+    }
+
+    private AbstractGameState copy(int playerId, boolean seedCopiedStream) {
         AbstractGameState s = _copy(playerId);
         // Copy super class things
         s.allComponents = allComponents.emptyCopy();
@@ -355,7 +374,7 @@ public abstract class AbstractGameState {
         // the same if we start with the same seed
         s.rnd = new Random(redeterminisationRnd.nextLong());
         // so that copies of this copy are seeded too
-        if (gameParameters.redeterminisationSeed > 0)
+        if (seedCopiedStream)
             s.redeterminisationRnd = new Random(redeterminisationRnd.nextLong());
 
         if (!coreGameParameters.competitionMode) {

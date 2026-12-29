@@ -27,6 +27,8 @@ import games.perudo.PerudoParameters;
 import games.cribbage.CribbageParameters;
 import games.pitch.PitchParameters;
 import games.president.PresidentParameters;
+import games.splendor.SplendorParameters;
+import games.splendor.components.SplendorTheme;
 import games.lexyz.LexyzParameters;
 import games.rummy.RummyParameters;
 import games.scarto.ScartoParameters;
@@ -36,6 +38,28 @@ import games.sueca.SuecaParameters;
 import org.junit.Test;
 
 public class ForwardModelTestsWithRandom {
+
+    @Test
+    public void testSplendor() {
+        new ForwardModelTester("game=Splendor", "nGames=2", "nPlayers=2", "seed=42");
+        SplendorParameters params = new SplendorParameters();
+        params.setParameterValue("takeLimit", 3);
+        params.setParameterValue("sameColourLimit", 1);
+        params.setParameterValue("reservationLimit", 0);
+        params.setParameterValue("nobles4P", 0);
+        params.setParameterValue("roundLimit", 10);
+        new ForwardModelTester(params, "game=Splendor", "nGames=2", "nPlayers=4", "seed=43");
+        params = new SplendorParameters();
+        params.setParameterValue("reservationSource", SplendorParameters.ReservationSource.BOTH);
+        params.setParameterValue("reservationFee", 0);
+        params.setParameterValue("goldSupply", 6);
+        params.setParameterValue("reservationGold", 1);
+        params.setParameterValue("nobleAcquisition", SplendorParameters.NobleAcquisition.AUTOMATIC_ONE);
+        params.setParameterValue("gemTaking", SplendorParameters.GemTaking.UP_TO_LIMIT);
+        params.setParameterValue("theme", SplendorTheme.BAKERY);
+        params.setParameterValue("roundLimit", 10);
+        new ForwardModelTester(params, "game=Splendor", "nGames=1", "nPlayers=3", "seed=44");
+    }
 
     @Test
     public void testLexyz() {

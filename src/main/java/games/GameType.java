@@ -188,6 +188,10 @@ import games.powergrid.PowerGridForwardModel;
 import games.powergrid.PowerGridGameState;
 import games.powergrid.PowerGridParameters;
 import games.powergrid.gui.PowerGridGUI;
+import games.splendor.SplendorForwardModel;
+import games.splendor.SplendorGameState;
+import games.splendor.SplendorParameters;
+import games.splendor.gui.SplendorGUIManager;
 import games.resistance.ResForwardModel;
 import games.resistance.ResGameState;
 import games.resistance.ResParameters;
@@ -554,7 +558,11 @@ public enum GameType {
             Arrays.asList(SetCollection),
             RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class),
     Lexyz(1, 2, List.of(Simple, Abstract), List.of(TilePlacement, PatternBuilding),
-            LexyzGameState.class, LexyzForwardModel.class, LexyzParameters.class, LexyzGUIManager.class);
+            LexyzGameState.class, LexyzForwardModel.class, LexyzParameters.class, LexyzGUIManager.class),
+    Splendor(2, 4,
+            List.of(Strategy, Cards, Economic, Renaissance),
+            List.of(EngineBuilding, TableauBuilding, SetCollection, Drafting),
+            SplendorGameState.class, SplendorForwardModel.class, SplendorParameters.class, SplendorGUIManager.class);
 
 
     // Core classes where the game is defined
