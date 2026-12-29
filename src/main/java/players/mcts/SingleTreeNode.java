@@ -32,6 +32,9 @@ public class SingleTreeNode {
     protected Random rnd;
     // The budget for this decision (only set on root nodes)
     SearchBudget budget;
+    // The determinisations of the root state that the iterations cycle through, with the next one to use at the front
+    // (only set on root nodes during a search)
+    private Deque<AbstractGameState> determinisations;
     protected int paranoidPlayer = -1;
     // Action taken to reach this node
     // In vanilla MCTS this will likely be an action taken by some other player (not the decisionPlayer at this node)
@@ -42,7 +45,9 @@ public class SingleTreeNode {
     // variables to track rollout - these were originally local in rollout(); but
     // having them on the node reduces verbiage in passing to advance() to check rollout termination in some edge cases
     // (specifically when using SelfOnly trees, with START/END_TURN/ROUND rollout termination conditions
-    protected int lastActorInRollout, lastTurnInRollout, lastRoundInRollout, turnAtStartOfRollout, roundAtStartOfRollout;
+    protected int lastActorInRollout, lastTurnInRollout, lastRoundInRollout, roundAtStartOfRollout;
+    // turns played so far in the rollout, and the turn and round counters when they were last counted
+    protected int turnsInRollout, turnCounted, roundCounted;
     // number of rollout actions already taken when the rollout clock started (only non-zero for MultiTree,
     // where players leave their trees at different times)
     protected int rolloutStartTick;
@@ -443,6 +448,7 @@ public class SingleTreeNode {
         // Tracking number of iterations for iteration budget
         int numIters = 0;
         long maxIterations = maxIterations();
+        determinisations = new ArrayDeque<>();
         do {
             // before each search iteration, we reset the forward model (and its decorators)
             forwardModel.reset();
@@ -453,6 +459,7 @@ public class SingleTreeNode {
             // Finished iteration
             numIters++;
         } while (numIters < maxIterations && !budget.isFinished(numIters, elapsedTimer));
+        determinisations = null;
         timeTaken = elapsedTimer.elapsedMillis();
     }
 
@@ -474,10 +481,29 @@ public class SingleTreeNode {
             }
             case Information_Set -> {
                 if (redeterminisationPlayer == -1) redeterminisationPlayer = decisionPlayer;
-                setActionsFromOpenLoopState(state.copy(redeterminisationPlayer));
+                if (params.numDeterminizations > 1) {
+                    // The iteration changes the state it is given, so it needs its own copy. This keeps the hidden
+                    // information, but has a new random seed (so later dice rolls and shuffles will vary)
+                    setActionsFromOpenLoopState(nextDeterminisation().copy());
+                } else {
+                    setActionsFromOpenLoopState(state.copy(redeterminisationPlayer));
+                }
                 budget.recordCopy();
             }
         }
+    }
+
+    private AbstractGameState nextDeterminisation() {
+        AbstractGameState next;
+        // Created when first needed, so that none are wasted if the budget runs out during the first cycle
+        if (determinisations.size() < params.numDeterminizations) {
+            next = state.copy(redeterminisationPlayer);
+            budget.recordCopy();
+        } else {
+            next = determinisations.removeFirst();
+        }
+        determinisations.addLast(next);
+        return next;
     }
 
     /**
@@ -1146,7 +1172,7 @@ public class SingleTreeNode {
     protected double[] rollout(int lastActor) {
         lastActorInRollout = lastActor;
         roundAtStartOfRollout = openLoopState.getRoundCounter();
-        turnAtStartOfRollout = openLoopState.getTurnCounter();
+        startCountingTurns(openLoopState);
         lastTurnInRollout = openLoopState.getTurnCounter();
         lastRoundInRollout = openLoopState.getRoundCounter();
 
@@ -1185,19 +1211,43 @@ public class SingleTreeNode {
     }
 
     /**
+     * Turns in the rollout are counted from this state
+     */
+    protected void startCountingTurns(AbstractGameState state) {
+        turnsInRollout = 0;
+        turnCounted = state.getTurnCounter();
+        roundCounted = state.getRoundCounter();
+    }
+
+    /**
+     * Adds the turns played since they were last counted
+     */
+    private void countTurnsInRollout(AbstractGameState state) {
+        // the turn counter goes back to zero at the end of a round, so the turn that ended the round counts as one,
+        // and the turns of the new round are added to it
+        if (state.getRoundCounter() != roundCounted)
+            turnsInRollout += 1 + state.getTurnCounter();
+        else
+            turnsInRollout += state.getTurnCounter() - turnCounted;
+        turnCounted = state.getTurnCounter();
+        roundCounted = state.getRoundCounter();
+    }
+
+    /**
      * Checks if rollout is finished. Rollouts end on maximum length, or if game ended.
      *
      * @param rollerState - current state
      * @return - true if rollout finished, false otherwise
      */
     protected boolean finishRollout(AbstractGameState rollerState) {
+        countTurnsInRollout(rollerState);
         if (!rollerState.isNotTerminal())
             return true;
         int currentActor = rollerState.getTurnOwner();
         int maxRollout = params.rolloutLengthPerPlayer ? params.rolloutLength * rollerState.getNPlayers() : params.rolloutLength;
         int rolloutDepth = switch (params.rolloutIncrementType) {
             case TICK -> root.actionsInRollout.size() - rolloutStartTick;
-            case TURN -> rollerState.getTurnCounter() - turnAtStartOfRollout;
+            case TURN -> turnsInRollout;
             case ROUND -> rollerState.getRoundCounter() - roundAtStartOfRollout;
         };
         if (rolloutDepth >= maxRollout) {

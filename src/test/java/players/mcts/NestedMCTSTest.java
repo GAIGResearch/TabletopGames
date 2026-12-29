@@ -309,6 +309,7 @@ public class NestedMCTSTest {
         MCTSParams outer = nestedParams(PlayerConstants.BUDGET_ITERATIONS, 30, 0);
         outer.setParameterValue("commonRandomNumbers", false);
         outer.setParameterValue("numDeterminizations", 3);
+        outer.setParameterValue("information", MCTSEnums.Information.Open_Loop); // Information_Set would use a single tree
         // choose() checks that all forward model calls have been recorded
         var root = choose(ttt(outer));
         assertTrue(root instanceof ForestNode);
@@ -321,6 +322,7 @@ public class NestedMCTSTest {
         MCTSParams forest = params(0, 0, PlayerConstants.BUDGET_ITERATIONS, 12); // 4 for each tree
         forest.setParameterValue("commonRandomNumbers", false);
         forest.setParameterValue("numDeterminizations", 3);
+        forest.setParameterValue("information", MCTSEnums.Information.Open_Loop); // Information_Set would use a single tree
         single.setParameterValue("oppModelType", MCTSEnums.Strategies.PARAMS);
         single.setParameterValue("opponentModelParams", forest);
         root = choose(ttt(single));

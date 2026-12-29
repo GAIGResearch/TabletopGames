@@ -200,11 +200,30 @@ public class FallbackMCTSPlayerTest {
         MCTSParams forest = nestedWithFallback(80);
         forest.setParameterValue("commonRandomNumbers", false);
         forest.setParameterValue("numDeterminizations", 3);
+        forest.setParameterValue("information", MCTSEnums.Information.Open_Loop); // Information_Set would use a single tree
         assertRejected(forest, "numDeterminizations");
 
         MCTSParams notMCTS = nestedWithFallback(80);
         notMCTS.setParameterValue("fallbackAgent", new RMHCParams());
         assertRejected(notMCTS, "must be an MCTSPlayer");
+    }
+
+    @Test
+    public void informationSetSearchCanUseAFixedSetOfDeterminisations() {
+        MCTSParams params = nestedWithFallback(500);
+        params.setParameterValue("commonRandomNumbers", false);
+        params.setParameterValue("samplesPerAction", 0);
+        params.setParameterValue("numDeterminizations", 3);
+        FallbackMCTSPlayer player = (FallbackMCTSPlayer) params.instantiate();
+        player.setForwardModel(fm);
+        player.setPlayerID(0);
+        assertTrue(actions.contains(player.getAction(state, actions)));
+        assertFalse(player.getRoot() instanceof ForestNode);
+        assertFalse(player.usedFallback());
+        // the budget is shared by both searches, and may be exceeded by part of an iteration
+        int fmCalls = player.getRoot().getFMCalls();
+        assertTrue("" + fmCalls, fmCalls > 500 && fmCalls <= 510);
+        assertEquals(fm.calls, fmCalls);
     }
 
     private static void assertRejected(MCTSParams params, String message) {

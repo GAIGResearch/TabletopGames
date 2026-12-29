@@ -3,6 +3,7 @@ package players.mcts;
 import core.AbstractGameState;
 import core.AbstractPlayer;
 import core.Game;
+import core.actions.AbstractAction;
 import games.GameType;
 import games.hearts.HeartsGameState;
 import games.whist.WhistGameState;
@@ -78,7 +79,7 @@ public class InformationSetDeterminisationTests {
             for (int j = 0; j < i; j++)
                 assertNotEquals(root.startStates.get(i), root.startStates.get(j));
         // the root state, the determinisations, and then one for each iteration
-        assertEquals(1 + 7 + 50, root.copyCount);
+        assertEquals(1 + 7 + 50, root.getCopyCalls());
     }
 
     /**
@@ -104,7 +105,7 @@ public class InformationSetDeterminisationTests {
         params.setParameterValue("opponentTreePolicy", MultiTree);
         MCTSPlayer player = new MCTSPlayer(params) {
             @Override
-            protected void createRootNode(AbstractGameState gameState) {
+            protected void createRootNode(AbstractGameState gameState, List<AbstractAction> actions) {
                 root = new RecordingMultiTreeNode(this, gameState, rnd);
             }
         };
@@ -121,7 +122,9 @@ public class InformationSetDeterminisationTests {
         for (int i = 0; i < 7; i++)
             for (int j = 0; j < i; j++)
                 assertNotEquals(root.startStates.get(i), root.startStates.get(j));
-        assertEquals(1 + 7 + 50, root.copyCount);
+        // the root state, one for the decision player's tree, two for the tree of each opponent, the determinisations,
+        // and then one for each iteration
+        assertEquals(1 + 1 + 2 * 3 + 7 + 50, root.getCopyCalls());
         assertEquals(50, root.getRoot(player.getPlayerID()).getVisits());
         // every player has one tree, whichever determinisation is being searched
         for (int p = 0; p < state.getNPlayers(); p++)
@@ -139,7 +142,7 @@ public class InformationSetDeterminisationTests {
     @Test
     public void unusedDeterminisationsAreNotCreated() {
         RecordingNode root = whistSearch(params(10, 1000));
-        assertEquals(1 + 10 + 10, root.copyCount);
+        assertEquals(1 + 10 + 10, root.getCopyCalls());
         for (int i = 0; i < 10; i++)
             for (int j = 0; j < i; j++)
                 assertNotEquals(root.startStates.get(i), root.startStates.get(j));
@@ -151,7 +154,7 @@ public class InformationSetDeterminisationTests {
         for (int i = 0; i < 20; i++)
             for (int j = 0; j < i; j++)
                 assertNotEquals(root.startStates.get(i), root.startStates.get(j));
-        assertEquals(1 + 20, root.copyCount);
+        assertEquals(1 + 20, root.getCopyCalls());
     }
 
     /**
@@ -237,8 +240,8 @@ public class InformationSetDeterminisationTests {
         int[] reused = new int[1];
         MCTSPlayer player = new MCTSPlayer(params) {
             @Override
-            protected void createRootNode(AbstractGameState gameState) {
-                super.createRootNode(gameState);
+            protected void createRootNode(AbstractGameState gameState, List<AbstractAction> actions) {
+                super.createRootNode(gameState, actions);
                 if (root.inheritedVisits > 0) reused[0]++;
             }
         };
