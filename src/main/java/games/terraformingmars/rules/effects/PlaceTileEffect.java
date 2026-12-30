@@ -10,6 +10,7 @@ import games.terraformingmars.components.TMMapTile;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 
 public class PlaceTileEffect extends Effect {
     public TMTypes.Tile tile;
@@ -42,7 +43,7 @@ public class PlaceTileEffect extends Effect {
 
         HashSet<TMTypes.Resource> gained = new LinkedHashSet<>();
         if (action.mapTileID != -1 && action.onMars) {
-            TMMapTile mt = (TMMapTile) gameState.getComponentById(action.mapTileID);
+            TMMapTile mt = gameState.getMapTile(action.mapTileID);
             gained.addAll(Arrays.asList(mt.getResources()));
         }
         boolean resourceTypeCondition = resourceTypeGained == null;
@@ -55,6 +56,18 @@ public class PlaceTileEffect extends Effect {
             }
         }
         return marsCondition && tileCondition && resourceTypeCondition;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!super.equals(o)) return false;
+        PlaceTileEffect that = (PlaceTileEffect) o;
+        return onMars == that.onMars && tile == that.tile && Arrays.equals(resourceTypeGained, that.resourceTypeGained);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * Objects.hash(super.hashCode(), onMars, tile) + Arrays.hashCode(resourceTypeGained);
     }
 
     @Override

@@ -3,6 +3,8 @@ package games.ventlife.actions;
 import core.AbstractGameState;
 import core.actions.AbstractAction;
 import core.components.Deck;
+import core.components.grid.HexCoord;
+import core.components.grid.HexCoord.Direction;
 import games.ventlife.VentlifeGameState;
 import games.ventlife.VentlifeUtils;
 import games.ventlife.components.*;
@@ -18,10 +20,10 @@ import java.util.Objects;
 public class PlaceTile extends AbstractAction {
 
     public final VentTile tile;
-    public final Hex smoker;
-    public final int orientation;
+    public final HexCoord smoker;
+    public final Direction orientation;
 
-    public PlaceTile(VentTile tile, Hex smoker, int orientation) {
+    public PlaceTile(VentTile tile, HexCoord smoker, Direction orientation) {
         this.tile = tile;
         this.smoker = smoker;
         this.orientation = orientation;
@@ -38,9 +40,9 @@ public class PlaceTile extends AbstractAction {
         // the tile is one level above the hexes beneath it, which the placement rules make all the same level
         int level = state.getLevel(smoker) + 1;
         int tileId = state.takeNextTileId();
-        List<Hex> hexes = VentlifeUtils.tileHexes(smoker, orientation);
+        List<HexCoord> hexes = VentlifeUtils.tileHexes(smoker, orientation);
         List<ResolveCovering.Covered> covered = new ArrayList<>();
-        for (Hex h : coveredCreatures(state, hexes)) {
+        for (HexCoord h : coveredCreatures(state, hexes)) {
             // Tube Worms on the Smoker this tile extends never leave it: they climb with the stack
             if (h.equals(smoker) && state.getCreature(h).species() == Species.TUBE_WORM)
                 continue;
@@ -59,11 +61,11 @@ public class PlaceTile extends AbstractAction {
      * The tile's positions that hold creatures, in the order they are resolved: the placing player's first, then the
      * other players clockwise; one player's in tile order (Smoker, left, right).
      */
-    private static List<Hex> coveredCreatures(VentlifeGameState state, List<Hex> hexes) {
+    private static List<HexCoord> coveredCreatures(VentlifeGameState state, List<HexCoord> hexes) {
         int placer = state.getCurrentPlayer(), n = state.getNPlayers();
-        List<Hex> retValue = new ArrayList<>();
+        List<HexCoord> retValue = new ArrayList<>();
         for (int k = 0; k < n; k++)
-            for (Hex h : hexes) {
+            for (HexCoord h : hexes) {
                 Creature c = state.getCreature(h);
                 if (c != null && c.owner() == (placer + k) % n)
                     retValue.add(h);
@@ -84,7 +86,8 @@ public class PlaceTile extends AbstractAction {
 
     @Override
     public int hashCode() {
-        return Objects.hash(tile, smoker, orientation) + 771301;
+        // the ordinal, not the enum's own hash code, so that the hash is the same in every run
+        return Objects.hash(tile, smoker, orientation.ordinal()) + 771301;
     }
 
     // the tile is public once placed

@@ -9,6 +9,7 @@ import games.terraformingmars.components.TMCard;
 
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 
 public class PlayCardEffect extends Effect {
     public HashSet<TMTypes.Tag> tagsOnCard;
@@ -21,15 +22,25 @@ public class PlayCardEffect extends Effect {
     public void execute(TMGameState gs, TMAction actionTaken, int player) {
         if (canExecute(gs, actionTaken, player)) {
             PlayCard action = (PlayCard) ((PayForAction)actionTaken).action;
-            effectAction.player = player;
-            if (effectAction.getCardID() == -1) {
+            TMAction toExecute = actionFor(player);
+            if (toExecute.getCardID() == -1) {
                 /* Effect based on card played, e.g. add resource to that card */
-                effectAction.setCardID(action.getPlayCardID());
+                toExecute.setCardID(action.getPlayCardID());
             }
             // Effects are optional, and simply do not apply if they cannot be played (e.g. discard a card with an empty hand)
-            if (effectAction.canBePlayed(gs))
-                this.effectAction.execute(gs);  // TODO execute multiple times
+            if (toExecute.canBePlayed(gs))
+                toExecute.execute(gs);  // TODO execute multiple times
         }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return super.equals(o) && Objects.equals(tagsOnCard, ((PlayCardEffect) o).tagsOnCard);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), tagsOnCard);
     }
 
     @Override

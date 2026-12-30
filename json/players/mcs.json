@@ -1,0 +1,15 @@
+{
+  "class": "players.mcts.MCTSParams",
+  "information": "Information_Set",
+  "maxTreeDepth": 1,
+  "treePolicy": "UniformFlat",
+  "selectionPolicy": "SIMPLE",
+  "opponentTreePolicy": "OneTree",
+  "commonRandomNumbers": true,
+  "samplesPerAction": 100,
+  "budgetType": "BUDGET_ITERATIONS",
+  "budget": 2147483647,
+  "rolloutLength": 1000,
+  "rolloutType": "RANDOM",
+  "oppModelType": "RANDOM"
+}
