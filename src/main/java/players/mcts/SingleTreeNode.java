@@ -441,7 +441,7 @@ public class SingleTreeNode {
     public void mctsSearch(long initialisationTime) {
         initialiseRootMetrics();
         initialisationTimeTaken = initialisationTime;
-        ElapsedCpuTimer elapsedTimer = new ElapsedCpuTimer();
+        budget.startIterations();
 
         // Tracking number of iterations for iteration budget
         int numIters = 0;
@@ -455,15 +455,15 @@ public class SingleTreeNode {
 
             // Finished iteration
             numIters++;
-        } while (numIters < maxIterations && !isSearchFinished(numIters, elapsedTimer));
-        timeTaken = elapsedTimer.elapsedMillis();
+        } while (numIters < maxIterations && !isSearchFinished(numIters));
+        timeTaken = budget.iterationMillis();
     }
 
     /**
      * With a time manager, the search may continue after the budget is used, or stop before it is
      */
-    private boolean isSearchFinished(int numIters, ElapsedCpuTimer elapsedTimer) {
-        boolean budgetUsed = budget.isFinished(numIters, elapsedTimer);
+    private boolean isSearchFinished(int numIters) {
+        boolean budgetUsed = budget.isFinished(numIters);
         if (timeManager == null)
             return budgetUsed;
         if (budgetUsed) {
@@ -472,14 +472,9 @@ public class SingleTreeNode {
             budget.extendMillis(extension);
             return extension <= 0;
         }
-        if (params.earlyStopP > 0.0 && numIters % params.earlyStopInterval == 0) {
-            // STOP: the iterations left are estimated from the rate so far
-            long elapsed = elapsedTimer.elapsedNanos();
-            double remainingIters = elapsed <= 0 ? Double.POSITIVE_INFINITY
-                    : numIters * (double) Math.max(0, budget.remainingNanos()) / elapsed;
-            return timeManager.bestActionSettled(this, remainingIters);
-        }
-        return false;
+        // STOP
+        return params.earlyStopP > 0.0 && numIters % params.earlyStopInterval == 0
+                && timeManager.bestActionSettled(this, budget.remainingIterations(numIters));
     }
 
     private long maxIterations() {

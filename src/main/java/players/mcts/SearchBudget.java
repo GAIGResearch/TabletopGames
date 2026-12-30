@@ -22,6 +22,7 @@ class SearchBudget {
     private long limit;  // milliseconds, iterations or calls
     private final int breakMS;
     private final ElapsedCpuTimer timer = new ElapsedCpuTimer();
+    private long iterationsStart;  // on the timer, in nanoseconds
     private int fmCalls, copyCalls;
     private int nestedDecisions, nestedFallbacks;
 
@@ -62,8 +63,27 @@ class SearchBudget {
         timer.setMaxTimeMillis(limit);
     }
 
-    long remainingNanos() {
-        return timer.remainingTimeNanos();
+    /**
+     * Called when initialisation is complete
+     */
+    void startIterations() {
+        iterationsStart = timer.elapsed();
+    }
+
+    /**
+     * @return the time since startIterations()
+     */
+    long iterationMillis() {
+        return (timer.elapsed() - iterationsStart) / 1_000_000;
+    }
+
+    /**
+     * Only for a budget of time. This is estimated from the rate so far.
+     */
+    double remainingIterations(int iterations) {
+        long elapsed = timer.elapsed() - iterationsStart;
+        return elapsed <= 0 ? Double.POSITIVE_INFINITY
+                : iterations * (double) Math.max(0, timer.remainingTimeNanos()) / elapsed;
     }
 
     void recordFMCall() {
@@ -85,14 +105,13 @@ class SearchBudget {
     }
 
     /**
-     * @param iterations  the number of iterations completed
-     * @param searchTimer the time taken by these iterations (excluding initialisation)
+     * @param iterations the number of iterations completed
      */
-    boolean isFinished(int iterations, ElapsedCpuTimer searchTimer) {
+    boolean isFinished(int iterations) {
         boolean finished = switch (type) {
             case BUDGET_ITERATIONS -> iterations >= limit;
             case BUDGET_TIME -> {
-                double meanTime = (double) searchTimer.elapsedMillis() / iterations;
+                double meanTime = (double) iterationMillis() / iterations;
                 yield outOfTime() || timer.remainingTimeMillis() <= 2 * meanTime;
             }
             case BUDGET_FM_CALLS, BUDGET_COPY_CALLS, BUDGET_FMANDCOPY_CALLS -> outOfCalls() || iterations > limit;
