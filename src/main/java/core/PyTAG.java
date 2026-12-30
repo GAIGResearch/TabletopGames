@@ -262,7 +262,7 @@ public class PyTAG {
             }
 
             // Start the timer for this decision
-            game.getPlayerClock(activePlayer).resume();
+            game.getPlayerClock(activePlayer).start();
 
             // Either ask player which action to use or, in case no actions are available, report the updated observation
             core.actions.AbstractAction action = null;
@@ -280,8 +280,8 @@ public class PyTAG {
             }
 
             // End the timer for this decision
-            game.getPlayerClock(activePlayer).pause();
-            game.getPlayerClock(activePlayer).incrementAction();
+            game.getPlayerClock(activePlayer).stop();
+            game.getPlayerClock(activePlayer).addSeconds(gameState.getGameParameters().incrementActionS);
 
             if (gameState.coreGameParameters.verbose && !(action == null)) {
                 System.out.println(action);

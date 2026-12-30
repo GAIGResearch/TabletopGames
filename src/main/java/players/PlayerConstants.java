@@ -9,7 +9,7 @@ package players;
  *   then ForwardModel.next(), so for some games FM directly may be an unfair comparator
  * - FMANDCOPY_CALLS limits the sum of the calls to copy() or next()
  * - GAME_SECONDS is the total thinking time, in whole seconds, the player has over the course of a game.
- *   The player tracks this itself (see AbstractPlayer.getGameTimer()); it is not enforced by Game.
+ *   The player tracks this itself (only MCTSPlayer does so, see MCTSTimeManager); it is not enforced by Game.
  * - ROUND_SECONDS is the same, but for each round of the game: the clock is reset at the player's first decision in
  *   each round, and time not used in a round is lost.
  */

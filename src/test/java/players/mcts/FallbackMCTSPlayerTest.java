@@ -103,6 +103,24 @@ public class FallbackMCTSPlayerTest {
     }
 
     @Test
+    public void fallbackIsLimitedToTheTimePlannedFromTheClock() {
+        // about 95ms is planned for the decision, and the fallback would use much more than this if it could
+        MCTSParams endless = flat(0);
+        endless.setParameterValue("budget", Integer.MAX_VALUE);
+        MCTSParams params = flat(2);
+        params.setParameterValue("budgetType", PlayerConstants.BUDGET_GAME_SECONDS);
+        params.setParameterValue("budget", 1);
+        params.setParameterValue("decisionTable", "");
+        params.setParameterValue("expectedDecisions", 9.0);
+        params.setParameterValue("instantiationClass", FallbackMCTSPlayer.class.getName());
+        params.setParameterValue("fallbackAgent", endless);
+        FallbackMCTSPlayer player = decide(params);
+        assertTrue(player.usedFallback());
+        long remaining = player.getTimeManager().clockMillis();
+        assertTrue("remaining " + remaining, remaining > 600 && remaining < 950);
+    }
+
+    @Test
     public void statisticsAreFromTheSearchThatMadeTheDecision() {
         FallbackMCTSPlayer player = decide(nestedWithFallback(80));
         assertEquals(27, player.getRootVisits());

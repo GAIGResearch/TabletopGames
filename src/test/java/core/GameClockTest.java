@@ -88,7 +88,6 @@ public class GameClockTest {
         params.incrementActionS = 2;
         params.incrementTurnS = 3;
         params.incrementRoundS = 4;
-        params.incrementMilestoneS = 5;
         params.setMaxRounds(7);
         params.setTimeoutRounds(8);
 
@@ -97,7 +96,6 @@ public class GameClockTest {
         assertEquals(2, copy.getIncrementActionS());
         assertEquals(3, copy.getIncrementTurnS());
         assertEquals(4, copy.getIncrementRoundS());
-        assertEquals(5, copy.getIncrementMilestoneS());
         assertEquals(7, copy.getMaxRounds());
         assertEquals(8, copy.getTimeoutRounds());
         assertEquals(params, copy);
@@ -107,7 +105,7 @@ public class GameClockTest {
     public void playerClocksStartAtTheConfiguredThinkingTime() {
         Game game = ticTacToe(2_500, new RandomPlayer(new Random(1)), new RandomPlayer(new Random(2)));
         for (int p = 0; p < 2; p++)
-            assertEquals(2_500, game.getPlayerClock(p).remainingTimeMillis());
+            assertEquals(2_500, game.getPlayerClock(p).remainingMillis());
     }
 
     @Test
@@ -123,12 +121,12 @@ public class GameClockTest {
         AbstractForwardModel fm = game.getForwardModel();
         fm.next(copy, fm.computeAvailableActions(copy).get(0));
         assertEquals(1, copy.getCurrentPlayer());
-        assertEquals(2_500, game.getPlayerClock(0).remainingTimeMillis());
+        assertEquals(2_500, game.getPlayerClock(0).remainingMillis());
 
         game.oneAction();
-        long remaining = game.getPlayerClock(0).remainingTimeMillis();
+        long remaining = game.getPlayerClock(0).remainingMillis();
         assertTrue("remaining " + remaining, remaining > 3_400 && remaining <= 3_500);
-        assertEquals(2_500, game.getPlayerClock(1).remainingTimeMillis());
+        assertEquals(2_500, game.getPlayerClock(1).remainingMillis());
     }
 
     @Test
@@ -143,7 +141,7 @@ public class GameClockTest {
         int rounds = game.getGameState().getRoundCounter();
         assertTrue(rounds > 1);
         for (int p = 0; p < 3; p++) {
-            long remaining = game.getPlayerClock(p).remainingTimeMillis();
+            long remaining = game.getPlayerClock(p).remainingMillis();
             assertTrue("rounds " + rounds + ", remaining " + remaining,
                     remaining > 2_500 + 10_000L * rounds - 500 && remaining <= 2_500 + 10_000L * rounds);
         }
@@ -154,7 +152,7 @@ public class GameClockTest {
         Game game = ticTacToe(2_500, new RandomPlayer(new Random(1)), new RandomPlayer(new Random(2)));
         game.reset(game.getGameState().copy());
         for (int p = 0; p < 2; p++)
-            assertEquals(2_500, game.getPlayerClock(p).remainingTimeMillis());
+            assertEquals(2_500, game.getPlayerClock(p).remainingMillis());
     }
 
     @Test
@@ -162,7 +160,7 @@ public class GameClockTest {
         Game game = ticTacToe(10_000, new SlowPlayer(20), new SlowPlayer(20));
         game.run();
         for (int p = 0; p < 2; p++) {
-            long remaining = game.getPlayerClock(p).remainingTimeMillis();
+            long remaining = game.getPlayerClock(p).remainingMillis();
             assertTrue("player " + p + " remaining " + remaining, remaining > 0 && remaining <= 10_000 - 15);
         }
     }
@@ -181,7 +179,7 @@ public class GameClockTest {
 
             Event first = recorder.taken.get(0);
             assertEquals(0, first.playerID);
-            assertTrue(game.getPlayerClock(0).exceededMaxTime());
+            assertTrue(game.getPlayerClock(0).isOutOfTime());
             replaced = !slow.chosen.get(0).equals(first.action);
         }
         assertTrue("first move should have been replaced", replaced);

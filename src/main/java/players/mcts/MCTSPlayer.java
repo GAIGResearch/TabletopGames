@@ -349,6 +349,14 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         if (actions.size() == 1)
             return actions.getFirst();  // take the only action available
         validateSearchOptions();
+        MCTSTimeManager tm = getTimeManager();
+        if (tm != null) {
+            tm.startDecision(gameState);
+            searchBudget = SearchBudget.ofMillis(tm.plannedBudget(), getParameters().breakMS, enclosingBudget);
+            AbstractAction chosen = search(gameState, actions);
+            tm.endDecision(root.timeTaken);
+            return chosen;
+        }
         // each tree in a forest has its own budget
         boolean forest = getParameters().numDeterminizations > 1 && getParameters().opponentTreePolicy != MultiTree;
         searchBudget = forest ? SearchBudget.aggregate(enclosingBudget) : new SearchBudget(getParameters(), enclosingBudget);
@@ -360,14 +368,11 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
      */
     protected AbstractAction search(AbstractGameState gameState, List<AbstractAction> actions) {
         long currentTimeNano = System.nanoTime();
-        MCTSTimeManager tm = getTimeManager();
-        if (tm != null)
-            tm.startDecision(gameState, getGameTimer());
         // creating the root node also sets the Forward Model (and wraps it in any decorators)
         createRootNode(gameState, actions);
         long timeTaken = System.nanoTime() - currentTimeNano;
 
-        root.timeManager = tm;
+        root.timeManager = getTimeManager();
         root.mctsSearch(timeTaken / 1000000);
         lastSearchTick = gameState.getGameTick();
 
@@ -390,8 +395,6 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
 
         checkRootChildCount(root, actions, gameState);
         lastAction = Pair.of(gameState.getCurrentPlayer(), root.bestAction());
-        if (tm != null)
-            tm.endDecision(root.timeTaken);
         return lastAction.b.copy();
     }
 

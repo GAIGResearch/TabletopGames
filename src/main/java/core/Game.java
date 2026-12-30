@@ -22,7 +22,7 @@ import players.jsonBagPlayers.Tokenizer;
 import players.simple.OSLAPlayer;
 import players.mcts.MCTSPlayer;
 import players.simple.RandomPlayer;
-import utilities.ElapsedCpuChessTimer;
+import utilities.ChessClock;
 import utilities.JSONUtils;
 import utilities.Pair;
 import utilities.Utils;
@@ -49,7 +49,7 @@ public class Game {
     protected AbstractForwardModel forwardModel;
     private List<IGameListener> listeners = new ArrayList<>();
     // The game clock of each player. Turn and round increments are added when the forward model announces them.
-    private ElapsedCpuChessTimer[] playerClocks;
+    private ChessClock[] playerClocks;
     private final IGameListener clockListener = new ClockListener();
 
     /* Game Statistics */
@@ -235,7 +235,6 @@ public class Game {
             for (AbstractPlayer player : this.players) {
                 // Give player their ID
                 player.playerID = id++;
-                player.resetGameTimer();
                 // Create initial state observation
                 AbstractGameState observation = gameState.copy(player.playerID);
                 // Allow player to initialize
@@ -254,12 +253,9 @@ public class Game {
      * Gives every player a full game clock.
      */
     private void setUpClocks() {
-        AbstractParameters params = gameState.getGameParameters();
-        playerClocks = new ElapsedCpuChessTimer[gameState.getNPlayers()];
-        for (int i = 0; i < playerClocks.length; i++) {
-            playerClocks[i] = new ElapsedCpuChessTimer(params.thinkingTimeMillis, params.incrementActionS,
-                    params.incrementTurnS, params.incrementRoundS, params.incrementMilestoneS);
-        }
+        playerClocks = new ChessClock[gameState.getNPlayers()];
+        for (int i = 0; i < playerClocks.length; i++)
+            playerClocks[i] = new ChessClock(gameState.getGameParameters().thinkingTimeMillis);
         gameState.addListener(clockListener);
     }
 
@@ -271,10 +267,10 @@ public class Game {
         @Override
         public void onEvent(Event event) {
             if (event.type == Event.GameEvent.TURN_OVER) {
-                playerClocks[event.playerID].incrementTurn();
+                playerClocks[event.playerID].addSeconds(gameState.getGameParameters().incrementTurnS);
             } else if (event.type == Event.GameEvent.ROUND_OVER) {
-                for (ElapsedCpuChessTimer clock : playerClocks)
-                    clock.incrementRound();
+                for (ChessClock clock : playerClocks)
+                    clock.addSeconds(gameState.getGameParameters().incrementRoundS);
             }
         }
 
@@ -480,7 +476,7 @@ public class Game {
             }
 
             // start timer for this player
-            playerClocks[activePlayer].resume();
+            playerClocks[activePlayer].start();
 
             AbstractAction action;
             if (observedActions.size() == 1 && !currentPlayer.considerSingletonActions) {
@@ -511,8 +507,8 @@ public class Game {
                 throw new AssertionError("We have a NULL action in the Game loop");
 
             // end timer for this player, and check for timeout before any increment is added
-            playerClocks[activePlayer].pause();
-            if (playerClocks[activePlayer].exceededMaxTime()) {
+            playerClocks[activePlayer].stop();
+            if (playerClocks[activePlayer].isOutOfTime()) {
                 if (gameState.coreGameParameters.disqualifyPlayerOnTimeout) {
                     forwardModel.disqualify(gameState, activePlayer);
                     if (!gameState.isNotTerminal()) {
@@ -523,7 +519,7 @@ public class Game {
                 }
                 action = forwardModel.takeRandomAction(gameState, activePlayer);
             }
-            playerClocks[activePlayer].incrementAction();
+            playerClocks[activePlayer].addSeconds(gameState.getGameParameters().incrementActionS);
 
             if (gameState.coreGameParameters.verbose)
                 System.out.println(action);
@@ -621,7 +617,7 @@ public class Game {
     /**
      * @return the game clock of the player
      */
-    public final ElapsedCpuChessTimer getPlayerClock(int player) {
+    public final ChessClock getPlayerClock(int player) {
         return playerClocks[player];
     }
 

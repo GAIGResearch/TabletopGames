@@ -442,8 +442,6 @@ public class SingleTreeNode {
         initialiseRootMetrics();
         initialisationTimeTaken = initialisationTime;
         ElapsedCpuTimer elapsedTimer = new ElapsedCpuTimer();
-        if (timeManager != null)
-            budget.setRemainingMillis(timeManager.searchBudget());
 
         // Tracking number of iterations for iteration budget
         int numIters = 0;

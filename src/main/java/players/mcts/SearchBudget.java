@@ -13,16 +13,13 @@ import static players.PlayerConstants.BUDGET_ITERATIONS;
  * <p>
  * A search always completes at least one iteration, and may exceed its budget by part of an iteration.
  * <p>
- * With a clock budget there is no limit until the time manager sets one for the decision.
+ * With a clock budget, MCTSTimeManager decides the time for each decision (see ofMillis()).
  */
 class SearchBudget {
 
-    // the most that ElapsedCpuTimer can hold (in nanoseconds)
-    private static final long UNLIMITED_MILLIS = Long.MAX_VALUE / 1_000_000;
-
     private final SearchBudget parent;
     private final PlayerConstants type;
-    private final long limit;
+    private long limit;  // milliseconds, iterations or calls
     private final int breakMS;
     private final ElapsedCpuTimer timer = new ElapsedCpuTimer();
     private int fmCalls, copyCalls;
@@ -40,7 +37,7 @@ class SearchBudget {
         this.limit = limit;
         this.breakMS = breakMS;
         this.parent = parent;
-        timer.setMaxTimeMillis(type.isClock() ? UNLIMITED_MILLIS : type == PlayerConstants.BUDGET_TIME ? limit : 0);
+        timer.setMaxTimeMillis(type == PlayerConstants.BUDGET_TIME ? limit : 0);
     }
 
     /**
@@ -51,14 +48,18 @@ class SearchBudget {
     }
 
     /**
-     * For a clock budget: the time left for this decision, from now
+     * A budget of the given time from now
      */
-    void setRemainingMillis(long millis) {
-        timer.setMaxTimeMillis(timer.elapsedMillis() + millis);
+    static SearchBudget ofMillis(long millis, int breakMS, SearchBudget parent) {
+        return new SearchBudget(PlayerConstants.BUDGET_TIME, millis, breakMS, parent);
     }
 
+    /**
+     * Only for a budget of time
+     */
     void extendMillis(long millis) {
-        setRemainingMillis(timer.remainingTimeMillis() + millis);
+        limit += millis;
+        timer.setMaxTimeMillis(limit);
     }
 
     long remainingNanos() {
@@ -90,11 +91,13 @@ class SearchBudget {
     boolean isFinished(int iterations, ElapsedCpuTimer searchTimer) {
         boolean finished = switch (type) {
             case BUDGET_ITERATIONS -> iterations >= limit;
-            case BUDGET_TIME, BUDGET_GAME_SECONDS, BUDGET_ROUND_SECONDS -> {
+            case BUDGET_TIME -> {
                 double meanTime = (double) searchTimer.elapsedMillis() / iterations;
                 yield outOfTime() || timer.remainingTimeMillis() <= 2 * meanTime;
             }
             case BUDGET_FM_CALLS, BUDGET_COPY_CALLS, BUDGET_FMANDCOPY_CALLS -> outOfCalls() || iterations > limit;
+            case BUDGET_GAME_SECONDS, BUDGET_ROUND_SECONDS ->
+                    throw new AssertionError("A clock budget needs a time from MCTSTimeManager for each decision");
         };
         return finished || (parent != null && parent.isExhausted());
     }
@@ -109,7 +112,7 @@ class SearchBudget {
     }
 
     private boolean outOfTime() {
-        return (type == PlayerConstants.BUDGET_TIME || type.isClock()) && timer.remainingTimeMillis() <= breakMS;
+        return type == PlayerConstants.BUDGET_TIME && timer.remainingTimeMillis() <= breakMS;
     }
 
     private boolean outOfCalls() {

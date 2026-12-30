@@ -2,7 +2,7 @@ package players.mcts;
 
 import core.AbstractGameState;
 import core.actions.AbstractAction;
-import utilities.ElapsedCpuChessTimer;
+import utilities.ChessClock;
 import utilities.Utils;
 
 import java.io.IOException;
@@ -21,7 +21,7 @@ import static players.mcts.MCTSEnums.TreePolicy.*;
  * Time management for MCTS, from Baier and Winands, "Time Management for Monte Carlo Tree Search",
  * IEEE TCIAIG 8(3), 2016. Only the domain-independent strategies are implemented.
  * <p>
- * The semi-dynamic strategies set the time for each search from the player's game timer (BUDGET_GAME_SECONDS):
+ * The time manager holds the player's clock. The semi-dynamic strategies set the time for each search from this:
  * <ul>
  * <li>EXP: the time left divided by the expected number of decisions left (expectedDecisions, or decisionTable
  * for EXP-MOVES)</li>
@@ -43,18 +43,16 @@ import static players.mcts.MCTSEnums.TreePolicy.*;
  * closeConfidence that it is truly the best, and STOP stops it once we have stopConfidence that it is still ahead
  * after earlyStopP times the remaining iterations.
  * <p>
- * Each allocation is made from the time left on the game timer, so an overrun is made up by later decisions.
- * With BUDGET_SECONDS this calculation is over the game as a whole.
- * With BUDGET_ROUND_SECONDS the timer is for the round, and each round is managed as a game of its own: decisions are
+ * Each allocation is made from the time left on the clock, so an overrun is made up by later decisions.
+ * With BUDGET_GAME_SECONDS this calculation is over the game as a whole.
+ * With BUDGET_ROUND_SECONDS the clock is for the round, and each round is managed as a game of its own: decisions are
  * counted from the start of the round, and the decision table gives the decisions left in the round.
  * <p>
  * With roundAllocation (and BUDGET_GAME_SECONDS) the allocation has two levels. At the player's first decision in a
- * round, the round is given the time left on the game timer divided by the expected rounds left (expectedRounds, or
+ * round, the round is given the time left on the clock divided by the expected rounds left (expectedRounds, or
  * roundTable), times roundTimeFactor. Each decision is then given the time left in the round's allocation divided by
- * the expected decisions left in the round, as with BUDGET_ROUND_SECONDS. Time a round does not use stays on the game
- * timer, and is shared out over the later rounds.
- * <p>
- * The dynamic strategies will do nothing for any other budget type.
+ * the expected decisions left in the round, as with BUDGET_ROUND_SECONDS. Time a round does not use stays on the
+ * clock, and is shared out over the later rounds.
  */
 public class MCTSTimeManager {
 
@@ -64,10 +62,11 @@ public class MCTSTimeManager {
     // default tables that we have already warned about, so that there is one warning rather than one per game
     private static final Set<Path> missingTables = ConcurrentHashMap.newKeySet();
     private double[] decisionTable, roundTable;
-    private ElapsedCpuChessTimer gameTimer;
+    // thinking time left in the game, or in the round with BUDGET_ROUND_SECONDS
+    private ChessClock clock;
     // in the game, or in the round with BUDGET_ROUND_SECONDS or roundAllocation
     private int decisionsMade;
-    private int round;  // of the last decision
+    private int round = -1;  // of the last decision (only if byRound())
     // roundAllocation: the time allocated to the current round, and the game clock at its start (milliseconds)
     private long roundBudget, clockAtRoundStart;
     // moving average of the time charged to a decision outside its search (milliseconds)
@@ -86,6 +85,11 @@ public class MCTSTimeManager {
             decisionTable = loadDecisionTable(params.decisionTable);
         if (!params.roundTable.isEmpty() && !params.roundTable.equals(DEFAULT_TABLE))
             roundTable = loadDecisionTable(params.roundTable);
+        clock = fullClock();
+    }
+
+    private ChessClock fullClock() {
+        return new ChessClock(params.budget * 1000L);
     }
 
     private static void validate(MCTSParams params) {
@@ -130,6 +134,7 @@ public class MCTSTimeManager {
      * Called at the start of each game.
      */
     public void newGame(AbstractGameState state) {
+        clock = fullClock();
         decisionsMade = 0;
         round = -1;
         // The tables for the game and player count, if there are any; otherwise expectedDecisions and expectedRounds
@@ -210,27 +215,24 @@ public class MCTSTimeManager {
     }
 
     /**
-     * Called before each search.
-     *
-     * @param timer - the player's game timer. It is running, and elapsedMillis() is the time spent on this
-     *              decision so far.
+     * Called at the start of each decision that will be searched. This starts the clock and sets plannedBudget().
      */
-    public void startDecision(AbstractGameState state, ElapsedCpuChessTimer timer) {
-        if (timer == null)
-            throw new AssertionError(params.budgetType + " needs a game timer");
-        gameTimer = timer;
+    public void startDecision(AbstractGameState state) {
         if (byRound() && state.getRoundCounter() != round) {
             round = state.getRoundCounter();
             decisionsMade = 0;
+            if (params.budgetType == BUDGET_ROUND_SECONDS)
+                clock = fullClock();
             if (params.roundAllocation) {
-                clockAtRoundStart = gameTimer.remainingTimeMillis() - gameTimer.elapsedMillis();
+                clockAtRoundStart = clock.remainingMillis();
                 roundBudget = allocateRound(clockAtRoundStart);
             }
         }
         behindDone = unstableDone = closeDone = 0;
         stoppedEarly = false;
-        clockAtStart = gameTimer.remainingTimeMillis();
-        plannedBudget = allocate(clockAtStart - gameTimer.elapsedMillis());
+        clockAtStart = clock.remainingMillis();
+        clock.start();
+        plannedBudget = allocate(clockAtStart);
     }
 
     /**
@@ -283,14 +285,6 @@ public class MCTSTimeManager {
     }
 
     /**
-     * @return the time for the planned search in milliseconds, less the time already spent on the decision (which
-     * is on the game timer)
-     */
-    public long searchBudget() {
-        return Math.max(0, plannedBudget - gameTimer.elapsedMillis());
-    }
-
-    /**
      * Equation 9 of Baier and Winands: the second-most-visited action cannot catch up with the most-visited one in
      * earlyStopP times the remaining iterations. With earlyStopP = 1 this never changes the action chosen.
      * With SIMPLE, the highest-valued action stays ahead in earlyStopP times the remaining iterations, with
@@ -334,7 +328,7 @@ public class MCTSTimeManager {
             return 0;
         }
         long budget = (long) (factor * plannedBudget);
-        long available = availableMillis(gameTimer.remainingTimeMillis() - gameTimer.elapsedMillis());
+        long available = availableMillis(clock.remainingMillis());
         budget = Math.min(budget, available);
         return budget < params.minMoveTimeMS ? 0 : budget;
     }
@@ -471,16 +465,22 @@ public class MCTSTimeManager {
     }
 
     /**
-     * Called at the end of each decision that was searched.
+     * Called at the end of each decision that was searched. This stops the clock.
      *
      * @param searchMillis - the time spent in the search
      */
     public void endDecision(double searchMillis) {
         decisionsMade++;
-        if (gameTimer != null) {
-            double overhead = Math.max(0.0, gameTimer.elapsedMillis() - searchMillis);
-            overheadMillis = overheadMillis == 0.0 ? overhead : 0.8 * overheadMillis + 0.2 * overhead;
-        }
+        double overhead = Math.max(0.0, clock.elapsedMillis() - searchMillis);
+        overheadMillis = overheadMillis == 0.0 ? overhead : 0.8 * overheadMillis + 0.2 * overhead;
+        clock.stop();
+    }
+
+    /**
+     * @return the time left on the player's clock in milliseconds
+     */
+    public long clockMillis() {
+        return clock.remainingMillis();
     }
 
     /**
@@ -499,7 +499,7 @@ public class MCTSTimeManager {
     }
 
     /**
-     * @return the game clock (in milliseconds) at the start of the last decision
+     * @return the player's clock (in milliseconds) at the start of the last decision
      */
     public long clockAtStart() {
         return clockAtStart;
