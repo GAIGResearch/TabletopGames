@@ -149,6 +149,21 @@ public class MCTSTimeManagerTest {
         new MCTSTimeManager(params);
     }
 
+    @Test
+    public void stopAndCloseAreNotAllowedWithCommonRandomNumbers() {
+        MCTSParams crn = params(PlayerConstants.BUDGET_GAME_SECONDS, 20);
+        crn.setParameterValue("commonRandomNumbers", true);
+        new MCTSTimeManager(crn);  // allowed without STOP or CLOSE
+
+        MCTSParams stop = (MCTSParams) crn.copy();
+        stop.setParameterValue("earlyStopP", 0.5);
+        assertThrows(IllegalArgumentException.class, () -> new MCTSTimeManager(stop));
+
+        MCTSParams close = (MCTSParams) crn.copy();
+        close.setParameterValue("closeLoops", 1);
+        assertThrows(IllegalArgumentException.class, () -> new MCTSTimeManager(close));
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void confidenceMustBeBelowOne() {
         MCTSParams params = params(PlayerConstants.BUDGET_GAME_SECONDS, 20);

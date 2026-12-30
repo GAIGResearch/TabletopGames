@@ -10,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static players.PlayerConstants.*;
 import static players.mcts.MCTSEnums.SelectionPolicy.SIMPLE;
@@ -59,6 +61,8 @@ public class MCTSTimeManager {
     private final MCTSParams params;
     public static final String DEFAULT_TABLE = "default";
     public static final String DEFAULT_TABLE_DIRECTORY = "data/timeManagement";
+    // default tables that we have already warned about, so that there is one warning rather than one per game
+    private static final Set<Path> missingTables = ConcurrentHashMap.newKeySet();
     private double[] decisionTable, roundTable;
     private ElapsedCpuChessTimer gameTimer;
     // in the game, or in the round with BUDGET_ROUND_SECONDS or roundAllocation
@@ -93,6 +97,10 @@ public class MCTSTimeManager {
                 || params.treePolicy == RegretMatching || params.treePolicy == NoAveragingRM))
             throw new IllegalArgumentException("STOP and CLOSE need the most-visited (ROBUST) or highest-valued " +
                     "(SIMPLE) action to be played: use a treePolicy that is not EXP3 or regret matching");
+        if (params.commonRandomNumbers && (params.earlyStopP > 0.0 || params.closeLoops > 0))
+            throw new IllegalArgumentException("STOP (earlyStopP) and CLOSE (closeLoops) cannot be used with " +
+                    "commonRandomNumbers: they test the current statistics of each action, but the action played is " +
+                    "chosen from the values after the last complete batch");
         if (!(params.stopConfidence > 0.0 && params.stopConfidence < 1.0
                 && params.closeConfidence > 0.0 && params.closeConfidence < 1.0))
             throw new IllegalArgumentException("stopConfidence and closeConfidence must be between 0 and 1");
@@ -127,15 +135,22 @@ public class MCTSTimeManager {
         // The tables for the game and player count, if there are any; otherwise expectedDecisions and expectedRounds
         // are used
         if (params.decisionTable.equals(DEFAULT_TABLE))
-            decisionTable = defaultTable(state, byRound() ? "_round" : "");
-        if (params.roundTable.equals(DEFAULT_TABLE))
-            roundTable = defaultTable(state, "_rounds");
+            decisionTable = defaultTable(state, byRound() ? "_round" : "",
+                    "decisionTable", "expectedDecisions = " + params.expectedDecisions);
+        if (params.roundAllocation && params.roundTable.equals(DEFAULT_TABLE))
+            roundTable = defaultTable(state, "_rounds",
+                    "roundTable", "expectedRounds = " + params.expectedRounds);
     }
 
-    private static double[] defaultTable(AbstractGameState state, String suffix) {
+    private static double[] defaultTable(AbstractGameState state, String suffix, String parameter, String fallback) {
         Path file = Path.of(DEFAULT_TABLE_DIRECTORY,
                 state.getGameType().name() + "_" + state.getNPlayers() + "p" + suffix + ".txt");
-        return Files.exists(file) ? loadDecisionTable(file.toString()) : null;
+        if (Files.exists(file))
+            return loadDecisionTable(file.toString());
+        if (missingTables.add(file))
+            System.out.printf("Warning: no time management table %s, so using %s (set %s to \"\" to use this " +
+                    "without a warning)%n", file, fallback, parameter);
+        return null;
     }
 
     /**
