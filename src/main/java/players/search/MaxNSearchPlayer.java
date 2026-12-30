@@ -56,6 +56,7 @@ public class MaxNSearchPlayer extends AbstractPlayer implements IHasStateHeurist
 
     @Override
     public AbstractAction _getAction(AbstractGameState gs, List<AbstractAction> actions) {
+        rejectClockBudget();
         // For each action we copy the state and recursively call the expand method
         // depending on the search unit we decrement the search depth on the recursive call:
         // - ACTION: always

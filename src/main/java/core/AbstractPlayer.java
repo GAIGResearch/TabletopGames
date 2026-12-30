@@ -4,8 +4,11 @@ import core.actions.AbstractAction;
 import core.interfaces.IPlayerDecorator;
 import evaluation.metrics.Event;
 import players.PlayerParameters;
+import utilities.GameClock;
 
 import java.util.*;
+
+import static players.PlayerConstants.BUDGET_ROUND_SECONDS;
 
 public abstract class AbstractPlayer {
 
@@ -18,6 +21,9 @@ public abstract class AbstractPlayer {
     public PlayerParameters parameters;
     protected List<IPlayerDecorator> decorators;
     protected boolean considerSingletonActions = false;
+    // The thinking time left with BUDGET_GAME_SECONDS or BUDGET_ROUND_SECONDS. It is not enforced; Game has its own clocks
+    private GameClock budgetClock;
+    private int clockRound;  // of the last decision on the clock
 
     public AbstractPlayer(PlayerParameters parameters, String name) {
         this.parameters = parameters != null ? parameters : new PlayerParameters();
@@ -65,6 +71,7 @@ public abstract class AbstractPlayer {
             case 0 -> throw new AssertionError("No actions available for player " + this);
             case 1 -> observedActions.getFirst();
             default -> {
+                startBudgetClock(gameState);
                 // we use our Random for any random choices, and then restore the state's own Random so that
                 // subsequent game events (on a rollout, or on the live game state) are not driven by this player
                 Random gameRnd = gameState.rnd;
@@ -73,6 +80,7 @@ public abstract class AbstractPlayer {
                     yield _getAction(gameState, observedActions);
                 } finally {
                     gameState.rnd = gameRnd;
+                    if (budgetClock != null) budgetClock.stop();
                 }
             }
         };
@@ -82,6 +90,33 @@ public abstract class AbstractPlayer {
         return action;
 
 
+    }
+
+    private void startBudgetClock(AbstractGameState gameState) {
+        if (!parameters.budgetType.isClock())
+            return;
+        int round = gameState.getRoundCounter();
+        if (budgetClock == null || (parameters.budgetType == BUDGET_ROUND_SECONDS && round != clockRound))
+            budgetClock = new GameClock(parameters.budget * 1000L);
+        clockRound = round;
+        budgetClock.start();
+    }
+
+    /**
+     * This runs during _getAction(), so a player can use it to decide how long to spend on each decision.
+     *
+     * @return the player's clock, or null if the budget is not a clock (or before the first decision of a game)
+     */
+    public final GameClock getBudgetClock() {
+        return budgetClock;
+    }
+
+    /**
+     * To be called by players that do not use the budget clock
+     */
+    protected final void rejectClockBudget() {
+        if (parameters.budgetType.isClock())
+            throw new IllegalArgumentException(getClass().getSimpleName() + " does not support " + parameters.budgetType + " yet");
     }
 
     /**
@@ -174,6 +209,7 @@ public abstract class AbstractPlayer {
      * @param gameState observation of the initial game state
      */
     public void initializePlayer(AbstractGameState gameState) {
+        budgetClock = null;
         for (IPlayerDecorator decorator : decorators) {
             decorator.initialiseBeforeGame();
         }

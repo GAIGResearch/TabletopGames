@@ -8,6 +8,7 @@ import games.GameType;
 import org.junit.Test;
 import players.PlayerConstants;
 import players.simple.RandomPlayer;
+import utilities.GameClock;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -39,6 +40,17 @@ public class MCTSTimeManagerTest {
         MCTSTimeManager tm = new MCTSTimeManager(params);
         tm.newGame(GameType.TicTacToe.createGameInstance(2, 1).getGameState());
         return tm;
+    }
+
+    private static GameClock runningClock(long millis) {
+        GameClock clock = new GameClock(millis);
+        clock.start();
+        return clock;
+    }
+
+    private static void decisionWithoutOverhead(MCTSTimeManager tm) {
+        tm.startDecision(GameType.TicTacToe.createGameInstance(2, 1).getGameState(), runningClock(20_000));
+        tm.endDecision(20_000);
     }
 
     /**
@@ -109,8 +121,8 @@ public class MCTSTimeManagerTest {
         MCTSTimeManager tm = manager(params);
         // decision 1 is two widths from the centre
         assertEquals((long) (996 * (1 + 2 * Math.exp(-2))), tm.allocate(10_100));
-        tm.endDecision(0);
-        tm.endDecision(0);
+        decisionWithoutOverhead(tm);
+        decisionWithoutOverhead(tm);
         // decision 3 is at the centre
         assertEquals(3 * 996, tm.allocate(10_100));
     }
@@ -125,7 +137,7 @@ public class MCTSTimeManagerTest {
         double[] expected = {20, 19.5, 4, 2.5, 2.5};
         for (double m : expected) {
             assertEquals(m, tm.expectedRemainingDecisions(), 1e-9);
-            tm.endDecision(0);
+            decisionWithoutOverhead(tm);
         }
         tm.newGame(GameType.TicTacToe.createGameInstance(2, 1).getGameState());
         assertEquals(20, tm.expectedRemainingDecisions(), 1e-9);
@@ -196,7 +208,7 @@ public class MCTSTimeManagerTest {
         for (int i = 0; i < settings.length; i += 2)
             params.setParameterValue((String) settings[i], settings[i + 1]);
         MCTSTimeManager tm = manager(params);
-        tm.startDecision(connect4States(1, 1).get(0));
+        tm.startDecision(connect4States(1, 1).get(0), runningClock(100_000));
         return tm;
     }
 
@@ -458,42 +470,6 @@ public class MCTSTimeManagerTest {
         assertTrue(settled + " against " + settledFull, settled > settledFull);
     }
 
-    private static void decision(MCTSTimeManager tm, AbstractGameState state, long millis) {
-        tm.startDecision(state);
-        spin(millis);
-        tm.endDecision(millis);
-    }
-
-    @Test
-    public void onlyDecisionsAreChargedAndTheClockIsFullAtTheStartOfAGame() {
-        MCTSTimeManager tm = new MCTSTimeManager(params(PlayerConstants.BUDGET_GAME_SECONDS, 20));
-        AbstractGameState state = sushiGoRound(0);
-        assertEquals(20_000, tm.remainingMillis());
-        decision(tm, state, 30);
-        decision(tm, state, 30);
-        long remaining = tm.remainingMillis();
-        assertTrue("remaining " + remaining, remaining <= 20_000 - 50 && remaining > 19_000);
-        spin(30);
-        assertEquals("between decisions", remaining, tm.remainingMillis());
-        // a later round does not change the game clock
-        decision(tm, sushiGoRound(1), 30);
-        assertTrue(tm.remainingMillis() < remaining);
-
-        tm.newGame(state);
-        assertEquals(20_000, tm.remainingMillis());
-    }
-
-    @Test
-    public void roundClockIsFullAtTheFirstDecisionInEachRound() {
-        MCTSTimeManager tm = new MCTSTimeManager(params(PlayerConstants.BUDGET_ROUND_SECONDS, 2));
-        AbstractGameState first = sushiGoRound(0);
-        decision(tm, first, 50);
-        decision(tm, first, 50);
-        assertTrue(tm.remainingMillis() <= 2_000 - 80);
-        tm.startDecision(sushiGoRound(1));
-        assertEquals(2_000, tm.remainingMillisAtStart());
-    }
-
     @Test
     public void clockIsUsedByAPlayerOutsideAGame() {
         AbstractGameState state = connect4States(1, 3).get(0);
@@ -501,8 +477,25 @@ public class MCTSTimeManagerTest {
         player.setForwardModel(GameType.Connect4.createGameInstance(2, 1).getForwardModel());
         player.setPlayerID(state.getCurrentPlayer());
         player.getAction(state, player.getForwardModel().computeAvailableActions(state));
-        assertTrue(player.getTimeManager().remainingMillis() < 2_000);
+        assertTrue(player.getBudgetClock().remainingMillis() < 2_000);
         assertEquals(1, player.getTimeManager().decisionsMade());
+    }
+
+    @Test
+    public void decisionNeedsARunningClock() {
+        AbstractGameState state = connect4States(1, 3).get(0);
+        MCTSTimeManager tm = manager(params(PlayerConstants.BUDGET_GAME_SECONDS, 2));
+        assertThrows(IllegalStateException.class, () -> tm.startDecision(state, null));
+        assertThrows(IllegalStateException.class, () -> tm.startDecision(state, new GameClock(2_000)));
+    }
+
+    @Test
+    public void timeUsedBeforeTheSearchIsPartOfTheDecision() {
+        MCTSTimeManager tm = manager(params(PlayerConstants.BUDGET_GAME_SECONDS, 2));
+        GameClock clock = runningClock(2_000);
+        spin(30);
+        tm.startDecision(connect4States(1, 3).get(0), clock);
+        assertEquals(2_000, tm.remainingMillisAtStart(), 1);
     }
 
     @Test
@@ -515,7 +508,7 @@ public class MCTSTimeManagerTest {
         Game game = GameType.Connect4.createGameInstance(2, 42);
         game.reset(List.of(mcts, new RandomPlayer(new Random(3))));
         game.run();
-        long remaining = mcts.getTimeManager().remainingMillis();
+        long remaining = mcts.getBudgetClock().remainingMillis();
         assertTrue("remaining " + remaining, remaining > 0);
         assertTrue("remaining " + remaining, remaining < 2_000);
         assertTrue(mcts.getTimeManager().decisionsMade() > 2);
@@ -541,10 +534,10 @@ public class MCTSTimeManagerTest {
         AbstractGameState first = sushiGoRound(0);
         tm.newGame(first);
         for (int i = 0; i < 2; i++) {
-            tm.startDecision(first);
+            tm.startDecision(first, runningClock(20_000));
             tm.endDecision(0);
         }
-        tm.startDecision(sushiGoRound(1));
+        tm.startDecision(sushiGoRound(1), runningClock(20_000));
         return tm.decisionsMade();
     }
 
@@ -564,7 +557,7 @@ public class MCTSTimeManagerTest {
         game.reset(List.of(mcts, new RandomPlayer(new Random(3))));
         game.run();
         // the clock is for the last round only; a round has about 9 decisions (more with chopsticks), and a game 27
-        long remaining = mcts.getTimeManager().remainingMillis();
+        long remaining = mcts.getBudgetClock().remainingMillis();
         assertTrue("remaining " + remaining, remaining > 0);
         assertTrue("remaining " + remaining, remaining < 1_000);
         int decisions = mcts.getTimeManager().decisionsMade();
@@ -590,7 +583,7 @@ public class MCTSTimeManagerTest {
         // the minimum search of each of the 3 * 5 decisions in later rounds is kept back
         assertEquals((20_000 - 50 - 15 * 10) / 4, tm.allocateRound(20_000));
 
-        tm.startDecision(sushiGoRound(1));
+        tm.startDecision(sushiGoRound(1), runningClock(10_000));
         long roundBudget = (10_000 - 50 - 15 * 10) / 4;
         assertEquals(roundBudget, tm.plannedRoundMillis(), 2);
         assertEquals(roundBudget / 5, tm.plannedMillis(), 2);
@@ -608,9 +601,9 @@ public class MCTSTimeManagerTest {
         params.setParameterValue("roundTable", file.toString());
         MCTSTimeManager tm = new MCTSTimeManager(params);
         tm.newGame(sushiGoRound(0));
-        tm.startDecision(sushiGoRound(0));
+        tm.startDecision(sushiGoRound(0), runningClock(20_000));
         assertEquals(6.0, tm.expectedRemainingRounds(), 1e-9);
-        tm.startDecision(sushiGoRound(2));
+        tm.startDecision(sushiGoRound(2), runningClock(20_000));
         assertEquals(1.2, tm.expectedRemainingRounds(), 1e-9);
         Files.delete(file);
     }
@@ -630,7 +623,7 @@ public class MCTSTimeManagerTest {
         Game game = GameType.LoveLetter.createGameInstance(2, 42);
         game.reset(List.of(mcts, new RandomPlayer(new Random(3))));
         game.run();
-        long remaining = mcts.getTimeManager().remainingMillis();
+        long remaining = mcts.getBudgetClock().remainingMillis();
         assertTrue("remaining " + remaining, remaining > 0);
         assertTrue("remaining " + remaining, remaining < 2_000);
         assertTrue(game.getGameState().getRoundCounter() > 1);

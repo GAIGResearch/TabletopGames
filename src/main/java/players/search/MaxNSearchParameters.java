@@ -44,7 +44,8 @@ public class MaxNSearchParameters extends PlayerParameters {
         if (heuristic == null) {
             heuristic = new GameDefaultHeuristic();
         }
-        if (budgetType != PlayerConstants.BUDGET_TIME) {
+        // a clock budget is in seconds, so is left for MaxNSearchPlayer to reject
+        if (budgetType != PlayerConstants.BUDGET_TIME && !budgetType.isClock()) {
       //      System.out.println("Warning: SearchPlayer only supports time-based budget limits. Setting to BUDGET_TIME.");
             budgetType = PlayerConstants.BUDGET_TIME;
         }

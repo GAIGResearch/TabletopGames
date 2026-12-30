@@ -250,8 +250,9 @@ public class MCTSMetrics implements IMetricsCollection {
             records.put("Iterations", root.getVisits() - root.inheritedVisits);
             records.put("StoppedEarly", tm.stoppedEarly());
             records.put("Extensions", tm.extensionCount());
-            records.put("DecisionMS", (int) (tm.remainingMillisAtStart() - tm.remainingMillis()));
-            records.put("ClockMS", (int) tm.remainingMillis());
+            long remainingMillis = mctsPlayer.getBudgetClock().remainingMillis();
+            records.put("DecisionMS", (int) (tm.remainingMillisAtStart() - remainingMillis));
+            records.put("ClockMS", (int) remainingMillis);
             return true;
         }
 

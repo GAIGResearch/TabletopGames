@@ -22,7 +22,7 @@ import static players.mcts.MCTSEnums.TreePolicy.*;
  * Time management for MCTS, from Baier and Winands, "Time Management for Monte Carlo Tree Search",
  * IEEE TCIAIG 8(3), 2016. Only the domain-independent strategies are implemented.
  * <p>
- * The time manager holds the player's clock. The semi-dynamic strategies set the time for each search:
+ * The semi-dynamic strategies set the time for each search from the time left on the player's budget clock:
  * <ul>
  * <li>EXP: the time left divided by the expected number of decisions left (expectedDecisions, or decisionTable
  * for EXP-MOVES)</li>
@@ -59,7 +59,7 @@ public class MCTSTimeManager {
     // default tables that we have already warned about, so that there is one warning rather than one per game
     private static final Set<Path> missingTables = ConcurrentHashMap.newKeySet();
     private double[] decisionTable, roundTable;
-    // thinking time left in the game, or in the round with BUDGET_ROUND_SECONDS
+    // the player's budget clock
     private GameClock clock;
     // decisions searched in the game, or in the round with BUDGET_ROUND_SECONDS or roundAllocation
     private int decisionsMade;
@@ -84,15 +84,10 @@ public class MCTSTimeManager {
             decisionTable = loadDecisionTable(params.decisionTable);
         if (!params.roundTable.isEmpty() && !params.roundTable.equals(DEFAULT_TABLE))
             roundTable = loadDecisionTable(params.roundTable);
-        clock = fullClock();
         extensionRules = List.of(
                 new ExtensionRule(params.behindLoops, params.behindFactor, root -> winRate(root) < params.behindThreshold),
                 new ExtensionRule(params.unstableLoops, params.unstableFactor, this::isUnstable),
                 new ExtensionRule(params.closeLoops, params.closeFactor, this::isClose));
-    }
-
-    private GameClock fullClock() {
-        return new GameClock(params.budget * 1000L);
     }
 
     private static void validate(MCTSParams params) {
@@ -134,7 +129,6 @@ public class MCTSTimeManager {
     }
 
     public void newGame(AbstractGameState state) {
-        clock = fullClock();
         decisionsMade = 0;
         round = -1;
         // The tables for the game and player count, if there are any; otherwise expectedDecisions and expectedRounds
@@ -208,23 +202,25 @@ public class MCTSTimeManager {
     }
 
     /**
-     * Starts the clock, and sets plannedMillis() for the search
+     * Sets plannedMillis() for the search
+     *
+     * @param clock - the player's budget clock, which must be running
      */
-    public void startDecision(AbstractGameState state) {
+    public void startDecision(AbstractGameState state, GameClock clock) {
+        if (clock == null || !clock.isRunning())
+            throw new IllegalStateException("The budget clock is not running: use getAction(), not _getAction()");
+        this.clock = clock;
+        remainingMillisAtStart = clock.remainingMillis() + clock.elapsedMillis();
         if (byRound() && state.getRoundCounter() != round) {
             round = state.getRoundCounter();
             decisionsMade = 0;
-            if (params.budgetType == BUDGET_ROUND_SECONDS)
-                clock = fullClock();
             if (params.roundAllocation) {
-                remainingMillisAtRoundStart = clock.remainingMillis();
+                remainingMillisAtRoundStart = remainingMillisAtStart;
                 plannedRoundMillis = allocateRound(remainingMillisAtRoundStart);
             }
         }
         extensionRules.forEach(rule -> rule.used = 0);
         stoppedEarly = false;
-        remainingMillisAtStart = clock.remainingMillis();
-        clock.start();
         plannedMillis = allocate(remainingMillisAtStart);
     }
 
@@ -416,19 +412,12 @@ public class MCTSTimeManager {
     }
 
     /**
-     * Stops the clock
-     *
      * @param searchMillis - the time spent in the search
      */
     public void endDecision(double searchMillis) {
         decisionsMade++;
         double overhead = Math.max(0.0, clock.elapsedMillis() - searchMillis);
         overheadMillis = overheadMillis == 0.0 ? overhead : 0.8 * overheadMillis + 0.2 * overhead;
-        clock.stop();
-    }
-
-    public long remainingMillis() {
-        return clock.remainingMillis();
     }
 
     /**

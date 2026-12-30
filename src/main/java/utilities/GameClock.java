@@ -44,6 +44,10 @@ public class GameClock {
         return running ? timer.elapsedMillis() : 0;
     }
 
+    public boolean isRunning() {
+        return running;
+    }
+
     public boolean isOutOfTime() {
         return remainingNanos() <= 0;
     }
