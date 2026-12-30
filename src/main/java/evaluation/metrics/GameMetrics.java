@@ -327,8 +327,7 @@ public class GameMetrics implements IMetricsCollection {
 
     /**
      * The decisions (with more than one action) made by each player in the round just ended, and the number of rounds
-     * played so far. At GAME_OVER the round is the last one if it did not end with a ROUND_OVER (as when the game ends
-     * mid-round, or a game ends without ending its last round), and is empty otherwise.
+     * played so far
      */
     public static class RoundDecisions extends AbstractMetric {
         // where the current round starts in the game's record of action space sizes
@@ -349,6 +348,7 @@ public class GameMetrics implements IMetricsCollection {
             int round = e.state.getRoundCounter();
             int start = round == 0 ? 0 : roundStart;
             recordPlayerDecisions(actionSpaceRecord.subList(start, actionSpaceRecord.size()), e.state.getNPlayers(), records);
+            // at GAME_OVER there are only decisions to record if the last round did not end with a ROUND_OVER
             boolean unfinishedRound = start < actionSpaceRecord.size();
             records.put("Rounds", e.type == ROUND_OVER || unfinishedRound ? round + 1 : round);
             roundStart = actionSpaceRecord.size();

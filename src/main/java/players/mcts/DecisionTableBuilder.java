@@ -12,8 +12,8 @@ import java.util.stream.Stream;
 /**
  * Builds the table for the EXP-MOVES strategy (MCTSParams.decisionTable) from the GAME_OVER.csv files written by
  * MCTSBudgetSweep (or any run with the GameMetrics$Decisions metric). Entry k is the mean number of decisions still
- * to make (including the current one) by a player who has already made k decisions, over all players and games in
- * which k decisions were reached. Only decisions with more than one action are counted, as only those are searched.
+ * to make (including the current one) by a player who has already made k decisions. Only decisions with more than one
+ * action are counted, as only those are searched.
  * <p>
  * With table=round it is the table of decisions in a round (for BUDGET_ROUND_SECONDS and roundAllocation), by
  * decisions made in the round, and with table=rounds the table of rounds in a game (MCTSParams.roundTable), by rounds

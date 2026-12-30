@@ -73,7 +73,7 @@ public abstract class AbstractGameState {
      * but for the moment any reload will just pick up the defaults
      * <p>
      * gameListeners are also not considered part of the 'real' game state, much like CoreParameters. If these are
-     * important then they will need to be set up post reload (the players' game clocks are held by Game)
+     * important then they will need to be set up post reload
      * <p>
      * random number generators are excluded deliberately. Any future need to rerun a game multiple times with the same seed is not currently supported (but would not be difficult)
      */
@@ -284,7 +284,7 @@ public abstract class AbstractGameState {
 
     /**
      * @return true if a player has been disqualified, and the players left in the game are all on one team (or
-     * there are none). The disqualification then decides the game.
+     * there are none)
      */
     public final boolean isDecidedByDisqualification() {
         boolean anyDisqualified = false;

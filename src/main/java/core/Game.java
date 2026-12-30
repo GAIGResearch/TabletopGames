@@ -48,7 +48,6 @@ public class Game {
     protected AbstractGameState gameState;
     protected AbstractForwardModel forwardModel;
     private List<IGameListener> listeners = new ArrayList<>();
-    // The game clock of each player. Turn and round increments are added when the forward model announces them.
     private GameClock[] playerClocks;
     private final IGameListener clockListener = new ClockListener();
 
@@ -249,9 +248,6 @@ public class Game {
         resetStats();
     }
 
-    /**
-     * Gives every player a full game clock.
-     */
     private void setUpClocks() {
         playerClocks = new GameClock[gameState.getNPlayers()];
         for (int i = 0; i < playerClocks.length; i++)
@@ -260,7 +256,7 @@ public class Game {
     }
 
     /**
-     * Adds the turn increment to the clock of the player whose turn has ended, and the round increment to all clocks.
+     * Adds the turn and round increments to the clocks.
      * Copies of the game state have no listeners, so a search on a copy does not reach the clocks.
      */
     private class ClockListener implements IGameListener {
@@ -614,9 +610,6 @@ public class Game {
         return gameState;
     }
 
-    /**
-     * @return the game clock of the player
-     */
     public final GameClock getPlayerClock(int player) {
         return playerClocks[player];
     }

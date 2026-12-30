@@ -37,7 +37,6 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
     List<Map<Object, Pair<Integer, Double>>> MASTStats;
     protected Map<Object, Integer> oldGraphKeys = new HashMap<>();
     protected List<Object> recentlyRemovedKeys = new ArrayList<>();
-    // null unless the parameters use time management
     protected MCTSTimeManager timeManager;
     // the game tick of the last search (-1 before the first search of a game)
     protected int lastSearchTick = -1;

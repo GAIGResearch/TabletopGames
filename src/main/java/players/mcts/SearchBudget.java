@@ -63,9 +63,6 @@ class SearchBudget {
         timer.setMaxTimeMillis(limit);
     }
 
-    /**
-     * Called when initialisation is complete
-     */
     void startIterations() {
         iterationsStart = timer.elapsed();
     }
@@ -78,7 +75,7 @@ class SearchBudget {
     }
 
     /**
-     * Only for a budget of time. This is estimated from the rate so far.
+     * Only for a budget of time
      */
     double estimatedRemainingIterations(int iterations) {
         long elapsed = timer.elapsed() - iterationsStart;
@@ -117,7 +114,7 @@ class SearchBudget {
             case BUDGET_FM_CALLS, BUDGET_COPY_CALLS, BUDGET_FMANDCOPY_CALLS -> outOfCalls() || iterations > limit;
             case BUDGET_GAME_SECONDS, BUDGET_ROUND_SECONDS ->
                     throw new AssertionError("A clock budget needs a time from MCTSTimeManager for each decision");
-            // in normal running this will have been allocated when the iteration started and BUDGET_TIME set
+            // in normal running this will have been allocated when the decision started and BUDGET_TIME set
         };
         return finished || (parent != null && parent.isExhausted());
     }

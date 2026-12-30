@@ -33,15 +33,12 @@ public class GameClock {
         return running ? remaining - timer.elapsed() : remaining;
     }
 
-    /**
-     * @return the time left, which is up to date even if the clock is running
-     */
     public long remainingMillis() {
         return remainingNanos() / 1_000_000;
     }
 
     /**
-     * @return the time since start() was last called, if the clock is running (otherwise 0)
+     * @return the time since start(), or 0 if the clock is not running
      */
     public long elapsedMillis() {
         return running ? timer.elapsedMillis() : 0;

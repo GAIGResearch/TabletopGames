@@ -227,9 +227,8 @@ public class MCTSMetrics implements IMetricsCollection {
     }
 
     /**
-     * One record per search by an MCTS player with time management: the time planned and spent, and the game clock
-     * left. This gives the distribution of time over a game (Figs. 1-8 of Baier and Winands), and shows whether the
-     * game budget was kept to.
+     * One record per search by an MCTS player with time management: the time planned and spent, and the time left on
+     * the clock
      */
     public static class TimeManagement extends AbstractMetric {
 

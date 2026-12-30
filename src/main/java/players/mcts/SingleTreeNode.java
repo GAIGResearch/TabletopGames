@@ -434,7 +434,7 @@ public class SingleTreeNode {
 
     /**
      * Performs full MCTS search, using the defined budget limits.
-     * If there is a time manager, then it sets the budget, and may stop the search early or extend it.
+     * If there is a time manager, then it may stop the search early or extend it.
      */
     public void mctsSearch(long initialisationTime) {
         initialiseRootMetrics();
@@ -457,15 +457,12 @@ public class SingleTreeNode {
         timeTaken = budget.searchMillis();
     }
 
-    /**
-     * With a time manager, the search may continue after the budget is used, or stop before it is
-     */
     private boolean isSearchFinished(int numIters) {
         boolean budgetUsed = budget.isFinished(numIters);
         if (timeManager == null)
             return budgetUsed;
         if (budgetUsed) {
-            // BEHIND, UNST and CLOSE may continue the search
+            // BEHIND, UNST and CLOSE
             long extension = timeManager.extendSearch(this);
             budget.extendMillis(extension);
             return extension <= 0;

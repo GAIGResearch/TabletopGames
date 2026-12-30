@@ -115,7 +115,7 @@ public abstract class AbstractForwardModel {
     }
 
     /**
-     * Picks a random action for the player. The action is returned, not applied: the caller applies it.
+     * Picks a random action for the player, but does not apply it.
      *
      * @param gameState - current game state
      * @param player    - the player for whom a random action is chosen
@@ -126,10 +126,9 @@ public abstract class AbstractForwardModel {
     }
 
     /**
-     * Disqualify the player: they lose, whatever happens later in the game.
-     * If this leaves players from only one team, the game ends and they win.
-     * Otherwise the game continues; the disqualified player makes no more decisions, and Game picks random actions
-     * for them whenever the game needs them to act (this keeps the game's own rules and turn order intact).
+     * The player loses, whatever happens later in the game.
+     * If this leaves players from only one team, the game ends and they win. Otherwise the game continues, with random
+     * actions for the disqualified player.
      *
      * @param gameState - current game state
      * @param player    - the player to disqualify

@@ -186,8 +186,8 @@ public class MCTSTimeManagerTest {
     }
 
     /**
-     * The dynamic strategies are tested on trees searched with a fixed number of iterations (so that they are
-     * deterministic), with a time manager for a game clock that is part way through a decision
+     * A time manager that is part way through a decision. The dynamic strategies are tested with this on trees searched
+     * with a fixed number of iterations, so that they are deterministic
      */
     private static MCTSTimeManager clockManager(Object... settings) {
         MCTSParams params = params(PlayerConstants.BUDGET_GAME_SECONDS, 100);
@@ -210,12 +210,9 @@ public class MCTSTimeManagerTest {
         return searchedPlayer(params, state).getRoot();
     }
 
-    /**
-     * STOP_A only stops once the most-visited action can no longer be overtaken, so it must choose the same action
-     * as the full search, from the same search prefix.
-     */
     @Test
     public void stopANeverChangesTheActionChosen() {
+        // STOP_A only stops once the most-visited action can no longer be overtaken
         MCTSTimeManager tm = clockManager("earlyStopP", 1.0);
         int stopped = 0;
         for (AbstractGameState state : connect4States(30, 77)) {
@@ -289,9 +286,6 @@ public class MCTSTimeManagerTest {
         assertTrue("unstable " + unstable, unstable > 0);
     }
 
-    /**
-     * The extensions and early stops are made during a search with a clock budget
-     */
     @Test
     public void dynamicStrategiesActDuringAClockSearch() {
         AbstractGameState state = connect4States(1, 3).get(0);
@@ -426,12 +420,9 @@ public class MCTSTimeManagerTest {
                 .shouldStopEarly(root, 700));
     }
 
-    /**
-     * There is no guarantee for SIMPLE as there is for STOP_A, but with stopConfidence of 0.95 the action chosen
-     * where the search stops should nearly always be the one the full search would choose
-     */
     @Test
     public void simpleStopRarelyChangesTheActionChosen() {
+        // the default stopConfidence is 0.95, so unlike STOP_A a few changes are expected
         MCTSTimeManager tm = clockManager("selectionPolicy", SIMPLE, "earlyStopP", 1.0);
         int stopped = 0, changed = 0;
         for (AbstractGameState state : connect4States(30, 77)) {

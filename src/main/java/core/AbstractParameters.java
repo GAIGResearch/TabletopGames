@@ -22,7 +22,7 @@ public abstract class AbstractParameters {
     // If this is reached then we set the GameResult (and player results) to be TIMEOUT
     int timeoutRounds = -1;
 
-    // Player thinking time for the entire game, in milliseconds. Default 90 minutes.
+    // Player thinking time for the entire game
     long thinkingTimeMillis = 90 * 60_000;
     // Increment in seconds, added after a common milestone: action, turn, round. Default 0.
     long incrementActionS = 0, incrementTurnS = 0, incrementRoundS = 0;
@@ -84,11 +84,6 @@ public abstract class AbstractParameters {
         timeoutRounds = max;
     }
 
-    /**
-     * Retrieve total thinking time for the game, in milliseconds
-     *
-     * @return - thinking time.
-     */
     public long getThinkingTimeMillis() {
         return thinkingTimeMillis;
     }
