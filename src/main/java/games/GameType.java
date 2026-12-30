@@ -56,10 +56,18 @@ import games.whist.WhistForwardModel;
 import games.whist.WhistGameState;
 import games.whist.WhistParameters;
 import games.whist.gui.WhistGUIManager;
+import games.sagaland.SagalandForwardModel;
+import games.sagaland.SagalandGameState;
+import games.sagaland.SagalandParameters;
+import games.sagaland.gui.SagalandGUIManager;
 import games.scarto.ScartoForwardModel;
 import games.scarto.ScartoGameState;
 import games.scarto.ScartoParameters;
 import games.scarto.gui.ScartoGUIManager;
+import games.scotlandyard.ScotlandYardForwardModel;
+import games.scotlandyard.ScotlandYardGameState;
+import games.scotlandyard.ScotlandYardParameters;
+import games.scotlandyard.gui.ScotlandYardGUIManager;
 import games.scopa.ScopaForwardModel;
 import games.scopa.ScopaGameState;
 import games.scopa.ScopaParameters;
@@ -143,6 +151,10 @@ import games.explodingkittens.ExplodingKittensForwardModel;
 import games.explodingkittens.ExplodingKittensGameState;
 import games.explodingkittens.ExplodingKittensParameters;
 import games.explodingkittens.gui.ExplodingKittensGUIManager;
+import games.fokus.FokusForwardModel;
+import games.fokus.FokusGameState;
+import games.fokus.FokusParameters;
+import games.fokus.gui.FokusGUIManager;
 import games.gofish.GoFishForwardModel;
 import games.gofish.GoFishGameState;
 import games.gofish.GoFishParameters;
@@ -208,6 +220,10 @@ import games.president.PresidentForwardModel;
 import games.president.PresidentGameState;
 import games.president.PresidentParameters;
 import games.president.gui.PresidentGUIManager;
+import games.rummikub.RummikubForwardModel;
+import games.rummikub.RummikubGameState;
+import games.rummikub.RummikubParameters;
+import games.rummikub.gui.RummikubGUIManager;
 import games.rummy.RummyForwardModel;
 import games.rummy.RummyGameState;
 import games.rummy.RummyParameters;
@@ -553,6 +569,19 @@ public enum GameType {
     Rummy(2, 6, Arrays.asList(Cards, Simple),
             Arrays.asList(SetCollection),
             RummyGameState.class, RummyForwardModel.class, RummyParameters.class, RummyGUIManager.class),
+    Rummikub(2, 4, Arrays.asList(Number, Abstract),
+            Arrays.asList(SetCollection, HandManagement),
+            RummikubGameState.class, RummikubForwardModel.class, RummikubParameters.class, RummikubGUIManager.class),
+    Fokus(2, 4, Arrays.asList(Strategy, Abstract),
+            Arrays.asList(GridMovement),
+            FokusGameState.class, FokusForwardModel.class, FokusParameters.class, FokusGUIManager.class),
+    Sagaland(2, 6, Arrays.asList(Fantasy, Adventure, Deduction, Dice),
+            Arrays.asList(Memory, RollAndMove, PointToPointMovement, SetCollection, Race, TakeThat),
+            SagalandGameState.class, SagalandForwardModel.class, SagalandParameters.class, SagalandGUIManager.class),
+    ScotlandYard(2, 6, Arrays.asList(Strategy, Deduction, Bluffing),
+            Arrays.asList(PointToPointMovement, Cooperative, HandManagement),
+            ScotlandYardGameState.class, ScotlandYardForwardModel.class, ScotlandYardParameters.class,
+            ScotlandYardGUIManager.class),
     Lexyz(1, 2, List.of(Simple, Abstract), List.of(TilePlacement, PatternBuilding),
             LexyzGameState.class, LexyzForwardModel.class, LexyzParameters.class, LexyzGUIManager.class);
 

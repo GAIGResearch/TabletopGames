@@ -15,6 +15,7 @@ import games.risk.RiskParameters;
 import games.diplomacy.DiplomacyParadoxRule;
 import games.diplomacy.DiplomacyParameters;
 import games.lawnandorder.LawnAndOrderParameters;
+import games.sagaland.SagalandParameters;
 import games.schwimmen.SchwimmenParameters;
 import games.whist.WhistParameters;
 import games.blackjack.BlackjackParameters;
@@ -30,6 +31,8 @@ import games.descent2e.DescentParameters;
 import games.pitch.PitchParameters;
 import games.president.PresidentParameters;
 import games.lexyz.LexyzParameters;
+import games.fokus.FokusParameters;
+import games.rummikub.RummikubParameters;
 import games.rummy.RummyParameters;
 import games.scarto.ScartoParameters;
 import games.scopa.ScopaParameters;
@@ -38,6 +41,7 @@ import games.sueca.SuecaParameters;
 import games.dominion.DominionIParameters;
 import games.dominion.DominionParameters;
 import games.dominion.DominionSDParameters;
+import games.scotlandyard.ScotlandYardParameters;
 import org.junit.Test;
 
 import java.util.List;
@@ -196,6 +200,39 @@ public class ForwardModelTestsWithMCTS {
         new ForwardModelTester(params, "game=President", "nGames=1", "nPlayers=4", "agent=json\\players\\mcts.json");
         new ForwardModelTester(AbstractParameters.createFromFile(GameType.President, "data/president/President_Valet.json"),
                 "game=President", "nGames=1", "nPlayers=5", "agent=json\\players\\mcts.json");
+    }
+
+    @Test
+    public void testFokus() {
+        new ForwardModelTester("game=Fokus", "nGames=1", "nPlayers=2", "agent=json\\players\\mcts.json");
+        new ForwardModelTester("game=Fokus", "nGames=1", "nPlayers=4", "agent=json\\players\\mcts.json");
+        FokusParameters params = new FokusParameters();
+        params.setParameterValue("fastGame", true);
+        params.setParameterValue("partners", false);
+        new ForwardModelTester(params, "game=Fokus", "nGames=1", "nPlayers=3", "agent=json\\players\\mcts.json");
+        new ForwardModelTester(params, "game=Fokus", "nGames=1", "nPlayers=4", "agent=json\\players\\mcts.json");
+    }
+
+    @Test
+    public void testSagaland() {
+        new ForwardModelTester("game=Sagaland", "nGames=1", "nPlayers=2", "agent=json\\players\\mcts.json");
+        new ForwardModelTester("game=Sagaland", "nGames=1", "nPlayers=6", "agent=json\\players\\mcts.json");
+        SagalandParameters params = new SagalandParameters();
+        params.setParameterValue("marathon", true);
+        new ForwardModelTester(params, "game=Sagaland", "nGames=1", "nPlayers=4", "agent=json\\players\\mcts.json");
+        params = new SagalandParameters();
+        params.setParameterValue("fewTreasures", true);
+        new ForwardModelTester(params, "game=Sagaland", "nGames=1", "nPlayers=3", "agent=json\\players\\mcts.json");
+    }
+
+    @Test
+    public void testRummikub() {
+        new ForwardModelTester("game=Rummikub", "nGames=1", "nPlayers=2", "agent=json\\players\\mcts.json");
+        RummikubParameters params = new RummikubParameters();
+        params.setParameterValue("nJokers", 0);
+        params.setParameterValue("initialMeldPoints", 0);
+        params.setParameterValue("gamesPerRound", 1);
+        new ForwardModelTester(params, "game=Rummikub", "nGames=1", "nPlayers=3", "agent=json\\players\\mcts.json");
     }
 
     @Test
@@ -579,5 +616,17 @@ public class ForwardModelTestsWithMCTS {
         VentlifeParameters params = new VentlifeParameters();
         params.setParameterValue("speciesSelection", VentlifeParameters.SpeciesSelection.DRAFT);
         new ForwardModelTester(params, "game=Ventlife", "nGames=1", "nPlayers=3", "agent=json\\players\\mcts.json");
+    }
+
+    @Test
+    public void testScotlandYard() {
+        new ForwardModelTester("game=ScotlandYard", "nGames=1", "nPlayers=2", "agent=json\\players\\mcts.json");
+        new ForwardModelTester("game=ScotlandYard", "nGames=1", "nPlayers=6", "agent=json\\players\\mcts.json");
+        // the Ravensburger edition, with the optional rules
+        ScotlandYardParameters params = (ScotlandYardParameters) AbstractParameters.createFromFile(GameType.ScotlandYard,
+                "data/scotlandyard/Ravensburger2013.json");
+        params.setParameterValue("voluntarySurfacing", true);
+        params.setParameterValue("cutOff", true);
+        new ForwardModelTester(params, "game=ScotlandYard", "nGames=1", "nPlayers=3", "agent=json\\players\\mcts.json");
     }
 }

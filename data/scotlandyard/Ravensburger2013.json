@@ -1,0 +1,9 @@
+{
+  "class": "games.scotlandyard.ScotlandYardParameters",
+  "startCards": "Ravensburger2013",
+  "taxiTickets": 11,
+  "mrXTaxiTickets": 2,
+  "mrXBusTickets": 5,
+  "mrXUndergroundTickets": 3,
+  "freeDetectiveOrder": true
+}

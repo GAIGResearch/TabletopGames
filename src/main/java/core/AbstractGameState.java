@@ -726,9 +726,12 @@ public abstract class AbstractGameState {
      */
     @Override
     public int hashCode() {
-        int result = Objects.hash(gameParameters, gameStatus, gamePhase, actionsInProgress);
+        // enums are hashed by ordinal, as their own hashCode can differ from one JVM to another
+        int result = Objects.hash(gameParameters, gameStatus.ordinal(),
+                gamePhase instanceof Enum<?> phase ? phase.ordinal() : gamePhase, actionsInProgress);
         result = 31 * result + Objects.hash(tick, nPlayers, roundCounter, turnCounter, turnOwner, firstPlayer);
-        result = 31 * result + Arrays.hashCode(playerResults);
+        for (CoreConstants.GameResult playerResult : playerResults)
+            result = 31 * result + playerResult.ordinal();
         return result;
     }
 

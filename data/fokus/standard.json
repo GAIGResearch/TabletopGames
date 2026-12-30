@@ -1,0 +1,48 @@
+{
+  "name": "Standard",
+  "about": "Rows run north to south. '#' is off the board, '.' an empty square, and a letter the first letter of the colour of the piece on it. Colours are in player order, clockwise round the table; each player starts with startingReserves pieces off the board.",
+  "setups": [
+    {
+      "colours": ["Green", "Red"],
+      "startingReserves": 0,
+      "rows": [
+        "##....##",
+        "#RRGGRR#",
+        ".GGRRGG.",
+        ".RRGGRR.",
+        ".GGRRGG.",
+        ".RRGGRR.",
+        "#GGRRGG#",
+        "##....##"
+      ]
+    },
+    {
+      "colours": ["Green", "Blue", "Red"],
+      "startingReserves": 1,
+      "rows": [
+        "##....##",
+        "#BBRRGG#",
+        ".GGBBRR.",
+        ".RRGGBB.",
+        ".BBRRGG.",
+        ".GGBBRR.",
+        "#RRGGBB#",
+        "##....##"
+      ]
+    },
+    {
+      "colours": ["Green", "Blue", "Yellow", "Red"],
+      "startingReserves": 0,
+      "rows": [
+        "##RRGY##",
+        "#YYYGYG#",
+        "RRRRGYGY",
+        "YYYYGYGY",
+        "BRBRBBBB",
+        "BRBRGGGG",
+        "#RBRBBB#",
+        "##BRGG##"
+      ]
+    }
+  ]
+}
