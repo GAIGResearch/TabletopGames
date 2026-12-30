@@ -1,7 +1,7 @@
 package players.mcts;
 
 import core.AbstractGameState;
-import utilities.ChessClock;
+import utilities.GameClock;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -62,12 +62,12 @@ public class MCTSTimeManager {
     private static final Set<Path> missingTables = ConcurrentHashMap.newKeySet();
     private double[] decisionTable, roundTable;
     // thinking time left in the game, or in the round with BUDGET_ROUND_SECONDS
-    private ChessClock clock;
+    private GameClock clock;
     // in the game, or in the round with BUDGET_ROUND_SECONDS or roundAllocation
     private int decisionsMade;
     private int round = -1;  // of the last decision (only if byRound())
     // roundAllocation: the time allocated to the current round, and the game clock at its start (milliseconds)
-    private long roundBudget, clockAtRoundStart;
+    private long plannedRoundMillis, remainingMillisAtRoundStart;
     // moving average of the time charged to a decision outside its search (milliseconds)
     private double overheadMillis;
 
@@ -75,8 +75,8 @@ public class MCTSTimeManager {
     private final List<ExtensionRule> extensionRules;
 
     // Statistics on the current (or last) decision
-    private long plannedBudget;
-    private long clockAtStart;
+    private long plannedMillis;
+    private long remainingMillisAtStart;
     private boolean stoppedEarly;
 
     public MCTSTimeManager(MCTSParams params) {
@@ -93,8 +93,8 @@ public class MCTSTimeManager {
                 new ExtensionRule(params.closeLoops, params.closeFactor, this::isClose));
     }
 
-    private ChessClock fullClock() {
-        return new ChessClock(params.budget * 1000L);
+    private GameClock fullClock() {
+        return new GameClock(params.budget * 1000L);
     }
 
     private static void validate(MCTSParams params) {
@@ -220,7 +220,7 @@ public class MCTSTimeManager {
     }
 
     /**
-     * Called at the start of each decision that will be searched. This starts the clock and sets plannedBudget().
+     * Called at the start of each decision that will be searched. This starts the clock and sets plannedMillis().
      */
     public void startDecision(AbstractGameState state) {
         if (byRound() && state.getRoundCounter() != round) {
@@ -229,15 +229,15 @@ public class MCTSTimeManager {
             if (params.budgetType == BUDGET_ROUND_SECONDS)
                 clock = fullClock();
             if (params.roundAllocation) {
-                clockAtRoundStart = clock.remainingMillis();
-                roundBudget = allocateRound(clockAtRoundStart);
+                remainingMillisAtRoundStart = clock.remainingMillis();
+                plannedRoundMillis = allocateRound(remainingMillisAtRoundStart);
             }
         }
         extensionRules.forEach(rule -> rule.used = 0);
         stoppedEarly = false;
-        clockAtStart = clock.remainingMillis();
+        remainingMillisAtStart = clock.remainingMillis();
         clock.start();
-        plannedBudget = allocate(clockAtStart);
+        plannedMillis = allocate(remainingMillisAtStart);
     }
 
     /**
@@ -250,7 +250,7 @@ public class MCTSTimeManager {
         long available = availableMillis(remainingMillis);
         double share;
         if (params.roundAllocation)
-            share = Math.max(0, roundBudget - (clockAtRoundStart - remainingMillis)) / expectedRemainingDecisions();
+            share = Math.max(0, plannedRoundMillis - (remainingMillisAtRoundStart - remainingMillis)) / expectedRemainingDecisions();
         else
             share = available / expectedRemainingDecisions();
         share *= params.timeFactor;
@@ -295,7 +295,7 @@ public class MCTSTimeManager {
      * With SIMPLE, the highest-valued action stays ahead in earlyStopP times the remaining iterations, with
      * stopConfidence.
      */
-    public boolean bestActionSettled(SingleTreeNode root, double remainingIterations) {
+    public boolean shouldStopEarly(SingleTreeNode root, double remainingIterations) {
         RootStatistics statistics = new RootStatistics(root);
         double horizon = params.earlyStopP * remainingIterations;
         if (params.selectionPolicy == SIMPLE) {
@@ -312,14 +312,14 @@ public class MCTSTimeManager {
      *
      * @return the time of the extension in milliseconds, or 0 for none
      */
-    public long extension(SingleTreeNode root) {
+    public long extendSearch(SingleTreeNode root) {
         RootStatistics statistics = new RootStatistics(root);
         if (statistics.actions().size() < 2 || statistics.mostVisited() == null)
             return 0;
         for (ExtensionRule rule : extensionRules) {
             if (rule.applies(statistics)) {
                 rule.used++;
-                long extension = (long) Math.min(rule.factor * plannedBudget, availableMillis(clock.remainingMillis()));
+                long extension = (long) Math.min(rule.factor * plannedMillis, availableMillis(clock.remainingMillis()));
                 return extension < params.minMoveTimeMS ? 0 : extension;
             }
         }
@@ -368,36 +368,36 @@ public class MCTSTimeManager {
     /**
      * @return the time left on the player's clock in milliseconds
      */
-    public long clockMillis() {
+    public long remainingMillis() {
         return clock.remainingMillis();
     }
 
     /**
      * @return the time allocated to the current round with roundAllocation (milliseconds), otherwise 0
      */
-    public long roundBudget() {
-        return params.roundAllocation ? roundBudget : 0;
+    public long plannedRoundMillis() {
+        return params.roundAllocation ? plannedRoundMillis : 0;
     }
 
     /**
      * @return the planned search time for the last decision in milliseconds,
      * before any extension
      */
-    public long plannedBudget() {
-        return plannedBudget;
+    public long plannedMillis() {
+        return plannedMillis;
     }
 
     /**
      * @return the player's clock (in milliseconds) at the start of the last decision
      */
-    public long clockAtStart() {
-        return clockAtStart;
+    public long remainingMillisAtStart() {
+        return remainingMillisAtStart;
     }
 
     /**
      * @return the number of extensions of the last search
      */
-    public int extensions() {
+    public int extensionCount() {
         return extensionRules.stream().mapToInt(rule -> rule.used).sum();
     }
 

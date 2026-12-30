@@ -454,7 +454,7 @@ public class SingleTreeNode {
             // Finished iteration
             numIters++;
         } while (numIters < maxIterations && !isSearchFinished(numIters));
-        timeTaken = budget.iterationMillis();
+        timeTaken = budget.searchMillis();
     }
 
     /**
@@ -466,13 +466,13 @@ public class SingleTreeNode {
             return budgetUsed;
         if (budgetUsed) {
             // BEHIND, UNST and CLOSE may continue the search
-            long extension = timeManager.extension(this);
+            long extension = timeManager.extendSearch(this);
             budget.extendMillis(extension);
             return extension <= 0;
         }
         // STOP
         return params.earlyStopP > 0.0 && numIters % params.earlyStopInterval == 0
-                && timeManager.bestActionSettled(this, budget.remainingIterations(numIters));
+                && timeManager.shouldStopEarly(this, budget.estimatedRemainingIterations(numIters));
     }
 
     private long maxIterations() {

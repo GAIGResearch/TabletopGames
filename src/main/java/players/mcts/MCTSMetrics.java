@@ -245,14 +245,14 @@ public class MCTSMetrics implements IMetricsCollection {
             records.put("PlayerType", mctsPlayer.toString());
             records.put("PlayerID", e.playerID);
             records.put("Decision", tm.decisionsMade());
-            records.put("Planned", (int) tm.plannedBudget());
-            records.put("RoundPlanned", (int) tm.roundBudget());
+            records.put("Planned", (int) tm.plannedMillis());
+            records.put("RoundPlanned", (int) tm.plannedRoundMillis());
             records.put("SearchMS", mctsPlayer.root.timeTaken);
             records.put("Iterations", root.getVisits() - root.inheritedVisits);
             records.put("StoppedEarly", tm.stoppedEarly());
-            records.put("Extensions", tm.extensions());
-            records.put("DecisionMS", (int) (tm.clockAtStart() - tm.clockMillis()));
-            records.put("ClockMS", (int) tm.clockMillis());
+            records.put("Extensions", tm.extensionCount());
+            records.put("DecisionMS", (int) (tm.remainingMillisAtStart() - tm.remainingMillis()));
+            records.put("ClockMS", (int) tm.remainingMillis());
             return true;
         }
 

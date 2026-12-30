@@ -1,6 +1,6 @@
 package core;
 
-import core.GameClockTest.SlowPlayer;
+import core.PlayerClockTest.SlowPlayer;
 import games.GameType;
 import games.loveletter.LoveLetterParameters;
 import games.tictactoe.TicTacToeForwardModel;

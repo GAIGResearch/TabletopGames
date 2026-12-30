@@ -4,14 +4,14 @@ package utilities;
  * A player's thinking time, which only runs down between start() and stop().
  * These must be called on the same thread (see ElapsedCpuTimer).
  */
-public class ChessClock {
+public class GameClock {
 
     private final ElapsedCpuTimer timer = new ElapsedCpuTimer();
     // in nanoseconds; while the clock is running this does not include the time since start()
     private long remaining;
     private boolean running;
 
-    public ChessClock(long millis) {
+    public GameClock(long millis) {
         remaining = millis * 1_000_000;
     }
 

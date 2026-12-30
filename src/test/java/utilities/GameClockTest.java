@@ -5,11 +5,11 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 import static utilities.ElapsedCpuTimerTest.spin;
 
-public class ChessClockTest {
+public class GameClockTest {
 
     @Test
     public void clockOnlyRunsBetweenStartAndStop() {
-        ChessClock clock = new ChessClock(20_000);
+        GameClock clock = new GameClock(20_000);
         spin(30);
         assertEquals("not yet started", 20_000, clock.remainingMillis());
 
@@ -24,7 +24,7 @@ public class ChessClockTest {
 
     @Test
     public void remainingTimeIncludesTheDecisionInProgress() {
-        ChessClock clock = new ChessClock(20_000);
+        GameClock clock = new GameClock(20_000);
         clock.start();
         spin(50);
         assertTrue(clock.elapsedMillis() >= 40);
@@ -35,7 +35,7 @@ public class ChessClockTest {
 
     @Test
     public void stoppingAStoppedClockDoesNothing() {
-        ChessClock clock = new ChessClock(1_000);
+        GameClock clock = new GameClock(1_000);
         clock.stop();
         assertEquals(1_000, clock.remainingMillis());
         clock.start();
@@ -49,7 +49,7 @@ public class ChessClockTest {
 
     @Test
     public void timeAsleepCountsOnlyOnWindows() throws InterruptedException {
-        ChessClock clock = new ChessClock(20_000);
+        GameClock clock = new GameClock(20_000);
         clock.start();
         Thread.sleep(50);
         clock.stop();
@@ -62,7 +62,7 @@ public class ChessClockTest {
 
     @Test
     public void timeCanBeAdded() {
-        ChessClock clock = new ChessClock(1_000);
+        GameClock clock = new GameClock(1_000);
         clock.addSeconds(1.5);
         assertEquals(2_500, clock.remainingMillis());
         clock.addSeconds(2);
@@ -71,7 +71,7 @@ public class ChessClockTest {
 
     @Test
     public void outOfTimeOnlyWhenTheClockHasRunOut() {
-        ChessClock clock = new ChessClock(30);
+        GameClock clock = new GameClock(30);
         clock.start();
         clock.stop();
         assertFalse(clock.isOutOfTime());

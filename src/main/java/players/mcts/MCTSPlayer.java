@@ -352,7 +352,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
         MCTSTimeManager tm = getTimeManager();
         if (tm != null) {
             tm.startDecision(gameState);
-            searchBudget = SearchBudget.ofMillis(tm.plannedBudget(), getParameters().breakMS, enclosingBudget);
+            searchBudget = SearchBudget.ofMillis(tm.plannedMillis(), getParameters().breakMS, enclosingBudget);
             AbstractAction chosen = search(gameState, actions);
             tm.endDecision(root.timeTaken);
             return chosen;

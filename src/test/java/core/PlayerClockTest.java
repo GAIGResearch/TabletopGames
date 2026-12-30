@@ -18,7 +18,7 @@ import java.util.Random;
 import static org.junit.Assert.*;
 import static utilities.ElapsedCpuTimerTest.spin;
 
-public class GameClockTest {
+public class PlayerClockTest {
 
     /** Always picks the last action, spending the given time on each decision. */
     static class SlowPlayer extends AbstractPlayer {

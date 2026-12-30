@@ -116,7 +116,7 @@ public class FallbackMCTSPlayerTest {
         params.setParameterValue("fallbackAgent", endless);
         FallbackMCTSPlayer player = decide(params);
         assertTrue(player.usedFallback());
-        long remaining = player.getTimeManager().clockMillis();
+        long remaining = player.getTimeManager().remainingMillis();
         assertTrue("remaining " + remaining, remaining > 600 && remaining < 950);
     }
 

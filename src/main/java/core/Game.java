@@ -22,7 +22,7 @@ import players.jsonBagPlayers.Tokenizer;
 import players.simple.OSLAPlayer;
 import players.mcts.MCTSPlayer;
 import players.simple.RandomPlayer;
-import utilities.ChessClock;
+import utilities.GameClock;
 import utilities.JSONUtils;
 import utilities.Pair;
 import utilities.Utils;
@@ -49,7 +49,7 @@ public class Game {
     protected AbstractForwardModel forwardModel;
     private List<IGameListener> listeners = new ArrayList<>();
     // The game clock of each player. Turn and round increments are added when the forward model announces them.
-    private ChessClock[] playerClocks;
+    private GameClock[] playerClocks;
     private final IGameListener clockListener = new ClockListener();
 
     /* Game Statistics */
@@ -253,9 +253,9 @@ public class Game {
      * Gives every player a full game clock.
      */
     private void setUpClocks() {
-        playerClocks = new ChessClock[gameState.getNPlayers()];
+        playerClocks = new GameClock[gameState.getNPlayers()];
         for (int i = 0; i < playerClocks.length; i++)
-            playerClocks[i] = new ChessClock(gameState.getGameParameters().thinkingTimeMillis);
+            playerClocks[i] = new GameClock(gameState.getGameParameters().thinkingTimeMillis);
         gameState.addListener(clockListener);
     }
 
@@ -269,7 +269,7 @@ public class Game {
             if (event.type == Event.GameEvent.TURN_OVER) {
                 playerClocks[event.playerID].addSeconds(gameState.getGameParameters().incrementTurnS);
             } else if (event.type == Event.GameEvent.ROUND_OVER) {
-                for (ChessClock clock : playerClocks)
+                for (GameClock clock : playerClocks)
                     clock.addSeconds(gameState.getGameParameters().incrementRoundS);
             }
         }
@@ -617,7 +617,7 @@ public class Game {
     /**
      * @return the game clock of the player
      */
-    public final ChessClock getPlayerClock(int player) {
+    public final GameClock getPlayerClock(int player) {
         return playerClocks[player];
     }
 

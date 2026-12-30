@@ -222,7 +222,7 @@ public class MCTSTimeManagerTest {
             AbstractAction full = searchedTree(1000, state).bestAction();
             for (int prefix = 100; prefix < 1000; prefix += 100) {
                 SingleTreeNode root = searchedTree(prefix, state);
-                if (tm.bestActionSettled(root, 1000 - prefix)) {
+                if (tm.shouldStopEarly(root, 1000 - prefix)) {
                     assertEquals(full, root.bestAction());
                     stopped++;
                     break;
@@ -240,8 +240,8 @@ public class MCTSTimeManagerTest {
         for (AbstractGameState state : connect4States(10, 5)) {
             for (int prefix = 100; prefix < 1000; prefix += 200) {
                 SingleTreeNode root = searchedTree(prefix, state);
-                boolean a = stopA.bestActionSettled(root, 1000 - prefix);
-                boolean b = stop.bestActionSettled(root, 1000 - prefix);
+                boolean a = stopA.shouldStopEarly(root, 1000 - prefix);
+                boolean b = stop.shouldStopEarly(root, 1000 - prefix);
                 assertTrue(!a || b);
                 if (a) settledA++;
                 if (b) settled++;
@@ -254,13 +254,13 @@ public class MCTSTimeManagerTest {
         MCTSTimeManager tm = clockManager(loops, nLoops, threshold, thresholdValue,
                 loops.replace("Loops", "Factor"), factor);
         SingleTreeNode root = searchedTree(400, connect4States(1, 3).get(0));
-        long expected = (long) (factor * tm.plannedBudget());
+        long expected = (long) (factor * tm.plannedMillis());
         int extensions = 0;
-        for (long extension = tm.extension(root); extension > 0; extension = tm.extension(root)) {
+        for (long extension = tm.extendSearch(root); extension > 0; extension = tm.extendSearch(root)) {
             assertEquals(expected, extension);
             extensions++;
         }
-        assertEquals(extensions, tm.extensions());
+        assertEquals(extensions, tm.extensionCount());
         return extensions;
     }
 
@@ -282,7 +282,7 @@ public class MCTSTimeManagerTest {
             SingleTreeNode root = searchedTree(300, state);
             RootStatistics statistics = new RootStatistics(root);
             boolean expected = !statistics.mostVisited().equals(statistics.highestValued());
-            assertEquals(expected, tm.extension(root) > 0);
+            assertEquals(expected, tm.extendSearch(root) > 0);
             if (expected) unstable++;
         }
         assertTrue("unstable " + unstable, unstable > 0);
@@ -300,8 +300,8 @@ public class MCTSTimeManagerTest {
         params.setParameterValue("behindLoops", 2);
         params.setParameterValue("behindThreshold", 1.1);
         MCTSPlayer extended = searchedPlayer(params, state);
-        assertEquals(2, extended.getTimeManager().extensions());
-        assertTrue(extended.getRoot().timeTaken > extended.getTimeManager().plannedBudget());
+        assertEquals(2, extended.getTimeManager().extensionCount());
+        assertTrue(extended.getRoot().timeTaken > extended.getTimeManager().plannedMillis());
 
         params = params(PlayerConstants.BUDGET_GAME_SECONDS, 2);
         params.setParameterValue("decisionTable", "");
@@ -309,13 +309,13 @@ public class MCTSTimeManagerTest {
         params.setParameterValue("earlyStopP", 0.05);
         MCTSPlayer stopped = searchedPlayer(params, state);
         assertTrue(stopped.getTimeManager().stoppedEarly());
-        assertTrue(stopped.getRoot().timeTaken < stopped.getTimeManager().plannedBudget());
+        assertTrue(stopped.getRoot().timeTaken < stopped.getTimeManager().plannedMillis());
 
         params.setParameterValue("selectionPolicy", SIMPLE);
         params.setParameterValue("stopConfidence", 0.6);
         MCTSPlayer stoppedSimple = searchedPlayer(params, state);
         assertTrue(stoppedSimple.getTimeManager().stoppedEarly());
-        assertTrue(stoppedSimple.getRoot().timeTaken < stoppedSimple.getTimeManager().plannedBudget());
+        assertTrue(stoppedSimple.getRoot().timeTaken < stoppedSimple.getTimeManager().plannedMillis());
     }
 
     /**
@@ -340,21 +340,21 @@ public class MCTSTimeManagerTest {
     @Test
     public void simpleCloseExtendsWhileLeaderIsNotConfidentlyBest() {
         MCTSTimeManager tm = clockManager("selectionPolicy", SIMPLE, "closeLoops", 1, "closeConfidence", 0.95);
-        assertTrue(tm.extension(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.48, 0.25})) > 0);
+        assertTrue(tm.extendSearch(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.48, 0.25})) > 0);
         tm = clockManager("selectionPolicy", SIMPLE, "closeLoops", 1, "closeConfidence", 0.95);
-        assertEquals(0, tm.extension(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.0, 0.25})));
+        assertEquals(0, tm.extendSearch(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.0, 0.25})));
         // the visit counts are equal, so ROBUST CLOSE extends for both
         tm = clockManager("closeLoops", 1, "closeThreshold", 0.5);
-        assertTrue(tm.extension(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.0, 0.25})) > 0);
+        assertTrue(tm.extendSearch(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.0, 0.25})) > 0);
     }
 
     @Test
     public void simpleStopUsesStopConfidenceOverEarlyStopPOfRemainingIterations() {
         SingleTreeNode root = treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.4, 0.25});
-        assertTrue(clockManager("selectionPolicy", SIMPLE, "earlyStopP", 0.1).bestActionSettled(root, 700));
-        assertFalse(clockManager("selectionPolicy", SIMPLE, "earlyStopP", 1.0).bestActionSettled(root, 7000));
+        assertTrue(clockManager("selectionPolicy", SIMPLE, "earlyStopP", 0.1).shouldStopEarly(root, 700));
+        assertFalse(clockManager("selectionPolicy", SIMPLE, "earlyStopP", 1.0).shouldStopEarly(root, 7000));
         assertFalse(clockManager("selectionPolicy", SIMPLE, "earlyStopP", 0.1, "stopConfidence", 0.999999999)
-                .bestActionSettled(root, 700));
+                .shouldStopEarly(root, 700));
     }
 
     /**
@@ -369,7 +369,7 @@ public class MCTSTimeManagerTest {
             AbstractAction full = searchedTree(SIMPLE, 1000, state).bestAction();
             for (int prefix = 100; prefix < 1000; prefix += 100) {
                 SingleTreeNode root = searchedTree(SIMPLE, prefix, state);
-                if (tm.bestActionSettled(root, 1000 - prefix)) {
+                if (tm.shouldStopEarly(root, 1000 - prefix)) {
                     stopped++;
                     if (!full.equals(root.bestAction())) changed++;
                     break;
@@ -388,8 +388,8 @@ public class MCTSTimeManagerTest {
         for (AbstractGameState state : connect4States(10, 5)) {
             for (int prefix = 100; prefix < 1000; prefix += 200) {
                 SingleTreeNode root = searchedTree(SIMPLE, prefix, state);
-                boolean a = full.bestActionSettled(root, 1000 - prefix);
-                boolean b = stop.bestActionSettled(root, 1000 - prefix);
+                boolean a = full.shouldStopEarly(root, 1000 - prefix);
+                boolean b = stop.shouldStopEarly(root, 1000 - prefix);
                 assertTrue(!a || b);
                 if (a) settledFull++;
                 if (b) settled++;
@@ -408,19 +408,19 @@ public class MCTSTimeManagerTest {
     public void onlyDecisionsAreChargedAndTheClockIsFullAtTheStartOfAGame() {
         MCTSTimeManager tm = new MCTSTimeManager(params(PlayerConstants.BUDGET_GAME_SECONDS, 20));
         AbstractGameState state = sushiGoRound(0);
-        assertEquals(20_000, tm.clockMillis());
+        assertEquals(20_000, tm.remainingMillis());
         decision(tm, state, 30);
         decision(tm, state, 30);
-        long remaining = tm.clockMillis();
+        long remaining = tm.remainingMillis();
         assertTrue("remaining " + remaining, remaining <= 20_000 - 50 && remaining > 19_000);
         spin(30);
-        assertEquals("between decisions", remaining, tm.clockMillis());
+        assertEquals("between decisions", remaining, tm.remainingMillis());
         // a later round does not change the game clock
         decision(tm, sushiGoRound(1), 30);
-        assertTrue(tm.clockMillis() < remaining);
+        assertTrue(tm.remainingMillis() < remaining);
 
         tm.newGame(state);
-        assertEquals(20_000, tm.clockMillis());
+        assertEquals(20_000, tm.remainingMillis());
     }
 
     @Test
@@ -429,9 +429,9 @@ public class MCTSTimeManagerTest {
         AbstractGameState first = sushiGoRound(0);
         decision(tm, first, 50);
         decision(tm, first, 50);
-        assertTrue(tm.clockMillis() <= 2_000 - 80);
+        assertTrue(tm.remainingMillis() <= 2_000 - 80);
         tm.startDecision(sushiGoRound(1));
-        assertEquals(2_000, tm.clockAtStart());
+        assertEquals(2_000, tm.remainingMillisAtStart());
     }
 
     @Test
@@ -441,7 +441,7 @@ public class MCTSTimeManagerTest {
         player.setForwardModel(GameType.Connect4.createGameInstance(2, 1).getForwardModel());
         player.setPlayerID(state.getCurrentPlayer());
         player.getAction(state, player.getForwardModel().computeAvailableActions(state));
-        assertTrue(player.getTimeManager().clockMillis() < 2_000);
+        assertTrue(player.getTimeManager().remainingMillis() < 2_000);
         assertEquals(1, player.getTimeManager().decisionsMade());
     }
 
@@ -455,7 +455,7 @@ public class MCTSTimeManagerTest {
         Game game = GameType.Connect4.createGameInstance(2, 42);
         game.reset(List.of(mcts, new RandomPlayer(new Random(3))));
         game.run();
-        long remaining = mcts.getTimeManager().clockMillis();
+        long remaining = mcts.getTimeManager().remainingMillis();
         assertTrue("remaining " + remaining, remaining > 0);
         assertTrue("remaining " + remaining, remaining < 2_000);
         assertTrue(mcts.getTimeManager().decisionsMade() > 2);
@@ -504,7 +504,7 @@ public class MCTSTimeManagerTest {
         game.reset(List.of(mcts, new RandomPlayer(new Random(3))));
         game.run();
         // the clock is for the last round only; a round has about 9 decisions (more with chopsticks), and a game 27
-        long remaining = mcts.getTimeManager().clockMillis();
+        long remaining = mcts.getTimeManager().remainingMillis();
         assertTrue("remaining " + remaining, remaining > 0);
         assertTrue("remaining " + remaining, remaining < 1_000);
         int decisions = mcts.getTimeManager().decisionsMade();
@@ -532,8 +532,8 @@ public class MCTSTimeManagerTest {
 
         tm.startDecision(sushiGoRound(1));
         long roundBudget = (10_000 - 50 - 15 * 10) / 4;
-        assertEquals(roundBudget, tm.roundBudget(), 2);
-        assertEquals(roundBudget / 5, tm.plannedBudget(), 2);
+        assertEquals(roundBudget, tm.plannedRoundMillis(), 2);
+        assertEquals(roundBudget / 5, tm.plannedMillis(), 2);
         // after 1000 ms of the round, the rest of its allocation is shared out over the decisions left in it
         assertEquals((roundBudget - 1000) / 5, tm.allocate(10_000 - 1000), 2);
         // and a round that has used its allocation gets the minimum search
@@ -570,7 +570,7 @@ public class MCTSTimeManagerTest {
         Game game = GameType.LoveLetter.createGameInstance(2, 42);
         game.reset(List.of(mcts, new RandomPlayer(new Random(3))));
         game.run();
-        long remaining = mcts.getTimeManager().clockMillis();
+        long remaining = mcts.getTimeManager().remainingMillis();
         assertTrue("remaining " + remaining, remaining > 0);
         assertTrue("remaining " + remaining, remaining < 2_000);
         assertTrue(game.getGameState().getRoundCounter() > 1);
