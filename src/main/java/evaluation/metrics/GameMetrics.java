@@ -267,6 +267,27 @@ public class GameMetrics implements IMetricsCollection {
 
     }
 
+    /**
+     * The number of decisions (with more than one action) made by each player
+     *
+     * @param actionSpaceRecord the player and number of actions for each decision
+     */
+    private static void recordPlayerDecisions(List<Pair<Integer, Integer>> actionSpaceRecord, int nPlayers, Map<String, Object> records) {
+        int[] playerDecisions = new int[nPlayers];
+        for (Pair<Integer, Integer> record : actionSpaceRecord)
+            if (record.b > 1)
+                playerDecisions[record.a]++;
+        for (int p = 0; p < nPlayers; p++)
+            records.put("Decisions-P" + p, playerDecisions[p]);
+    }
+
+    private static Map<String, Class<?>> playerDecisionColumns(int nPlayers) {
+        Map<String, Class<?>> columns = new HashMap<>();
+        for (int p = 0; p < nPlayers; p++)
+            columns.put("Decisions-P" + p, Integer.class);
+        return columns;
+    }
+
     public static class Decisions extends AbstractMetric {
 
         @Override
@@ -275,9 +296,7 @@ public class GameMetrics implements IMetricsCollection {
             columns.put("ActionsPerTurn (Sum)", Integer.class);
             columns.put("Decisions", Integer.class);
             columns.put("DecisionPoints (Mean)", Double.class);
-            // decisions (with more than one action) made by each player
-            for (int p = 0; p < nPlayersPerGame; p++)
-                columns.put("Decisions-P" + p, Integer.class);
+            columns.putAll(playerDecisionColumns(nPlayersPerGame));
             return columns;
         }
 
@@ -296,12 +315,7 @@ public class GameMetrics implements IMetricsCollection {
             records.put("ActionsPerTurn (Sum)", listener.getGame().getNActionsPerTurn());
             records.put("Decisions", statsDecisions.n());
             records.put("DecisionPoints (Mean)", statsDecisions.n() * 1.0 / statsDecisionsAll.n());
-            int[] playerDecisions = new int[e.state.getNPlayers()];
-            for (Pair<Integer, Integer> record : actionSpaceRecord)
-                if (record.b > 1)
-                    playerDecisions[record.a]++;
-            for (int p = 0; p < playerDecisions.length; p++)
-                records.put("Decisions-P" + p, playerDecisions[p]);
+            recordPlayerDecisions(actionSpaceRecord, e.state.getNPlayers(), records);
             return true;
         }
 
@@ -322,9 +336,7 @@ public class GameMetrics implements IMetricsCollection {
 
         @Override
         public Map<String, Class<?>> getColumns(int nPlayersPerGame, Set<String> playerNames) {
-            Map<String, Class<?>> columns = new HashMap<>();
-            for (int p = 0; p < nPlayersPerGame; p++)
-                columns.put("Decisions-P" + p, Integer.class);
+            Map<String, Class<?>> columns = playerDecisionColumns(nPlayersPerGame);
             columns.put("Rounds", Integer.class);
             return columns;
         }
@@ -336,12 +348,7 @@ public class GameMetrics implements IMetricsCollection {
             // earlier ROUND_OVER in this game
             int round = e.state.getRoundCounter();
             int start = round == 0 ? 0 : roundStart;
-            int[] playerDecisions = new int[e.state.getNPlayers()];
-            for (Pair<Integer, Integer> record : actionSpaceRecord.subList(start, actionSpaceRecord.size()))
-                if (record.b > 1)
-                    playerDecisions[record.a]++;
-            for (int p = 0; p < playerDecisions.length; p++)
-                records.put("Decisions-P" + p, playerDecisions[p]);
+            recordPlayerDecisions(actionSpaceRecord.subList(start, actionSpaceRecord.size()), e.state.getNPlayers(), records);
             boolean unfinishedRound = start < actionSpaceRecord.size();
             records.put("Rounds", e.type == ROUND_OVER || unfinishedRound ? round + 1 : round);
             roundStart = actionSpaceRecord.size();

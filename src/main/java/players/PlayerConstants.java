@@ -1,7 +1,7 @@
 package players;
 
 /**
- * We have five distinct budgets to constrain MCTS:
+ * The budgets that constrain MCTS (other players may support only some of these):
  * - TIME is measured in milliseconds
  * - ITERATIONS is self-explanatory
  * - FM_CALLS limits the number if times the ForwardModel.next() function can be called

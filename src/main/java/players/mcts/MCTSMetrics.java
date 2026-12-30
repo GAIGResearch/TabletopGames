@@ -268,7 +268,7 @@ public class MCTSMetrics implements IMetricsCollection {
             cols.put("PlayerID", Integer.class);
             // 1 for the first decision searched in the game (or round, with BUDGET_ROUND_SECONDS or roundAllocation)
             cols.put("Decision", Integer.class);
-            cols.put("Planned", Integer.class);  // before any extension (ms, or iterations for BUDGET_ITERATIONS)
+            cols.put("Planned", Integer.class);  // before any extension (ms)
             cols.put("RoundPlanned", Integer.class);  // the round's allocation with roundAllocation (ms), otherwise 0
             cols.put("SearchMS", Double.class);
             cols.put("Iterations", Integer.class);
