@@ -25,8 +25,9 @@ public class LexyzForwardModel extends StandardForwardModel {
                     params.getCells().getFirst(), params.getCells().getLast()));
         state.scores = new int[state.getNPlayers()];
         state.drawDeck = new Deck<>("Draw deck", VisibilityMode.HIDDEN_TO_ALL);
-        state.drawDeck.add(LexyzUtils.deckForSeed(params.getRandomSeed(), params));
+        state.drawDeck.add(LexyzUtils.createDeck(params));
         state.revealed = new Deck<>("Revealed letters", VisibilityMode.VISIBLE_TO_ALL);
+        LexyzUtils.shuffleToAcceptableDeal(state.revealed, state.drawDeck, params, state.getRnd());
         state.revealed.add(state.drawDeck.draw());
     }
 

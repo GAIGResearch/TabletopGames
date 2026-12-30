@@ -142,7 +142,7 @@ public class LexyzRulesTest {
 
     @Test
     public void deckHasTheRightNumberOfEachLetter() {
-        char[] deck = letters(LexyzUtils.deckForSeed(42, params(5))).toCharArray();
+        char[] deck = letters(LexyzUtils.createDeck(params(5))).toCharArray();
         Arrays.sort(deck);
         char[] expected = "SSSSSEEEEEAAAAAOOOOOIIIIIRRRRLLLLTTTTNNNNDDDUUUPPPMMMCCYYHHGGBBKKFFWVZXJQ".toCharArray();
         Arrays.sort(expected);
@@ -202,8 +202,8 @@ public class LexyzRulesTest {
     }
 
     @Test
-    public void onlyTheLowerBitsOfTheSeedAreUsed() {
-        assertEquals(dealForSeed(42, 5), dealForSeed(42 + (1L << 32), 5));
+    public void dealIsSetByTheRandomSeed() {
+        assertEquals(dealForSeed(42, 5), dealForSeed(42, 5));
         assertNotEquals(dealForSeed(42, 5), dealForSeed(43, 5));
     }
 
