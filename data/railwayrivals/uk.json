@@ -1,0 +1,669 @@
+{
+ "name": "London & Liverpool",
+ "linesRun": "down",
+ "lines": [
+  {
+   "name": "A",
+   "first": 1,
+   "terrain": "...~~..~..~.^.^...^.^....^.^...~~."
+  },
+  {
+   "name": "B",
+   "first": 1,
+   "terrain": "..~.....~........^.^^..^....^.~~."
+  },
+  {
+   "name": "C",
+   "first": 1,
+   "terrain": ".........~..^....^.....^..^.^.~..."
+  },
+  {
+   "name": "D",
+   "first": 1,
+   "terrain": "..........^.......^^............."
+  },
+  {
+   "name": "E",
+   "first": 1,
+   "terrain": ".^..^^.......^^..^^^^.^.^..^.....^"
+  },
+  {
+   "name": "F",
+   "first": 1,
+   "terrain": "^..^.....^........^.^.....^....^."
+  },
+  {
+   "name": "G",
+   "first": 1,
+   "terrain": "^.^.^.........^^.....^........^..."
+  },
+  {
+   "name": "H",
+   "first": 1,
+   "terrain": ".^.^^.....^.^...............^...."
+  },
+  {
+   "name": "I",
+   "first": 1,
+   "terrain": "^...^................^......^^..^."
+  },
+  {
+   "name": "J",
+   "first": 1,
+   "terrain": ".^^.^...^^^.^...^.......^.^^...^."
+  },
+  {
+   "name": "K",
+   "first": 1,
+   "terrain": ".^^.^^^..^^^^^.^......^...^.^..^.."
+  },
+  {
+   "name": "L",
+   "first": 1,
+   "terrain": ".^.^.^^^^.^^...^.^^.....^...^..^."
+  },
+  {
+   "name": "M",
+   "first": 1,
+   "terrain": "^....^.^^...^^^.......^..^^^...^.."
+  },
+  {
+   "name": "N",
+   "first": 1,
+   "terrain": "^...^^.^^^^.^^....^.^...^.^...^^."
+  },
+  {
+   "name": "A",
+   "first": 41,
+   "terrain": ".^.........^....^.......^.^......."
+  },
+  {
+   "name": "B",
+   "first": 41,
+   "terrain": ".........^..^...^..............^^"
+  },
+  {
+   "name": "C",
+   "first": 41,
+   "terrain": "........^........^......^^^.....^."
+  },
+  {
+   "name": "D",
+   "first": 41,
+   "terrain": "..........^............^......^.."
+  },
+  {
+   "name": "E",
+   "first": 41,
+   "terrain": "............^...^....^^..^....^^.."
+  },
+  {
+   "name": "F",
+   "first": 41,
+   "terrain": ".................^.^......^.^.^.."
+  },
+  {
+   "name": "G",
+   "first": 41,
+   "terrain": "................^......^.....^...."
+  },
+  {
+   "name": "H",
+   "first": 41,
+   "terrain": "....~.........^^.........^.^....."
+  },
+  {
+   "name": "I",
+   "first": 41,
+   "terrain": ".^^.~............................."
+  },
+  {
+   "name": "J",
+   "first": 41,
+   "terrain": "....~^.....^^.^............^....."
+  },
+  {
+   "name": "K",
+   "first": 41,
+   "terrain": "....~..^......^.........^.^......."
+  },
+  {
+   "name": "L",
+   "first": 41,
+   "terrain": "....~..^^........................"
+  },
+  {
+   "name": "M",
+   "first": 41,
+   "terrain": ".....~...^^^..............^^......"
+  },
+  {
+   "name": "N",
+   "first": 41,
+   "terrain": "....~~........~................~."
+  }
+ ],
+ "countries": [],
+ "towns": [
+  {
+   "name": "Grimsby",
+   "hex": "M47",
+   "numbers": [
+    11
+   ],
+   "seaport": true
+  },
+  {
+   "name": "Hull",
+   "hex": "K44",
+   "numbers": [
+    12
+   ],
+   "seaport": true
+  },
+  {
+   "name": "Leeds",
+   "hex": "A43",
+   "numbers": [
+    13
+   ],
+   "seaport": false
+  },
+  {
+   "name": "York",
+   "hex": "E42",
+   "numbers": [
+    14
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Doncaster",
+   "hex": "D47",
+   "numbers": [
+    15
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Sheffield",
+   "hex": "A49",
+   "numbers": [
+    16
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Huddersfield",
+   "hex": "M5",
+   "numbers": [
+    21
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Bradford",
+   "hex": "M3",
+   "numbers": [
+    22
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Burnley",
+   "hex": "H3",
+   "numbers": [
+    23
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Bolton",
+   "hex": "F6",
+   "numbers": [
+    24
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Manchester",
+   "hex": "H7",
+   "numbers": [
+    25,
+    26
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Preston",
+   "hex": "D3",
+   "numbers": [
+    31
+   ],
+   "seaport": true
+  },
+  {
+   "name": "Stoke",
+   "hex": "I13",
+   "numbers": [
+    32
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Shrewsbury",
+   "hex": "D16",
+   "numbers": [
+    33
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Liverpool",
+   "hex": "B8",
+   "numbers": [
+    34,
+    35
+   ],
+   "seaport": true
+  },
+  {
+   "name": "Birkenhead",
+   "hex": "A9",
+   "numbers": [
+    36
+   ],
+   "seaport": true
+  },
+  {
+   "name": "Derby",
+   "hex": "A55",
+   "numbers": [
+    41
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Nottingham",
+   "hex": "D54",
+   "numbers": [
+    42
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Lincoln",
+   "hex": "J51",
+   "numbers": [
+    43
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Leicester",
+   "hex": "D59",
+   "numbers": [
+    44
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Coventry",
+   "hex": "A62",
+   "numbers": [
+    45
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Peterborough",
+   "hex": "K60",
+   "numbers": [
+    46
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Birmingham",
+   "hex": "K21",
+   "numbers": [
+    51,
+    52
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Wolverhampton",
+   "hex": "I19",
+   "numbers": [
+    53
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Newport",
+   "hex": "A31",
+   "numbers": [
+    54
+   ],
+   "seaport": true
+  },
+  {
+   "name": "Bristol",
+   "hex": "D32",
+   "numbers": [
+    55
+   ],
+   "seaport": true
+  },
+  {
+   "name": "Gloucester",
+   "hex": "H28",
+   "numbers": [
+    56
+   ],
+   "seaport": false
+  },
+  {
+   "name": "London",
+   "hex": "L72",
+   "numbers": [
+    61,
+    62,
+    63,
+    64
+   ],
+   "seaport": true
+  },
+  {
+   "name": "Cambridge",
+   "hex": "N64",
+   "numbers": [
+    65
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Oxford",
+   "hex": "B69",
+   "numbers": [
+    66
+   ],
+   "seaport": false
+  }
+ ],
+ "rivers": [
+  {
+   "name": "Ribble",
+   "sides": [
+    "C3-C4"
+   ]
+  },
+  {
+   "name": "Mersey",
+   "sides": [
+    "D9-D10",
+    "D9-E10",
+    "E9-E10",
+    "E9-F9",
+    "F8-F9",
+    "F8-G9",
+    "F8-G8",
+    "F7-G8",
+    "G7-G8"
+   ]
+  },
+  {
+   "name": "Ouse",
+   "sides": [
+    "E43-F42",
+    "E43-F43",
+    "E44-F43",
+    "F43-F44",
+    "F44-G44",
+    "G44-G45",
+    "G45-H44",
+    "F44-G45",
+    "F44-F45",
+    "E45-F45",
+    "E45-E46",
+    "D45-E45"
+   ]
+  },
+  {
+   "name": "Don",
+   "sides": [
+    "G45-G46",
+    "F45-G46",
+    "F45-F46",
+    "E46-F46",
+    "E46-E47",
+    "D46-E47"
+   ]
+  },
+  {
+   "name": "Trent",
+   "sides": [
+    "H46-I46",
+    "H46-I47",
+    "H47-I47",
+    "H47-I48",
+    "H47-H48",
+    "G48-H48",
+    "G49-H48",
+    "G49-H49",
+    "G50-H49",
+    "G50-H50"
+   ]
+  },
+  {
+   "name": "Nene",
+   "sides": [
+    "L59-L60",
+    "L59-M60",
+    "M59-M60",
+    "M59-N59",
+    "N58-N59"
+   ]
+  },
+  {
+   "name": "Thames",
+   "sides": [
+    "G73-H72",
+    "H72-H73",
+    "H72-I73",
+    "I72-I73",
+    "I73-J72",
+    "J72-J73",
+    "J73-K73",
+    "K73-K74",
+    "K73-L73",
+    "L72-L73",
+    "L72-M73",
+    "M72-M73"
+   ]
+  },
+  {
+   "name": "Severn",
+   "sides": [
+    "H24-I24",
+    "H24-I25",
+    "H25-I25",
+    "H25-I26",
+    "H26-I26",
+    "H26-I27",
+    "H26-H27",
+    "G27-H27",
+    "G28-H27",
+    "G28-H28",
+    "G28-G29",
+    "F28-G29",
+    "F29-G29",
+    "F29-G30",
+    "F29-F30",
+    "E30-F29",
+    "E29-E30",
+    "D29-E30",
+    "D30-E30",
+    "D30-E31",
+    "D30-D31"
+   ]
+  },
+  {
+   "name": "Avon",
+   "sides": [
+    "C32-D31"
+   ]
+  }
+ ],
+ "water": [],
+ "specialBuilds": [
+  {
+   "name": "Mersey Tunnel",
+   "side": "A9-B8",
+   "cost": 5
+  }
+ ],
+ "ferries": [],
+ "starts": [
+  {
+   "name": "Seaports",
+   "hexes": [
+    "M47",
+    "K44",
+    "D3",
+    "A9",
+    "A31",
+    "D32",
+    "L72"
+   ]
+  }
+ ],
+ "specialRuns": [
+  {
+   "number": 1,
+   "name": "Southern England",
+   "hexes": [
+    "L72",
+    "D32",
+    "C34",
+    "E34",
+    "G34",
+    "I34",
+    "K34",
+    "M34",
+    "A74",
+    "C74",
+    "E74",
+    "G74",
+    "I74",
+    "K74"
+   ]
+  },
+  {
+   "number": 2,
+   "name": "East Anglia",
+   "hexes": [
+    "L72",
+    "N56",
+    "N57",
+    "N58",
+    "N59",
+    "N60",
+    "N61",
+    "N62",
+    "N63",
+    "N64",
+    "N65",
+    "N66",
+    "N67",
+    "N68",
+    "N69",
+    "N70",
+    "N71"
+   ]
+  },
+  {
+   "number": 3,
+   "name": "the North",
+   "hexes": [
+    "E42",
+    "D3",
+    "C1",
+    "E1",
+    "G1",
+    "I1",
+    "K1",
+    "M1",
+    "A41",
+    "C41",
+    "E41",
+    "G41",
+    "I41",
+    "K41",
+    "M41"
+   ]
+  },
+  {
+   "number": 4,
+   "name": "the North",
+   "hexes": [
+    "E42",
+    "D3",
+    "C1",
+    "E1",
+    "G1",
+    "I1",
+    "K1",
+    "M1",
+    "A41",
+    "C41",
+    "E41",
+    "G41",
+    "I41",
+    "K41",
+    "M41"
+   ]
+  },
+  {
+   "number": 5,
+   "name": "Wales",
+   "hexes": [
+    "A12",
+    "A13",
+    "A14",
+    "A15",
+    "A16",
+    "A17",
+    "A18",
+    "A19",
+    "A20",
+    "A21",
+    "A22",
+    "A23",
+    "A24",
+    "A25",
+    "A26",
+    "A27",
+    "A28",
+    "A29",
+    "A30",
+    "A31"
+   ]
+  },
+  {
+   "number": 6,
+   "name": "any seaport",
+   "hexes": [
+    "M47",
+    "K44",
+    "D3",
+    "B8",
+    "A9",
+    "A31",
+    "D32",
+    "L72"
+   ]
+  }
+ ]
+}

@@ -68,6 +68,10 @@ import games.scotlandyard.ScotlandYardForwardModel;
 import games.scotlandyard.ScotlandYardGameState;
 import games.scotlandyard.ScotlandYardParameters;
 import games.scotlandyard.gui.ScotlandYardGUIManager;
+import games.railwayrivals.RailwayRivalsForwardModel;
+import games.railwayrivals.RailwayRivalsGameState;
+import games.railwayrivals.RailwayRivalsParameters;
+import games.railwayrivals.gui.RailwayRivalsGUIManager;
 import games.scopa.ScopaForwardModel;
 import games.scopa.ScopaGameState;
 import games.scopa.ScopaParameters;
@@ -582,6 +586,10 @@ public enum GameType {
             Arrays.asList(PointToPointMovement, Cooperative, HandManagement),
             ScotlandYardGameState.class, ScotlandYardForwardModel.class, ScotlandYardParameters.class,
             ScotlandYardGUIManager.class),
+    RailwayRivals(3, 6, Arrays.asList(Trains, Strategy, Dice, Economic),
+            Arrays.asList(NetworkAndRouteBuilding, DiceRolling, Race),
+            RailwayRivalsGameState.class, RailwayRivalsForwardModel.class, RailwayRivalsParameters.class,
+            RailwayRivalsGUIManager.class),
     Lexyz(1, 2, List.of(Simple, Abstract), List.of(TilePlacement, PatternBuilding),
             LexyzGameState.class, LexyzForwardModel.class, LexyzParameters.class, LexyzGUIManager.class);
 

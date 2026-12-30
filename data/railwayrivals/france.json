@@ -1,0 +1,875 @@
+{
+ "name": "France",
+ "linesRun": "across",
+ "lines": [
+  {
+   "name": "A",
+   "first": 0,
+   "terrain": "~EEEEEEEEEEEEEEE~~~~BBBBBNGGGGGGG"
+  },
+  {
+   "name": "B",
+   "first": 0,
+   "terrain": "EEEEEEEEEEEEEEE~~.BBBBBBBNGGGGGGG"
+  },
+  {
+   "name": "C",
+   "first": 0,
+   "terrain": "EEEEEEEEEEEEEE~~...BBBBBBBBGGGGGG"
+  },
+  {
+   "name": "D",
+   "first": 0,
+   "terrain": "EEE~~EE~~~~~~~~.....BBBBBBBGGGGGG"
+  },
+  {
+   "name": "E",
+   "first": 0,
+   "terrain": "~~E~~~~~~~~~~~~..^....BBBBBGGGGGG"
+  },
+  {
+   "name": "F",
+   "first": 0,
+   "terrain": "~~~~~~~~~~~~~~.......^B.BBLGGGGGG"
+  },
+  {
+   "name": "G",
+   "first": 0,
+   "terrain": "~~~~~~~~~~~~~.......^...BBLLGGGGG"
+  },
+  {
+   "name": "H",
+   "first": 0,
+   "terrain": "~~~~~~...~~~...^.....^..BBLLGGGGG"
+  },
+  {
+   "name": "I",
+   "first": 0,
+   "terrain": "~~~~~~~..~~~..............^.GGGGG"
+  },
+  {
+   "name": "J",
+   "first": 0,
+   "terrain": "~~~~~~~..~~~~......^^..^.^..^GGGG"
+  },
+  {
+   "name": "K",
+   "first": 0,
+   "terrain": "~~~~~~~~...........^....^.^...^^."
+  },
+  {
+   "name": "L",
+   "first": 0,
+   "terrain": "....~~~.^....^^.....^.^..^...^..G"
+  },
+  {
+   "name": "M",
+   "first": 0,
+   "terrain": "..^^......^.............^.^..^^.G"
+  },
+  {
+   "name": "N",
+   "first": 0,
+   "terrain": "...^^...^.^.^^........^.^^...^.GG"
+  },
+  {
+   "name": "O",
+   "first": 0,
+   "terrain": "..^^.^.....^........^....^.^.^..G"
+  },
+  {
+   "name": "P",
+   "first": 0,
+   "terrain": "~..^.........^.^......^.^...^^.GG"
+  },
+  {
+   "name": "Q",
+   "first": 0,
+   "terrain": "~~~....^...........^^..^^.......G"
+  },
+  {
+   "name": "R",
+   "first": 0,
+   "terrain": "~~~~~................^^^...^.^CCC"
+  },
+  {
+   "name": "S",
+   "first": 0,
+   "terrain": "~~~~~............^^.^^^......^CCC"
+  },
+  {
+   "name": "T",
+   "first": 0,
+   "terrain": "~~~~~...^...........^.^^...^^CCCC"
+  },
+  {
+   "name": "U",
+   "first": 0,
+   "terrain": "~~~~~~.........^.......^....^CCCC"
+  },
+  {
+   "name": "V",
+   "first": 0,
+   "terrain": "~~~~~....^...^....^...^...^^CCCCC"
+  },
+  {
+   "name": "W",
+   "first": 0,
+   "terrain": "~~~~~~.....^....^...^^.^..^^CCCCC"
+  },
+  {
+   "name": "X",
+   "first": 0,
+   "terrain": "~~~~~~~..............^.^..^C.^CCC"
+  },
+  {
+   "name": "Y",
+   "first": 0,
+   "terrain": "~~~~~~~~.....^^.^.^^...^..^.^.^CC"
+  },
+  {
+   "name": "Z",
+   "first": 0,
+   "terrain": "~~~~~~~.........^.^.^.^....^^^III"
+  },
+  {
+   "name": "AA",
+   "first": 0,
+   "terrain": "~~~~~~~.....^^..^.^^.^.^..^..^^II"
+  },
+  {
+   "name": "AB",
+   "first": 0,
+   "terrain": "~~~~~~~.......^..^^.^.^..^.^.^III"
+  },
+  {
+   "name": "AC",
+   "first": 0,
+   "terrain": "~~~~~~~.........^^^..^.^....^^III"
+  },
+  {
+   "name": "AD",
+   "first": 0,
+   "terrain": "~~~~~~~......^.....^.^^..^^^^^^II"
+  },
+  {
+   "name": "AE",
+   "first": 0,
+   "terrain": "~~~~~~~......^^^^^^.^..^...^.^^II"
+  },
+  {
+   "name": "AF",
+   "first": 0,
+   "terrain": "~~~~~~~..........^^^^.^..^^.^^^II"
+  },
+  {
+   "name": "AG",
+   "first": 0,
+   "terrain": "~~~~~~~......^.^..^.^^^^..^.^^^^^"
+  },
+  {
+   "name": "AH",
+   "first": 0,
+   "terrain": "~~~~~~~........^.^^.^^.^..^..^.^I"
+  },
+  {
+   "name": "AI",
+   "first": 0,
+   "terrain": "~~~~~~~....^......^.^^......^^^.I"
+  },
+  {
+   "name": "AJ",
+   "first": 0,
+   "terrain": "~~~~~~...^..^..^^^^......^^^.^.~~"
+  },
+  {
+   "name": "AK",
+   "first": 0,
+   "terrain": "SSSS~~....^.^^.............^^..~~"
+  },
+  {
+   "name": "AL",
+   "first": 0,
+   "terrain": "SSSSSS^^^.....^.^^^.~~~~~~...^~~~"
+  },
+  {
+   "name": "AM",
+   "first": 0,
+   "terrain": "SSSSSSSSS^^^^^^^^^..~~~~~~~~~~~~~"
+  },
+  {
+   "name": "AN",
+   "first": 0,
+   "terrain": "SSSSSSSSSS^^^SSA.^.~~~~~~~~~~~~~~"
+  },
+  {
+   "name": "AO",
+   "first": 0,
+   "terrain": "SSSSSSSSSSSSSSSSSSSS~~~~~~~~~~~~~"
+  },
+  {
+   "name": "AP",
+   "first": 0,
+   "terrain": "SSSSSSSSSSSSSSSSSSS~~~~~~~~~~~~~~"
+  }
+ ],
+ "countries": [
+  {
+   "code": "E",
+   "name": "England"
+  },
+  {
+   "code": "B",
+   "name": "Belgium"
+  },
+  {
+   "code": "L",
+   "name": "Luxemburg"
+  },
+  {
+   "code": "N",
+   "name": "Netherlands"
+  },
+  {
+   "code": "G",
+   "name": "West Germany"
+  },
+  {
+   "code": "C",
+   "name": "Switzerland"
+  },
+  {
+   "code": "I",
+   "name": "Italy"
+  },
+  {
+   "code": "S",
+   "name": "Spain"
+  },
+  {
+   "code": "A",
+   "name": "Andorra"
+  }
+ ],
+ "towns": [
+  {
+   "name": "Paris",
+   "hex": "L17",
+   "numbers": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Rouen",
+   "hex": "J14",
+   "numbers": [
+    15
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Le Havre",
+   "hex": "I12",
+   "numbers": [
+    16
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Brest",
+   "hex": "M0",
+   "numbers": [
+    21
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Cherbourg",
+   "hex": "H7",
+   "numbers": [
+    22
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Rennes",
+   "hex": "O7",
+   "numbers": [
+    23
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Nantes",
+   "hex": "S7",
+   "numbers": [
+    24
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Orleans",
+   "hex": "Q16",
+   "numbers": [
+    25
+   ],
+   "seaport": false
+  },
+  {
+   "name": "La Rochelle",
+   "hex": "X7",
+   "numbers": [
+    26
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Amiens",
+   "hex": "G17",
+   "numbers": [
+    31
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Dunkerque",
+   "hex": "B17",
+   "numbers": [
+    32
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Lille",
+   "hex": "D19",
+   "numbers": [
+    33
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Reims",
+   "hex": "J21",
+   "numbers": [
+    34
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Metz",
+   "hex": "K27",
+   "numbers": [
+    35
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Nancy",
+   "hex": "M27",
+   "numbers": [
+    36
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Strasbourg",
+   "hex": "M31",
+   "numbers": [
+    41
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Mulhouse",
+   "hex": "P30",
+   "numbers": [
+    42
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Dijon",
+   "hex": "S24",
+   "numbers": [
+    43
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Lyon",
+   "hex": "Z24",
+   "numbers": [
+    44,
+    45
+   ],
+   "seaport": false
+  },
+  {
+   "name": "St Etienne",
+   "hex": "AA22",
+   "numbers": [
+    46
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Clermont Ferrand",
+   "hex": "Z19",
+   "numbers": [
+    51
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Limoges",
+   "hex": "Z14",
+   "numbers": [
+    52
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Toulouse",
+   "hex": "AJ14",
+   "numbers": [
+    53
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Bordeaux",
+   "hex": "AE9",
+   "numbers": [
+    54
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Bayonne",
+   "hex": "AK7",
+   "numbers": [
+    55
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Lourdes",
+   "hex": "AL10",
+   "numbers": [
+    56
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Grenoble",
+   "hex": "AB26",
+   "numbers": [
+    61
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Montpellier",
+   "hex": "AJ21",
+   "numbers": [
+    62
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Marseille",
+   "hex": "AK26",
+   "numbers": [
+    63,
+    64
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Toulon",
+   "hex": "AL27",
+   "numbers": [
+    65
+   ],
+   "seaport": false
+  },
+  {
+   "name": "Nice",
+   "hex": "AI31",
+   "numbers": [
+    66
+   ],
+   "seaport": false
+  }
+ ],
+ "rivers": [
+  {
+   "name": "Somme",
+   "sides": [
+    "F14-F15",
+    "F15-G15",
+    "F15-G16",
+    "F16-G16"
+   ]
+  },
+  {
+   "name": "Seine",
+   "sides": [
+    "J14-K14",
+    "J14-K15",
+    "J15-K15",
+    "J15-K16",
+    "J16-K16",
+    "K16-K17",
+    "K17-L16"
+   ]
+  },
+  {
+   "name": "Meuse",
+   "sides": [
+    "E24-F23",
+    "F23-F24",
+    "F23-G24",
+    "G23-G24",
+    "G23-H23",
+    "H22-H23",
+    "H23-I23",
+    "I23-I24"
+   ]
+  },
+  {
+   "name": "Moselle",
+   "sides": [
+    "I27-I28",
+    "I27-J27",
+    "J26-J27"
+   ]
+  },
+  {
+   "name": "Rhine",
+   "sides": [
+    "K32-L32",
+    "L31-L32",
+    "L31-M32",
+    "M31-M32",
+    "M31-N31",
+    "N30-N31",
+    "N31-O31",
+    "O31-O32",
+    "O31-P31",
+    "P30-P31",
+    "P31-Q31",
+    "Q31-Q32"
+   ]
+  },
+  {
+   "name": "Loire",
+   "sides": [
+    "S7-T7",
+    "S8-T7",
+    "S8-T8",
+    "S8-S9",
+    "R8-S9",
+    "R9-S9",
+    "R9-S10",
+    "R10-S10",
+    "S10-S11",
+    "S11-T10",
+    "S11-T11",
+    "S12-T11",
+    "S12-T12",
+    "S12-S13",
+    "R12-S13",
+    "R13-S13",
+    "R13-S14",
+    "R14-S14",
+    "R14-S15",
+    "R14-R15",
+    "Q15-R15"
+   ]
+  },
+  {
+   "name": "Garonne",
+   "sides": [
+    "AD9-AE9",
+    "AE9-AE10",
+    "AE10-AF9",
+    "AF9-AF10",
+    "AF10-AG10",
+    "AF10-AG11",
+    "AF11-AG11",
+    "AG11-AG12",
+    "AG12-AH11",
+    "AH11-AH12",
+    "AH12-AI12",
+    "AH12-AI13",
+    "AH13-AI13",
+    "AI13-AI14",
+    "AI14-AJ13"
+   ]
+  },
+  {
+   "name": "Rhone",
+   "sides": [
+    "AA24-AA25",
+    "AA24-AB24",
+    "AB23-AB24",
+    "AB24-AC24",
+    "AC24-AC25",
+    "AC24-AD24",
+    "AD23-AD24",
+    "AD24-AE24",
+    "AE24-AE25",
+    "AE24-AF24",
+    "AF23-AF24",
+    "AF24-AG24",
+    "AG24-AG25",
+    "AG25-AH24",
+    "AH24-AH25",
+    "AH24-AI25",
+    "AI24-AI25",
+    "AI24-AJ24",
+    "AJ23-AJ24",
+    "AJ23-AK24",
+    "AK23-AK24"
+   ]
+  }
+ ],
+ "water": [
+  {
+   "name": "Brest harbour",
+   "sides": [
+    "M0-N0",
+    "M1-N0",
+    "N0-O0"
+   ]
+  },
+  {
+   "name": "Seine estuary",
+   "sides": [
+    "I13-J13",
+    "I14-J13",
+    "J13-J14"
+   ]
+  },
+  {
+   "name": "Seudre",
+   "sides": [
+    "Y8-Z7",
+    "Z7-Z8",
+    "Z8-AA8"
+   ]
+  },
+  {
+   "name": "Gironde",
+   "sides": [
+    "Z7-AA7",
+    "AA7-AA8",
+    "AA8-AB7",
+    "AB7-AB8",
+    "AB8-AC8",
+    "AC8-AC9",
+    "AC9-AD8",
+    "AD8-AD9"
+   ]
+  },
+  {
+   "name": "Lake Geneva",
+   "sides": [
+    "W28-X28",
+    "W29-X28",
+    "W29-X29",
+    "W30-X29"
+   ]
+  },
+  {
+   "name": "Somme estuary",
+   "sides": [
+    "E15-F14"
+   ]
+  },
+  {
+   "name": "Loire estuary",
+   "sides": [
+    "S5-T5",
+    "S6-T5",
+    "S6-T6",
+    "S7-T6"
+   ]
+  },
+  {
+   "name": "Rhone estuary",
+   "sides": [
+    "AJ24-AK24",
+    "AK24-AK25"
+   ]
+  }
+ ],
+ "specialBuilds": [],
+ "ferries": [
+  {
+   "foreignPort": "Southampton",
+   "foreignHex": "C7",
+   "homePort": "Cherbourg",
+   "homeHex": "H7"
+  },
+  {
+   "foreignPort": "Southampton",
+   "foreignHex": "C7",
+   "homePort": "Le Havre",
+   "homeHex": "I12"
+  },
+  {
+   "foreignPort": "Newhaven",
+   "foreignHex": "C12",
+   "homePort": "Dieppe",
+   "homeHex": "G14"
+  },
+  {
+   "foreignPort": "Folkestone",
+   "foreignHex": "B14",
+   "homePort": "Boulogne",
+   "homeHex": "D15"
+  },
+  {
+   "foreignPort": "Dover",
+   "foreignHex": "B14",
+   "homePort": "Calais",
+   "homeHex": "C16"
+  },
+  {
+   "foreignPort": "Dover",
+   "foreignHex": "B14",
+   "homePort": "Dunkerque",
+   "homeHex": "B17"
+  }
+ ],
+ "starts": [
+  {
+   "name": "Six cities",
+   "hexes": [
+    "M0",
+    "X7",
+    "M31",
+    "AE9",
+    "AJ21",
+    "AK26"
+   ]
+  },
+  {
+   "name": "Paris",
+   "hexes": [
+    "L17"
+   ]
+  }
+ ],
+ "specialRuns": [
+  {
+   "number": 1,
+   "name": "England",
+   "hexes": [
+    "B14",
+    "C12",
+    "C7"
+   ]
+  },
+  {
+   "number": 2,
+   "name": "Belgium/Luxemburg",
+   "hexes": [
+    "B18",
+    "C19",
+    "C20",
+    "D20",
+    "D21",
+    "E22",
+    "E23",
+    "E24",
+    "F22",
+    "F24",
+    "G24",
+    "H24",
+    "H25",
+    "H26",
+    "H27"
+   ]
+  },
+  {
+   "number": 3,
+   "name": "West Germany",
+   "hexes": [
+    "I28",
+    "I29",
+    "J29",
+    "J30",
+    "J31",
+    "J32",
+    "L32",
+    "M32",
+    "N31",
+    "O32",
+    "P31",
+    "Q32"
+   ]
+  },
+  {
+   "number": 4,
+   "name": "Switzerland",
+   "hexes": [
+    "R30",
+    "R31",
+    "S30",
+    "T29",
+    "U29",
+    "V28",
+    "W28",
+    "X27",
+    "X30",
+    "Y31"
+   ]
+  },
+  {
+   "number": 5,
+   "name": "Italy",
+   "hexes": [
+    "Z30",
+    "AA31",
+    "AB30",
+    "AC30",
+    "AC31",
+    "AD31",
+    "AE31",
+    "AF31",
+    "AF32",
+    "AH32",
+    "AI32"
+   ]
+  },
+  {
+   "number": 6,
+   "name": "Spain",
+   "hexes": [
+    "AL5",
+    "AM6",
+    "AM7",
+    "AM8",
+    "AN8",
+    "AN9",
+    "AN13",
+    "AN14",
+    "AO10",
+    "AO11",
+    "AO12",
+    "AO13",
+    "AO16",
+    "AO17",
+    "AO18",
+    "AO19"
+   ]
+  }
+ ]
+}

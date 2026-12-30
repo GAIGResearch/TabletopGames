@@ -11,6 +11,7 @@ import games.golfsix.GolfSixParameters;
 import games.klaverjassen.KlaverjassenParameters;
 import games.hareandtortoise.HareAndTortoiseParameters;
 import games.monopoly.MonopolyParameters;
+import games.railwayrivals.RailwayRivalsParameters;
 import games.risk.RiskParameters;
 import games.diplomacy.DiplomacyParadoxRule;
 import games.diplomacy.DiplomacyParameters;
@@ -628,5 +629,19 @@ public class ForwardModelTestsWithMCTS {
         params.setParameterValue("voluntarySurfacing", true);
         params.setParameterValue("cutOff", true);
         new ForwardModelTester(params, "game=ScotlandYard", "nGames=1", "nPlayers=3", "agent=json\\players\\mcts.json");
+    }
+
+    @Test
+    public void testRailwayRivals() {
+        // short games, as a railway takes many decisions to build
+        RailwayRivalsParameters shortGame = new RailwayRivalsParameters();
+        shortGame.setParameterValue("maxBuildingRounds", 10);
+        new ForwardModelTester(shortGame, "game=RailwayRivals", "nGames=1", "nPlayers=3", "agent=json\\players\\mcts.json");
+        RailwayRivalsParameters params = new RailwayRivalsParameters();
+        params.setParameterValue("mapFile", "data/railwayrivals/france.json");
+        params.setParameterValue("startOption", 1);
+        params.setParameterValue("minCostForSavings", 1);
+        params.setParameterValue("maxBuildingRounds", 30);
+        new ForwardModelTester(params, "game=RailwayRivals", "nGames=1", "nPlayers=4", "agent=json\\players\\mcts.json");
     }
 }

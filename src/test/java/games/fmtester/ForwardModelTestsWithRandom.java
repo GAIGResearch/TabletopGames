@@ -11,6 +11,7 @@ import games.golfsix.GolfSixParameters;
 import games.klaverjassen.KlaverjassenParameters;
 import games.hareandtortoise.HareAndTortoiseParameters;
 import games.monopoly.MonopolyParameters;
+import games.railwayrivals.RailwayRivalsParameters;
 import games.risk.RiskParameters;
 import games.diplomacy.DiplomacyParadoxRule;
 import games.diplomacy.DiplomacyParameters;
@@ -599,5 +600,18 @@ public class ForwardModelTestsWithRandom {
         params.setParameterValue("voluntarySurfacing", true);
         params.setParameterValue("cutOff", true);
         new ForwardModelTester(params, "game=ScotlandYard", "nGames=3", "nPlayers=3");
+    }
+
+    @Test
+    public void testRailwayRivals() {
+        new ForwardModelTester("game=RailwayRivals", "nGames=1", "nPlayers=3");
+        new ForwardModelTester("game=RailwayRivals", "nGames=1", "nPlayers=6");
+        // France, from Paris, with savings used for any track, so that there are more races
+        RailwayRivalsParameters params = new RailwayRivalsParameters();
+        params.setParameterValue("mapFile", "data/railwayrivals/france.json");
+        params.setParameterValue("startOption", 1);
+        params.setParameterValue("minCostForSavings", 1);
+        params.setParameterValue("maxBuildingRounds", 150);
+        new ForwardModelTester(params, "game=RailwayRivals", "nGames=1", "nPlayers=4");
     }
 }
