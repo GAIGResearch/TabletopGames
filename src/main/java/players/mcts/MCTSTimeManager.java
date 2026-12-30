@@ -1,9 +1,7 @@
 package players.mcts;
 
 import core.AbstractGameState;
-import core.actions.AbstractAction;
 import utilities.ChessClock;
-import utilities.Utils;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,6 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 import static players.PlayerConstants.*;
 import static players.mcts.MCTSEnums.SelectionPolicy.SIMPLE;
@@ -39,7 +38,7 @@ import static players.mcts.MCTSEnums.TreePolicy.*;
  * earlyStopP = 1.</li>
  * </ul>
  * These are as in the paper for a ROBUST selectionPolicy. With SIMPLE, CLOSE and STOP instead test whether the
- * highest-valued action stays ahead (see leaderSettled()): CLOSE continues the search while we have less than
+ * highest-valued action stays ahead (see RootStatistics.leaderSettled()): CLOSE continues the search while we have less than
  * closeConfidence that it is truly the best, and STOP stops it once we have stopConfidence that it is still ahead
  * after earlyStopP times the remaining iterations.
  * <p>
@@ -72,10 +71,12 @@ public class MCTSTimeManager {
     // moving average of the time charged to a decision outside its search (milliseconds)
     private double overheadMillis;
 
+    // BEHIND, UNST and CLOSE, in the order they are tried
+    private final List<ExtensionRule> extensionRules;
+
     // Statistics on the current (or last) decision
     private long plannedBudget;
     private long clockAtStart;
-    private int behindDone, unstableDone, closeDone;
     private boolean stoppedEarly;
 
     public MCTSTimeManager(MCTSParams params) {
@@ -86,6 +87,10 @@ public class MCTSTimeManager {
         if (!params.roundTable.isEmpty() && !params.roundTable.equals(DEFAULT_TABLE))
             roundTable = loadDecisionTable(params.roundTable);
         clock = fullClock();
+        extensionRules = List.of(
+                new ExtensionRule(params.behindLoops, params.behindFactor, s -> s.winRate() < params.behindThreshold),
+                new ExtensionRule(params.unstableLoops, params.unstableFactor, s -> !s.mostVisited().equals(s.highestValued())),
+                new ExtensionRule(params.closeLoops, params.closeFactor, this::isClose));
     }
 
     private ChessClock fullClock() {
@@ -228,7 +233,7 @@ public class MCTSTimeManager {
                 roundBudget = allocateRound(clockAtRoundStart);
             }
         }
-        behindDone = unstableDone = closeDone = 0;
+        extensionRules.forEach(rule -> rule.used = 0);
         stoppedEarly = false;
         clockAtStart = clock.remainingMillis();
         clock.start();
@@ -291,14 +296,13 @@ public class MCTSTimeManager {
      * stopConfidence.
      */
     public boolean bestActionSettled(SingleTreeNode root, double remainingIterations) {
-        SingleTreeNode decisionRoot = root.decisionRoot();
-        List<AbstractAction> actions = rootActions(decisionRoot);
+        RootStatistics statistics = new RootStatistics(root);
+        double horizon = params.earlyStopP * remainingIterations;
         if (params.selectionPolicy == SIMPLE) {
-            stoppedEarly = leaderSettled(decisionRoot, actions, params.earlyStopP * remainingIterations,
-                    params.stopConfidence);
+            stoppedEarly = statistics.leaderSettled(horizon, params.stopConfidence);
         } else {
-            int[] topTwo = topTwoVisits(decisionRoot, actions);
-            stoppedEarly = topTwo[0] - topTwo[1] > params.earlyStopP * remainingIterations;
+            int[] topTwo = statistics.topTwoVisits();
+            stoppedEarly = topTwo[0] - topTwo[1] > horizon;
         }
         return stoppedEarly;
     }
@@ -309,159 +313,44 @@ public class MCTSTimeManager {
      * @return the time of the extension in milliseconds, or 0 for none
      */
     public long extension(SingleTreeNode root) {
-        SingleTreeNode decisionRoot = root.decisionRoot();
-        List<AbstractAction> actions = rootActions(decisionRoot);
-        AbstractAction mostVisited = mostVisited(decisionRoot, actions);
-        if (mostVisited == null || actions.size() < 2)
+        RootStatistics statistics = new RootStatistics(root);
+        if (statistics.actions().size() < 2 || statistics.mostVisited() == null)
             return 0;
-        double factor;
-        if (behindDone < params.behindLoops && winRate(decisionRoot, decisionRoot.bestAction()) < params.behindThreshold) {
-            behindDone++;
-            factor = params.behindFactor;
-        } else if (unstableDone < params.unstableLoops && !mostVisited.equals(highestValued(decisionRoot, actions))) {
-            unstableDone++;
-            factor = params.unstableFactor;
-        } else if (closeDone < params.closeLoops && isClose(decisionRoot, actions)) {
-            closeDone++;
-            factor = params.closeFactor;
-        } else {
-            return 0;
-        }
-        long budget = (long) (factor * plannedBudget);
-        long available = availableMillis(clock.remainingMillis());
-        budget = Math.min(budget, available);
-        return budget < params.minMoveTimeMS ? 0 : budget;
-    }
-
-    /**
-     * @return the root actions that bestAction() chooses between (when the tree policy is not EXP3 or regret matching)
-     */
-    static List<AbstractAction> rootActions(SingleTreeNode root) {
-        return root.actionsToConsider(root.getActionsFromOpenLoopState());
-    }
-
-    /**
-     * Unlike bestAction(), this is the most-visited action whatever the selection policy, with no noise to break
-     * ties, as UNST compares it with the highest-valued action
-     *
-     * @return the most-visited of the actions (the first of any tied), or null if none has been visited
-     */
-    static AbstractAction mostVisited(SingleTreeNode root, List<AbstractAction> actions) {
-        AbstractAction best = null;
-        int bestVisits = 0;
-        for (AbstractAction action : actions) {
-            int visits = root.actionVisits(action);
-            if (visits > bestVisits) {
-                bestVisits = visits;
-                best = action;
+        for (ExtensionRule rule : extensionRules) {
+            if (rule.applies(statistics)) {
+                rule.used++;
+                long extension = (long) Math.min(rule.factor * plannedBudget, availableMillis(clock.remainingMillis()));
+                return extension < params.minMoveTimeMS ? 0 : extension;
             }
         }
-        return best;
+        return 0;
     }
 
-    /**
-     * @return the visit counts of the most-visited and second-most-visited of the actions (0 if there are none)
-     */
-    static int[] topTwoVisits(SingleTreeNode root, List<AbstractAction> actions) {
-        int first = 0, second = 0;
-        for (AbstractAction action : actions) {
-            int visits = root.actionVisits(action);
-            if (visits > first) {
-                second = first;
-                first = visits;
-            } else if (visits > second) {
-                second = visits;
-            }
-        }
-        return new int[]{first, second};
-    }
-
-    /**
-     * @return the mean value to the decision player of the action, or NaN if it has not been visited
-     */
-    static double meanValue(SingleTreeNode root, AbstractAction action) {
-        ActionStats stats = root.getActionStats(action);
-        if (stats == null || stats.nVisits == 0)
-            return Double.NaN;
-        return stats.totValue[root.decisionPlayer] / stats.nVisits;
-    }
-
-    /**
-     * The mean value of the action rescaled to [0, 1], so with rewards of -1, 0 and 1 a draw counts as half a win
-     */
-    double winRate(SingleTreeNode root, AbstractAction action) {
-        // the range of rewards seen in the search (as used to normalise UCB), or else the heuristic's range
-        double min = root.lowReward, max = root.highReward;
-        if (!(max > min)) {
-            min = params.heuristic.minValue();
-            max = params.heuristic.maxValue();
-        }
-        return (meanValue(root, action) - min) / (max - min);
-    }
-
-    static AbstractAction highestValued(SingleTreeNode root, List<AbstractAction> actions) {
-        AbstractAction best = null;
-        double bestValue = Double.NEGATIVE_INFINITY;
-        for (AbstractAction action : actions) {
-            double value = meanValue(root, action);
-            if (value > bestValue) {
-                bestValue = value;
-                best = action;
-            }
-        }
-        return best;
-    }
-
-    private boolean isClose(SingleTreeNode root, List<AbstractAction> actions) {
+    private boolean isClose(RootStatistics statistics) {
         if (params.selectionPolicy == SIMPLE)
-            return !leaderSettled(root, actions, Double.POSITIVE_INFINITY, params.closeConfidence);
-        int[] topTwo = topTwoVisits(root, actions);
+            return !statistics.leaderSettled(Double.POSITIVE_INFINITY, params.closeConfidence);
+        int[] topTwo = statistics.topTwoVisits();
         return topTwo[0] - topTwo[1] < params.closeThreshold * topTwo[0];
     }
 
     /**
-     * For SIMPLE: whether the highest-valued action stays ahead of every other visited action after horizon more
-     * iterations, with the given confidence (1 - alpha). Each action is projected to keep its share of the visits.
-     * With an infinite horizon this is the confidence that the highest-valued action is truly the best.
-     * <p>
-     * Each other action is compared with a z-test on the difference of the means, with the Sidak correction for
-     * the number of comparisons. Unvisited actions are not considered. A difference with no variance (for example
-     * between two actions with one visit each) is settled if the highest-valued action is strictly ahead.
+     * Continues a search for factor times its planned budget while the condition holds, up to maxLoops times
      */
-    static boolean leaderSettled(SingleTreeNode root, List<AbstractAction> actions, double horizon,
-                                 double confidence) {
-        List<AbstractAction> visited = actions.stream().filter(a -> root.actionVisits(a) > 0).toList();
-        if (visited.size() < 2)
-            return true;
-        AbstractAction leader = highestValued(root, visited);
-        int totalVisits = visited.stream().mapToInt(root::actionVisits).sum();
-        double z = Utils.standardZScore(1.0 - confidence, visited.size() - 1);
-        double leaderMean = meanValue(root, leader);
-        double leaderVariance = meanVariance(root, leader, horizon, totalVisits);
-        for (AbstractAction action : visited) {
-            if (action.equals(leader))
-                continue;
-            double gap = leaderMean - meanValue(root, action);
-            double se = Math.sqrt(leaderVariance + meanVariance(root, action, horizon, totalVisits));
-            if (se == 0.0 ? gap <= 0.0 : gap < z * se)
-                return false;
-        }
-        return true;
-    }
+    private static class ExtensionRule {
+        final int maxLoops;
+        final double factor;
+        final Predicate<RootStatistics> condition;
+        int used;  // in the current (or last) decision
 
-    /**
-     * The variance of the change in a visited action's mean after its share of horizon more iterations, which is
-     * s^2.r / (n.(n + r)) for r more visits. With an infinite horizon this is the variance of the mean, s^2 / n.
-     */
-    static double meanVariance(SingleTreeNode root, AbstractAction action, double horizon, int totalVisits) {
-        ActionStats stats = root.getActionStats(action);
-        int n = stats.nVisits;
-        double mean = stats.totValue[root.decisionPlayer] / n;
-        double variance = Math.max(0.0, stats.squaredTotValue[root.decisionPlayer] / n - mean * mean);
-        if (Double.isInfinite(horizon))
-            return variance / n;
-        double r = horizon * n / totalVisits;
-        return variance * r / (n * (n + r));
+        ExtensionRule(int maxLoops, double factor, Predicate<RootStatistics> condition) {
+            this.maxLoops = maxLoops;
+            this.factor = factor;
+            this.condition = condition;
+        }
+
+        boolean applies(RootStatistics statistics) {
+            return used < maxLoops && condition.test(statistics);
+        }
     }
 
     /**
@@ -509,7 +398,7 @@ public class MCTSTimeManager {
      * @return the number of extensions of the last search
      */
     public int extensions() {
-        return behindDone + unstableDone + closeDone;
+        return extensionRules.stream().mapToInt(rule -> rule.used).sum();
     }
 
     public boolean stoppedEarly() {

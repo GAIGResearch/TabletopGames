@@ -280,9 +280,8 @@ public class MCTSTimeManagerTest {
         for (AbstractGameState state : connect4States(20, 11)) {
             MCTSTimeManager tm = clockManager("unstableLoops", 2, "unstableFactor", 0.5);
             SingleTreeNode root = searchedTree(300, state);
-            List<AbstractAction> actions = MCTSTimeManager.rootActions(root);
-            boolean expected = !MCTSTimeManager.mostVisited(root, actions)
-                    .equals(MCTSTimeManager.highestValued(root, actions));
+            RootStatistics statistics = new RootStatistics(root);
+            boolean expected = !statistics.mostVisited().equals(statistics.highestValued());
             assertEquals(expected, tm.extension(root) > 0);
             if (expected) unstable++;
         }
@@ -323,9 +322,9 @@ public class MCTSTimeManagerTest {
      * The root of a searched Connect4 tree, with the statistics of its seven actions then set by hand: each is
      * {visits, mean, variance}, and the first is the highest-valued
      */
-    private static SingleTreeNode treeWithStats(double[]... stats) {
+    static SingleTreeNode treeWithStats(double[]... stats) {
         SingleTreeNode root = searchedTree(SIMPLE, 50, connect4States(1, 3).get(0));
-        List<AbstractAction> actions = MCTSTimeManager.rootActions(root);
+        List<AbstractAction> actions = new RootStatistics(root).actions();
         assertEquals(7, actions.size());
         for (int i = 0; i < actions.size(); i++) {
             double[] s = stats[Math.min(i, stats.length - 1)];
@@ -336,73 +335,6 @@ public class MCTSTimeManagerTest {
             as.squaredTotValue[root.decisionPlayer] = n * (s[2] + s[1] * s[1]);
         }
         return root;
-    }
-
-    private static boolean settled(SingleTreeNode root, double horizon, double confidence) {
-        return MCTSTimeManager.leaderSettled(root, MCTSTimeManager.rootActions(root), horizon, confidence);
-    }
-
-    @Test
-    public void meanVarianceShrinksWithShorterHorizon() {
-        SingleTreeNode root = treeWithStats(new double[]{100, 0.5, 0.25});
-        AbstractAction action = MCTSTimeManager.rootActions(root).get(0);
-        // s^2 / n with an infinite horizon; s^2.r / (n.(n + r)) with r = 100 of the 700 more iterations
-        assertEquals(0.0025, MCTSTimeManager.meanVariance(root, action, Double.POSITIVE_INFINITY, 700), 1e-12);
-        assertEquals(0.00125, MCTSTimeManager.meanVariance(root, action, 700, 700), 1e-12);
-        assertEquals(0.0, MCTSTimeManager.meanVariance(root, action, 0, 700), 1e-12);
-    }
-
-    @Test
-    public void clearLeaderIsSettledAndNearTieIsNot() {
-        // a gap of 0.5 is about 7 standard errors, and one of 0.02 is about 0.3
-        assertTrue(settled(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.0, 0.25}),
-                Double.POSITIVE_INFINITY, 0.95));
-        assertFalse(settled(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.48, 0.25}),
-                Double.POSITIVE_INFINITY, 0.95));
-        // and one close challenger is enough to unsettle a leader that is well clear of the others
-        assertFalse(settled(treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.48, 0.25},
-                new double[]{100, 0.0, 0.25}), Double.POSITIVE_INFINITY, 0.95));
-    }
-
-    @Test
-    public void higherConfidenceNeedsBiggerGap() {
-        // a gap of 0.25 is about 3.5 standard errors: enough for 95% over six comparisons, but not for 99.99%
-        SingleTreeNode root = treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.25, 0.25});
-        assertTrue(settled(root, Double.POSITIVE_INFINITY, 0.95));
-        assertFalse(settled(root, Double.POSITIVE_INFINITY, 0.9999));
-    }
-
-    @Test
-    public void shorterHorizonSettlesSooner() {
-        // a gap of 0.1 is 1.4 standard errors of the true means, but 4.7 of the change in 10 more visits each
-        SingleTreeNode root = treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.4, 0.25});
-        assertFalse(settled(root, Double.POSITIVE_INFINITY, 0.95));
-        assertFalse(settled(root, 7000, 0.95));
-        assertTrue(settled(root, 70, 0.95));
-        assertTrue(settled(root, 0, 0.95));
-    }
-
-    @Test
-    public void unvisitedActionsAreNotConsidered() {
-        // the near-tie is unvisited (with its value left in place)
-        SingleTreeNode root = treeWithStats(new double[]{100, 0.5, 0.25}, new double[]{100, 0.0, 0.25});
-        AbstractAction action = MCTSTimeManager.rootActions(root).get(1);
-        root.getActionStats(action).totValue[root.decisionPlayer] = 0.0;
-        root.getActionStats(action).nVisits = 0;
-        assertTrue(settled(root, Double.POSITIVE_INFINITY, 0.95));
-        // and a leader with no visited challenger is settled
-        assertTrue(settled(treeWithStats(new double[]{10, 0.5, 0.25}, new double[]{0, 0.0, 0.0}),
-                Double.POSITIVE_INFINITY, 0.95));
-    }
-
-    @Test
-    public void zeroVarianceIsSettledOnlyIfStrictlyAhead() {
-        assertTrue(settled(treeWithStats(new double[]{1, 1.0, 0.0}, new double[]{1, -1.0, 0.0}),
-                Double.POSITIVE_INFINITY, 0.95));
-        assertFalse(settled(treeWithStats(new double[]{1, 1.0, 0.0}), Double.POSITIVE_INFINITY, 0.95));
-        // the variance of one action is enough to make it a test
-        assertFalse(settled(treeWithStats(new double[]{1, 1.0, 0.0}, new double[]{2, 0.0, 1.0},
-                new double[]{1, -1.0, 0.0}), Double.POSITIVE_INFINITY, 0.95));
     }
 
     @Test
