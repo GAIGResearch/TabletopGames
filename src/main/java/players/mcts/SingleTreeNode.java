@@ -954,7 +954,7 @@ public class SingleTreeNode {
     /**
      * The statistics for the specified acting player at this node
      */
-    private PlayerDecisionStats statsFor(int actingPlayer) {
+    PlayerDecisionStats statsFor(int actingPlayer) {
         return statsByPlayer.computeIfAbsent(actingPlayer, PlayerDecisionStats::new);
     }
 

@@ -32,6 +32,15 @@ public class ActionStats {
         return totValue[player] / nVisits;
     }
 
+    /**
+     * @return the variance of the results for the player, or 0 if there have been no visits
+     */
+    public double varianceOf(int player) {
+        if (nVisits == 0) return 0.0;
+        double mean = valueOf(player);
+        return Math.max(0.0, squaredTotValue[player] / nVisits - mean * mean);
+    }
+
     public ActionStats copy() {
         ActionStats newStats = new ActionStats(totValue.length);
         newStats.nVisits = nVisits;
