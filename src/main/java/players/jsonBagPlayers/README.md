@@ -101,7 +101,7 @@ A quick check before going further:
 
 ```java
 AbstractGameStateContainer container = GameStateContainerFactory.createContainer(gs);
-System.out.println(Json.prettyWriter().writeValueAsString(container));
+System.out.println(JsonUtilsJackson.prettyWriter().writeValueAsString(container));
 ```
 
 ### 4. Look at the tokens
