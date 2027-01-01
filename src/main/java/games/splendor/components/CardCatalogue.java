@@ -3,7 +3,7 @@ package games.splendor.components;
 import games.splendor.SplendorParameters;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +31,7 @@ public class CardCatalogue {
 
     public CardCatalogue(String fileName) {
         this.fileName = fileName;
-        JSONObject json = JSONUtils.loadJSONFile(fileName);
+        JSONObject json = JsonUtilsSimple.loadJSONFile(fileName);
         for (Object o : (JSONArray) json.get("developmentCards")) {
             JSONObject card = (JSONObject) o;
             int level = ((Long) card.get("level")).intValue();
