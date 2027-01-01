@@ -1,7 +1,7 @@
 package evaluation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.ObjectWriter;
 import core.AbstractParameters;
 import core.AbstractPlayer;
 import core.interfaces.*;
@@ -16,14 +16,13 @@ import evaluation.optimisation.NTBEA;
 import evaluation.optimisation.NTBEAParameters;
 import evaluation.tournaments.*;
 import games.GameType;
-import org.apache.commons.io.FileUtils;
-import org.apache.spark.sql.catalyst.types.PhysicalArrayType;
 import players.IAnyTimePlayer;
 import players.PlayerFactory;
 import players.learners.AbstractLearner;
 import players.learners.LearnFromData;
 import players.mcts.MCTSExpertIterationListener;
 import players.mcts.MCTSPlayer;
+import utilities.JsonUtilsJackson;
 import utilities.Pair;
 
 import java.io.BufferedReader;
@@ -32,13 +31,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import static evaluation.RunArg.parseConfig;
-import static java.util.Comparator.comparingDouble;
-import static java.util.Comparator.comparingInt;
-import static utilities.JSONUtils.loadClass;
+import static utilities.JsonUtilsSimple.loadClass;
 
 public class ExpertIteration {
 
@@ -66,7 +61,8 @@ public class ExpertIteration {
     Map<RunArg, Object> NTBEAConfig;
     Map<RunArg, Object> RGConfig;
 
-    ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    ObjectMapper mapper = JsonUtilsJackson.mapper();
+    ObjectWriter prettyWriter = JsonUtilsJackson.prettyWriter();
     TournamentResults runningTournamentResults = new TournamentResults();
 
     int[] valueSearchSettings;
@@ -592,7 +588,7 @@ public class ExpertIteration {
     // Persists the per-iteration row counts and the current sample rates, so that a restart can pick these up
     void saveProgress() {
         try {
-            mapper.writeValue(progressFile(),
+            prettyWriter.writeValue(progressFile(),
                     new Progress(stateRowsPerIteration, actionRowsPerIteration, stateSampleRate, actionSampleRate));
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -725,7 +721,7 @@ public class ExpertIteration {
         if (localAgents.size() > 1) {
             try {
                 // write the DTO so Jackson serializes a JSON-friendly structure
-                mapper.writeValue(new File(dataDir + File.separator + "RunningTournamentResults.json"), runningTournamentResults.toDTO());
+                prettyWriter.writeValue(new File(dataDir + File.separator + "RunningTournamentResults.json"), runningTournamentResults.toDTO());
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }

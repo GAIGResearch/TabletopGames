@@ -5,7 +5,7 @@ import core.components.PartialObservableDeck;
 import games.explodingkittens.cards.ExplodingKittensCard;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.ArrayList;
 
@@ -44,7 +44,7 @@ public class ExplodingKittensStateJSON {
         json.put("currentPlayerTurnsLeft", state.currentPlayerTurnsLeft);
         json.put("nextAttackLevel", state.nextAttackLevel);
         json.put("skip", state.skip);
-        json.put("orderOfPlayerDeath", JSONUtils.intArrayToJSON(state.orderOfPlayerDeath));
+        json.put("orderOfPlayerDeath", JsonUtilsSimple.intArrayToJSON(state.orderOfPlayerDeath));
 
         return json;
     }
@@ -64,6 +64,6 @@ public class ExplodingKittensStateJSON {
         state.currentPlayerTurnsLeft = ((Number) json.get("currentPlayerTurnsLeft")).intValue();
         state.nextAttackLevel = ((Number) json.get("nextAttackLevel")).intValue();
         state.skip = (boolean) json.get("skip");
-        state.orderOfPlayerDeath = JSONUtils.intArrayFromJSON((JSONArray) json.get("orderOfPlayerDeath"));
+        state.orderOfPlayerDeath = JsonUtilsSimple.intArrayFromJSON((JSONArray) json.get("orderOfPlayerDeath"));
     }
 }

@@ -16,7 +16,7 @@ import players.PlayerFactory;
 import players.heuristics.OrdinalPosition;
 import players.heuristics.PureScoreHeuristic;
 import players.heuristics.WinOnlyHeuristic;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Pair;
 import utilities.Utils;
 
@@ -75,7 +75,7 @@ public class NTBEA {
                 : PlayerFactory.createPlayers(params.opponentDescriptor);
 
         if (params.tuningGame) {
-            gameHeuristic = JSONUtils.loadClass(params.evalMethod);
+            gameHeuristic = JsonUtilsSimple.loadClass(params.evalMethod);
         } else {
             // Add check that the number of final matchups is reasonable given the number of repeats
             if (params.tournamentGames > 0) {

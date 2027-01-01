@@ -6,7 +6,7 @@ import core.Game;
 import games.GameType;
 import players.human.ActionController;
 import players.simple.RandomPlayer;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Utils;
 
 import javax.imageio.ImageIO;
@@ -109,7 +109,7 @@ public class StateRenderer {
      */
     public static BufferedImage renderToImage(GameType gameType, File stateFile, boolean fullPanel) {
         // 1. Load the saved state
-        AbstractGameState state = JSONUtils.loadClassFromFile(stateFile.getAbsolutePath());
+        AbstractGameState state = JsonUtilsSimple.loadClassFromFile(stateFile.getAbsolutePath());
         return renderToImage(gameType, state, fullPanel);
     }
 

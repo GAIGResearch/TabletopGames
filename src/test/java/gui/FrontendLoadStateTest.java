@@ -11,7 +11,7 @@ import games.backgammon.BGParameters;
 import gui.Frontend.LoadedGameState;
 import org.json.simple.JSONObject;
 import org.junit.Test;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
 
@@ -29,7 +29,7 @@ public class FrontendLoadStateTest {
         JSONObject json = ((core.interfaces.IToJSON) state).toJSON();
         File file = File.createTempFile("tagState", ".json");
         file.deleteOnExit();
-        JSONUtils.writeJSON(json, file.getPath());
+        JsonUtilsSimple.writeJSON(json, file.getPath());
         return file;
     }
 
@@ -94,7 +94,7 @@ public class FrontendLoadStateTest {
         json.put("class", "games.nonexistent.NoSuchGameState");
         File file = File.createTempFile("tagBadState", ".json");
         file.deleteOnExit();
-        JSONUtils.writeJSON(json, file.getPath());
+        JsonUtilsSimple.writeJSON(json, file.getPath());
 
         Frontend.loadGameStateFromFile(file);
     }

@@ -4,7 +4,6 @@ import core.interfaces.IHasName;
 import core.interfaces.IToJSON;
 import evaluation.optimisation.TunableParameters;
 import org.apache.commons.lang3.reflect.ConstructorUtils;
-import org.apache.hadoop.yarn.webapp.ToJSON;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
@@ -15,13 +14,12 @@ import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
-import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static java.util.stream.Collectors.*;
 
-public class JSONUtils {
+public class JsonUtilsSimple {
 
     public static final JSONParser parser = new JSONParser();
 
@@ -173,13 +171,13 @@ public class JSONUtils {
                 // continue to the next step
             } catch (InvocationTargetException e) {
                 throw new AssertionError("Error constructing " + outputClass.getName() + " using JSON constructor.\n" +
-                        "JSON: " + JSONUtils.prettyPrint(json, 1) + " \n: " + e.getTargetException().getMessage());
+                        "JSON: " + JsonUtilsSimple.prettyPrint(json, 1) + " \n: " + e.getTargetException().getMessage());
             } catch (Exception e) {
                 if (e instanceof InvocationTargetException ite) {
                     System.out.println(ite.getTargetException().getMessage());
                 }
                 throw new AssertionError(e.getClass().getSimpleName() + " Error constructing " + outputClass.getName() + " using JSON constructor.\n" +
-                        "JSON: " + JSONUtils.prettyPrint(json, 1) + " \n: " + e.getMessage());
+                        "JSON: " + JsonUtilsSimple.prettyPrint(json, 1) + " \n: " + e.getMessage());
             }
 
             // 4. And finally look for a constructor that takes no arguments
@@ -187,17 +185,17 @@ public class JSONUtils {
             return (T) constructor.newInstance();
 
         } catch (ClassNotFoundException e) {
-            throw new AssertionError("Unknown class in JSON:\n" + JSONUtils.prettyPrint(json, 1) + " \n: " + e.getMessage());
+            throw new AssertionError("Unknown class in JSON:\n" + JsonUtilsSimple.prettyPrint(json, 1) + " \n: " + e.getMessage());
         } catch (InvocationTargetException e) {
             System.out.println(e.getTargetException().getMessage());
             throw new AssertionError("Error constructing class using " +
-                    "\nJSON: " + JSONUtils.prettyPrint(json, 1) + " \n: " + e.getMessage());
+                    "\nJSON: " + JsonUtilsSimple.prettyPrint(json, 1) + " \n: " + e.getMessage());
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("Reflections Error when constructing class using " +
                     json.toJSONString() + " : " + e.getMessage());
         } catch (IllegalArgumentException e) {
             throw new AssertionError("Unknown argument in JSON:\n" +
-                    JSONUtils.prettyPrint(json, 1) + " \n: " + e.getMessage());
+                    JsonUtilsSimple.prettyPrint(json, 1) + " \n: " + e.getMessage());
         }
     }
 
@@ -225,7 +223,7 @@ public class JSONUtils {
 
     public static void writeJSON(JSONObject json, String fileName) {
         try (FileWriter writer = new FileWriter(fileName)) {
-            writer.write(JSONUtils.prettyPrint(json, 1));
+            writer.write(JsonUtilsSimple.prettyPrint(json, 1));
         } catch (IOException e) {
             throw new AssertionError("Error writing JSON to file " + fileName);
         }

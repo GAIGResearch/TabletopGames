@@ -11,7 +11,7 @@ import org.json.simple.JSONObject;
 import players.PlayerParameters;
 import players.PlayerType;
 import players.human.ActionController;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import javax.swing.Timer;
 import javax.swing.*;
@@ -525,7 +525,7 @@ public class Frontend extends GUI {
      * @throws IllegalArgumentException if no game matches the state/parameters classes in the file
      */
     public static LoadedGameState loadGameStateFromFile(File file) {
-        JSONObject json = JSONUtils.loadJSONFile(file.getPath());
+        JSONObject json = JsonUtilsSimple.loadJSONFile(file.getPath());
         String stateClassName = (String) json.get("class");
         JSONObject abstractGS = (JSONObject) json.get("abstractGameState");
         int nPlayers = ((Number) abstractGS.get("nPlayers")).intValue();
@@ -547,7 +547,7 @@ public class Frontend extends GUI {
                     + (paramsClassName == null ? "" : " with parameters " + paramsClassName));
 
         // Instantiate the game state from the file (this also validates that the file is loadable)
-        AbstractGameState state = JSONUtils.loadClassFromJSON(json);
+        AbstractGameState state = JsonUtilsSimple.loadClassFromJSON(json);
         return new LoadedGameState(gameType, nPlayers, state);
     }
 

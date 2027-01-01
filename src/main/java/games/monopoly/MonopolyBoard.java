@@ -3,7 +3,7 @@ package games.monopoly;
 import games.monopoly.components.MonopolyCard;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.*;
 
@@ -26,7 +26,7 @@ public class MonopolyBoard {
 
     public MonopolyBoard(String fileName) {
         this.fileName = fileName;
-        JSONObject json = JSONUtils.loadJSONFile(fileName);
+        JSONObject json = JsonUtilsSimple.loadJSONFile(fileName);
         currency = (String) json.get("currency");
         goSalary = intValue(json, "goSalary");
 

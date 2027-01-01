@@ -20,15 +20,12 @@ import players.human.HumanGUIPlayer;
 import players.jsonBagPlayers.JSONBagOSLAPlayer;
 import players.jsonBagPlayers.Tokenizer;
 import players.simple.OSLAPlayer;
-import players.mcts.MCTSPlayer;
-import players.simple.RandomPlayer;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Pair;
 import utilities.Utils;
 
 import javax.swing.Timer;
 import javax.swing.*;
-import java.awt.*;
 import java.io.File;
 import java.util.List;
 import java.util.*;
@@ -498,7 +495,7 @@ public class Game {
                 String directory = String.format("%s%s%s%sG%d", savedStateDirectory, File.separator, gameType.name(), File.separator, gameState.getGameID());
                 Utils.createDirectory(directory);
                 String filename = String.format("%sP%d_Tick%d.json", directory + File.separator, p, gameState.getGameTick());
-                JSONUtils.writeJSON(serialisableGameState.toJSON(), filename);
+                JsonUtilsSimple.writeJSON(serialisableGameState.toJSON(), filename);
             }
         }
 

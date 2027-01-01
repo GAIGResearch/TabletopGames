@@ -8,9 +8,8 @@ import core.interfaces.IToJSON;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import players.learners.AbstractLearner;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Pair;
-import utilities.Triple;
 import utilities.Utils;
 
 import java.util.*;
@@ -101,10 +100,10 @@ public class AutomatedFeatures implements IStateFeatureVector, IActionFeatureVec
         // now populate each of the class fields from JSON
         defaultBuckets = Integer.parseInt(json.get("defaultBuckets").toString());
         underlyingState = json.containsKey("underlyingState") ?
-                JSONUtils.loadClassFromJSON((JSONObject) json.get("underlyingState"))
+                JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("underlyingState"))
                 : null;
         underlyingAction = json.containsKey("underlyingAction") ?
-                JSONUtils.loadClassFromJSON((JSONObject) json.get("underlyingAction"))
+                JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("underlyingAction"))
                 : null;
         validateUnderlyingVector(); // this sets up all RAW features; only others need to come from JSON
 

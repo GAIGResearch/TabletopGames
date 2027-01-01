@@ -6,7 +6,7 @@ import org.jetbrains.annotations.NotNull;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import utilities.DeterminisationUtilities;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Pair;
 
 import java.util.*;
@@ -381,10 +381,10 @@ public class PartialObservableDeck<T extends Component> extends Deck<T> {
     @SuppressWarnings("unchecked")
     public JSONObject toJSON() {
         JSONObject json = super.toJSON();
-        json.put("deckVisibility", JSONUtils.booleanArrayToJSON(deckVisibility));
+        json.put("deckVisibility", JsonUtilsSimple.booleanArrayToJSON(deckVisibility));
         JSONArray elementVis = new JSONArray();
         for (boolean[] vis : elementVisibility)
-            elementVis.add(JSONUtils.booleanArrayToJSON(vis));
+            elementVis.add(JsonUtilsSimple.booleanArrayToJSON(vis));
         json.put("elementVisibility", elementVis);
         return json;
     }
@@ -397,7 +397,7 @@ public class PartialObservableDeck<T extends Component> extends Deck<T> {
      * @param json - the JSON produced by {@link #toJSON}.
      */
     public static <T extends Component> PartialObservableDeck<T> loadDeck(JSONObject json) {
-        boolean[] deckVisibility = JSONUtils.booleanArrayFromJSON((JSONArray) json.get("deckVisibility"));
+        boolean[] deckVisibility = JsonUtilsSimple.booleanArrayFromJSON((JSONArray) json.get("deckVisibility"));
         PartialObservableDeck<T> deck = new PartialObservableDeck<>((String) json.get("name"),
                 ((Number) json.get("ownerId")).intValue(), deckVisibility,
                 ((Number) json.get("id")).intValue());
@@ -408,7 +408,7 @@ public class PartialObservableDeck<T extends Component> extends Deck<T> {
         populateComponents(deck, json);
         List<boolean[]> elementVisibility = new ArrayList<>();
         for (Object o : (JSONArray) json.get("elementVisibility"))
-            elementVisibility.add(JSONUtils.booleanArrayFromJSON((JSONArray) o));
+            elementVisibility.add(JsonUtilsSimple.booleanArrayFromJSON((JSONArray) o));
         deck.elementVisibility = elementVisibility;
         return deck;
     }

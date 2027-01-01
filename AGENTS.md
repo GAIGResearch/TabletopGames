@@ -198,7 +198,7 @@ fields to vary conditions rather than forcing values via reflection:
 Game game = GameType.XIIScripta.createGameInstance(2);
 game.reset(List.of(new RandomPlayer(), new RandomPlayer()));
 BGGameState state = (BGGameState) game.getGameState();
-BGStateJSON.loadFromJSON(state, JSONUtils.loadJSONFile("P0_Tick340.json"));
+BGStateJSON.loadFromJSON(state, JsonUtilsSimple.loadJSONFile("P0_Tick340.json"));
 // Edit e.g. "piecesBorneOff" : [4, 7] in the JSON to test bear-off logic
 ```
 

@@ -6,10 +6,9 @@ import games.GameType;
 import games.XIIScripta.XIIParameters;
 import org.json.simple.JSONObject;
 import org.junit.Test;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
-import java.lang.reflect.InvocationTargetException;
 
 import static org.junit.Assert.*;
 
@@ -65,9 +64,9 @@ public class JSONTest {
         state.setGameStatus(CoreConstants.GameResult.GAME_ONGOING);
 
         JSONObject json = state.toJSON();
-        JSONUtils.writeJSON(json, "testFile.json");
+        JsonUtilsSimple.writeJSON(json, "testFile.json");
 
-        BGGameState loadedState = JSONUtils.loadClassFromJSON(json);
+        BGGameState loadedState = JsonUtilsSimple.loadClassFromJSON(json);
 
         assertEquals(state, loadedState);
         (new File("testFile.json")).delete();

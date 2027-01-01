@@ -3,7 +3,7 @@ package players.heuristics;
 import core.AbstractGameState;
 import core.interfaces.*;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Utils;
 
 public class LinearStateHeuristic extends GLMHeuristic implements IStateHeuristic, IToJSON {
@@ -29,8 +29,8 @@ public class LinearStateHeuristic extends GLMHeuristic implements IStateHeuristi
     }
 
     public LinearStateHeuristic(JSONObject json) {
-        this.features = JSONUtils.loadClassFromJSON((JSONObject) json.get("features"));
-        this.defaultHeuristic = JSONUtils.loadClassFromJSON((JSONObject) json.get("defaultHeuristic"));
+        this.features = JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("features"));
+        this.defaultHeuristic = JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("defaultHeuristic"));
         loadCoefficientsFromJSON(json);
     }
 

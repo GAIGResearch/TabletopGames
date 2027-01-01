@@ -8,10 +8,10 @@ public class ExtractJSONSummary {
         // the second arg is the directory for JSON files
         // the third arg is the name of the summary text file
         if (args[0].equalsIgnoreCase("jsonToTxt")) {
-            Map<String, JSONObject> stuff = JSONUtils.loadJSONObjectsFromDirectory(args[1], true, "");
-            JSONUtils.writeSummaryOfJSONFiles(stuff, args[2]);
+            Map<String, JSONObject> stuff = JsonUtilsSimple.loadJSONObjectsFromDirectory(args[1], true, "");
+            JsonUtilsSimple.writeSummaryOfJSONFiles(stuff, args[2]);
         } else if (args[0].equalsIgnoreCase("txtToJson")) {
-            JSONUtils.writeJSONFilesFromSummary(args[2], args[1]);
+            JsonUtilsSimple.writeJSONFilesFromSummary(args[2], args[1]);
         } else {
             System.out.println("Invalid first argument: " + args[0] + ". Must be jsonToTxt or txtToJson");
         }

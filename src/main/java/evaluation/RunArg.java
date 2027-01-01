@@ -4,7 +4,7 @@ import evaluation.optimisation.ntbea.functions.TestFunction001;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -331,7 +331,7 @@ public enum RunArg {
         } else if (this == listener) {
             value = new ArrayList<>(Arrays.asList(((String) value).split("\\|")));
         } else if (value instanceof JSONObject jsonObj) {
-            value = JSONUtils.loadClassFromJSON(jsonObj);
+            value = JsonUtilsSimple.loadClassFromJSON(jsonObj);
         }
         return value;
     }

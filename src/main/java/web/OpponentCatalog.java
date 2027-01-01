@@ -1,13 +1,14 @@
 package web;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import core.AbstractPlayer;
 import evaluation.optimisation.TunableParameters;
 import games.GameType;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
-import utilities.JSONUtils;
+import utilities.JsonUtilsJackson;
+import utilities.JsonUtilsSimple;
 
 import java.io.File;
 import java.io.FileReader;
@@ -20,7 +21,7 @@ import java.util.List;
  * game's {@code data/<game>/agents} directory (the game's name in lower case). An agent's id is its file name without ".json".
  * <p>
  * The id is also the agent's name, on the start page and in the game. Besides what
- * {@link utilities.JSONUtils#loadClassFromJSON} reads, an agent file may have a {@code label}, a description shown
+ * {@link JsonUtilsSimple#loadClassFromJSON} reads, an agent file may have a {@code label}, a description shown
  * after the name on the start page, and {@code "default": true} to be the opponent chosen when a setup names none
  * (else the first agent is).
  */
@@ -30,10 +31,10 @@ class OpponentCatalog {
         AbstractPlayer create() {
             Object loaded;
             try {
-                loaded = JSONUtils.loadClassFromJSON(agentJson(file));
+                loaded = JsonUtilsSimple.loadClassFromJSON(agentJson(file));
                 if (loaded instanceof TunableParameters<?> params) loaded = params.instantiate();
             } catch (RuntimeException | AssertionError e) {
-                // JSONUtils reports a bad file with an AssertionError
+                // JsonUtilsSimple reports a bad file with an AssertionError
                 throw new IllegalArgumentException("The agent " + id + " (" + file + ") could not be loaded: " + e.getMessage(), e);
             }
             if (!(loaded instanceof AbstractPlayer player))
@@ -78,14 +79,14 @@ class OpponentCatalog {
         return all.stream().filter(Opponent::isDefault).findFirst().orElse(all.get(0)).id();
     }
 
-    JsonArray describe(GameType game) {
-        JsonArray result = new JsonArray();
+    ArrayNode describe(GameType game) {
+        ArrayNode result = JsonUtilsJackson.array();
         String defaultId = forGame(game).isEmpty() ? null : defaultFor(game);
         for (Opponent o : forGame(game)) {
-            JsonObject j = new JsonObject();
-            j.addProperty("id", o.id());
-            if (!o.description().isEmpty()) j.addProperty("description", o.description());
-            if (o.id().equals(defaultId)) j.addProperty("default", true);
+            ObjectNode j = JsonUtilsJackson.object();
+            j.put("id", o.id());
+            if (!o.description().isEmpty()) j.put("description", o.description());
+            if (o.id().equals(defaultId)) j.put("default", true);
             result.add(j);
         }
         return result;
@@ -101,7 +102,7 @@ class OpponentCatalog {
         return json;
     }
 
-    // not JSONUtils.loadJSONFile, which shares one parser and requests are read on several threads
+    // not JsonUtilsSimple.loadJSONFile, which shares one parser and requests are read on several threads
     private static JSONObject readJson(File file) {
         try (FileReader reader = new FileReader(file)) {
             return (JSONObject) new JSONParser().parse(reader);
