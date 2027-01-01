@@ -172,7 +172,7 @@ The full signature is `Tokenizer.tokenize(obj, prefix, ordered, mode, numSuffixF
 | `prefix` | Prepended to every token produced for this node. |
 | `ordered` | Include array positions (`[0].`, `[1].`). Turn it off when the order of a list carries no meaning. |
 | `mode` | `both` emits ordered and unordered tokens, `ordered` and `unordered` narrow that, `char` throws `NotImplementedException`. |
-| `numSuffixFrequency` | For a positive integer value, add the key with that integer as its count, so `"gold": 30` contributes `gold` 30 times. Integers only; decimals are ignored. |
+| `numSuffixFrequency` | For a positive integer value, add the key with that integer as its count, so `"gold": 30` contributes `gold` 30 times. Integers only; decimals are ignored, and so is `Integer.MAX_VALUE` or more, which means "no limit" (as for Catan's resource counters). |
 | `filterPlayer` | Skip any object with a `player` field greater than 0. Useful when only the acting player's view matters. |
 | `binning` | Bucket `x` and `y` values into multiples of 2. |
 | `pairXY` | Combine `x` and `y` into one token (`.x.3.y.5`) instead of two. |
@@ -182,7 +182,7 @@ The convenience overloads use `mode=both`, `numSuffixFrequency=true`, no binning
 
 ### Identity keys
 
-Component IDs come from a counter shared by every game in the JVM, so they would make bags from different games disagree for no reason. Keys that hold them are never tokenized: `ownerId`, `@id`, and any key ending in `ID` or `IDs` (`componentID`, `gameID`, `cardID`, `edgeIDs`). Name a record field that holds component IDs that way, and a field that holds a seat something else (`owner`, `player`). Loading a prototype or feature list that contains such a token fails, as it was ranked over IDs and must be regenerated.
+Component IDs come from a counter shared by every game in the JVM, so they would make bags from different games disagree for no reason. Keys that hold them are never tokenized: `@id`, and any key ending in `ID`, `IDs`, `Id` or `Ids` (`componentID`, `gameID`, `cardId`, `edgeIDs`, and seats such as `ownerId` and `playerId`). Name a record field that holds component IDs that way, and a field that holds a seat something else (`owner`, `player`). Loading a prototype or feature list that contains such a token fails, as it was ranked over IDs and must be regenerated.
 
 ### The structuring pass
 
@@ -190,7 +190,7 @@ Component IDs come from a counter shared by every game in the JVM, so they would
 
 - every deck, wherever it is, moves to a top-level `decks` object under its name (seat numbers removed) and owner, with its cards grouped by name, so `.decks.Player deck[owner=1].Copper.cost.0` means the same thing in every game; a deck keeps its size, not its order or visibility;
 - other components stay where they are, with their class's simple name under `kind`;
-- a field ending in `ID` that refers to a component in the document becomes that component's name (`lastPlayedID: 13` becomes `lastPlayed: Gold`).
+- a field ending in `ID` or `Id` that refers to a component in the document becomes that component's name (`lastPlayedID: 13` becomes `lastPlayed: Gold`).
 
 JSON without components tokenizes exactly as without the pass. Whether the pass helps is an open question: compare it with plain tokenisation in the experiments (`structured=true`), using prototypes built with the pass.
 

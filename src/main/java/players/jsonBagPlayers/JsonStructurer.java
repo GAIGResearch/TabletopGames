@@ -13,7 +13,7 @@ import java.util.*;
  * JSON so that tokens say what a thing is and who owns it, rather than where a game happens to keep it. It relies
  * only on the conventions every game's record follows (see {@code core.AbstractGameStateRecord}): a component is an
  * object with a {@code componentID} and a {@code "class"}, a deck is a component with a {@code components} array,
- * and a field holding component IDs has a name ending in {@code ID} or {@code IDs}.
+ * and a field holding component IDs has a name ending in {@code ID}, {@code IDs}, {@code Id} or {@code Ids}.
  * <ul>
  *     <li>Every deck, wherever it is, moves to a top-level {@code decks} object, under its name (with seat numbers
  *     removed) and owner, such as {@code "Player deck[owner=1]"}; its cards are grouped by name, so a card's tokens
@@ -113,11 +113,11 @@ public final class JsonStructurer {
     }
 
     private static boolean isReferenceKey(String key) {
-        return !key.equals("componentID") && (key.endsWith("ID") || key.endsWith("IDs"));
+        return Tokenizer.isIdentityKey(key) && !key.equals("componentID") && !Tokenizer.IDENTITY_KEYS.contains(key);
     }
 
     private static String referenceName(String key) {
-        return key.endsWith("IDs") ? key.substring(0, key.length() - 3) : key.substring(0, key.length() - 2);
+        return key.endsWith("s") ? key.substring(0, key.length() - 3) : key.substring(0, key.length() - 2);
     }
 
     /** The names of the components the IDs refer to, or null if none is in the document. */

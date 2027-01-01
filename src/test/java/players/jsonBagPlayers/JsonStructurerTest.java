@@ -63,6 +63,18 @@ public class JsonStructurerTest {
     }
 
     @Test
+    public void idSuffixesInEitherCaseAreResolvedButSeatsAreNot() {
+        Map<String, Integer> bag = Tokenizer.tokenizeStructured(JsonUtilsJackson.parse("""
+                {"card": {"class": "x.Card", "componentID": 1, "componentName": "Gold", "ownerId": 1},
+                 "chosenCardId": 1, "drawnCardIds": [1, 999], "playerId": 1, "playerID": 1}
+                """), null, false);
+        assertTrue(bag.containsKey(".chosenCard.Gold"));
+        assertTrue(bag.containsKey(".drawnCard.Gold"));
+        assertTrue("a seat is not the component with that ID: " + bag.keySet(),
+                bag.keySet().stream().noneMatch(t -> t.contains("player") || t.contains("owner")));
+    }
+
+    @Test
     public void jsonWithoutComponentsTokenizesAsWithoutThePass() {
         JsonNode plain = JsonUtilsJackson.parse("{\"a\":[1,2,{\"b\":\"c\"}],\"d\":{\"e\":true}}");
         assertSame(plain, JsonStructurer.structure(plain));

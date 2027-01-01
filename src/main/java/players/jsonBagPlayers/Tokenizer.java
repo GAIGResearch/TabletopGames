@@ -18,20 +18,21 @@ import java.util.*;
 public class Tokenizer {
 
     /**
-     * Keys whose values identify an object rather than describe it, besides those that {@link #isIdentityKey} finds
-     * by name: the owner ID that travels with a component ID, and Jackson object-identity ids.
+     * Identity keys whose values are not component IDs, so that they are dropped and never looked up as a component:
+     * seats, and Jackson object-identity ids.
      */
-    public static final Set<String> IDENTITY_KEYS = Set.of("ownerId", "@id");
+    public static final Set<String> IDENTITY_KEYS = Set.of("ownerId", "playerId", "playerID", "@id");
 
     /**
      * True for a key whose value identifies an object rather than describes it: a key in {@link #IDENTITY_KEYS}, or
-     * one ending in {@code ID} or {@code IDs}, the convention for fields holding component IDs ({@code componentID},
+     * one ending in {@code ID}, {@code IDs}, {@code Id} or {@code Ids}, the convention for fields holding component IDs ({@code componentID},
      * {@code cardID}, {@code edgeIDs}) and the game's own {@code gameID}. Component IDs come from a counter shared by
      * every game in the JVM, so they are never tokenized, wherever they appear: a bag pooled over many games would
      * otherwise be dominated by IDs that no other game shares.
      */
     public static boolean isIdentityKey(String key) {
-        return IDENTITY_KEYS.contains(key) || key.endsWith("ID") || key.endsWith("IDs");
+        return IDENTITY_KEYS.contains(key) || key.endsWith("ID") || key.endsWith("IDs")
+                || key.endsWith("Id") || key.endsWith("Ids");
     }
 
     /** True if the token has an identity key as one of its path segments. */
@@ -160,7 +161,8 @@ public class Tokenizer {
      *
      * <p>Arrays can be tokenized with ordered and/or unordered prefixes, objects are walked
      * recursively, and atomic numeric values can optionally contribute their base prefix as a
-     * frequency count when {@code numSuffixFrequency} is enabled.</p>
+     * frequency count when {@code numSuffixFrequency} is enabled, unless the value is
+     * {@code Integer.MAX_VALUE} or more, which means "no limit" rather than a count.</p>
      *
      * @param collection the JSON element to tokenize
      * @param prefix prefix applied to generated tokens
@@ -282,25 +284,30 @@ public class Tokenizer {
         return el.asText();
     }
 
+    /** The sum of two counts, capped at {@code Integer.MAX_VALUE} so that large values in a state cannot overflow. */
+    private static int addCounts(int a, int b) {
+        return (int) Math.min((long) a + b, Integer.MAX_VALUE);
+    }
+
     public static void addToken(Map<String, Integer> map, String token) {
         if (token == null) return;
-        Integer v = map.get(token);
-        map.put(token, v == null ? 1 : v + 1);
+        map.merge(token, 1, Tokenizer::addCounts);
     }
 
     // With filterList
     public static void addToken(Map<String, Integer> map, String token, Set<String> filterSet, boolean whitelist) {
         if (!isValidToken(token, filterSet, whitelist)) return;
-        Integer v = map.get(token);
-        map.put(token, v == null ? 1 : v + 1);
+        map.merge(token, 1, Tokenizer::addCounts);
     }
 
     private static void addNumericFrequencyToken(Map<String, Integer> map, String tokenPrefix, JsonNode item,
                                                  boolean numSuffixFrequency, Set<String> filterSet, boolean whitelist) {
         if (!numSuffixFrequency || tokenPrefix == null || !isPositiveInteger(item)) return;
+        // Integer.MAX_VALUE stands for "no limit", which as a count would swamp every other token
+        if (item.asLong() >= Integer.MAX_VALUE) return;
         int frequency = item.asInt();
         if (!isValidToken(tokenPrefix, filterSet, whitelist)) return;
-        map.merge(tokenPrefix, frequency, Integer::sum);
+        map.merge(tokenPrefix, frequency, Tokenizer::addCounts);
     }
 
     private static boolean isPositiveInteger(JsonNode el) {
@@ -316,7 +323,7 @@ public class Tokenizer {
     public static void merge(Map<String, Integer> dest, Map<String, Integer> src) {
         for (Map.Entry<String, Integer> e : src.entrySet()) {
 //            dest.put(e.getKey(), dest.getOrDefault(e.getKey(), 0) + e.getValue());
-            dest.merge(e.getKey(), e.getValue(), Integer::sum);
+            dest.merge(e.getKey(), e.getValue(), Tokenizer::addCounts);
         }
     }
 
