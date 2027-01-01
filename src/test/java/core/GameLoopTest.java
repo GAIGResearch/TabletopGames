@@ -3,13 +3,16 @@ package core;
 import core.actions.AbstractAction;
 import evaluation.listeners.IGameListener;
 import evaluation.metrics.Event;
+import evaluation.records.SavedStates;
 import games.GameType;
 import org.junit.Test;
 import players.simple.RandomPlayer;
 import utilities.Pair;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 import static core.CoreConstants.GameResult.DISQUALIFY;
@@ -141,6 +144,54 @@ public class GameLoopTest {
         assertTrue(game.isPaused());
         game.flipPaused();
         assertFalse(game.isPaused());
+    }
+
+    @Test
+    public void listenersReceiveTheSameEventsAfterARestartFromASavedState() {
+        for (GameType type : List.of(GameType.Connect4, GameType.DotsAndBoxes)) {
+            Map<Event.GameEvent, Integer> normal = eventsInOneGame(type, 0);
+            assertTrue(normal.get(Event.GameEvent.TURN_OVER) > 0);
+            assertEquals(type.name(), normal, eventsInOneGame(type, 1));
+            assertEquals(type.name() + " restarted twice", normal, eventsInOneGame(type, 2));
+        }
+    }
+
+    /** Plays a game with a listener added at the start, as a tournament does, and then restarted from its saved initial state */
+    private Map<Event.GameEvent, Integer> eventsInOneGame(GameType type, int restarts) {
+        Game game = type.createGameInstance(2, 42);
+        CountingListener listener = new CountingListener();
+        game.addListener(listener);
+        game.reset(List.of(new RandomPlayer(new Random(1)), new RandomPlayer(new Random(2))));
+        AbstractGameState saved = SavedStates.toState(SavedStates.toJson(game.getGameState()));
+        for (int i = 0; i < restarts; i++)
+            game.reset(saved);
+        game.run();
+        return listener.counts;
+    }
+
+    /** Counts the events of each type */
+    static class CountingListener implements IGameListener {
+        Game game;
+        final Map<Event.GameEvent, Integer> counts = new EnumMap<>(Event.GameEvent.class);
+
+        @Override
+        public void onEvent(Event event) {
+            counts.merge((Event.GameEvent) event.type, 1, Integer::sum);
+        }
+
+        @Override
+        public void report() {
+        }
+
+        @Override
+        public void setGame(Game game) {
+            this.game = game;
+        }
+
+        @Override
+        public Game getGame() {
+            return game;
+        }
     }
 
     static class RecordingPlayer extends RandomPlayer {

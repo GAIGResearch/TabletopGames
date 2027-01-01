@@ -212,8 +212,8 @@ refreshes `actingPlayers` from `actingPlayersAt`, and then:
   player's candidates with the three-argument `computeAvailableActions`, creates an `ActionStats`
   entry for any new action, and applies move ordering, pUCT priors and `initialiseVisits` seeding
   to that player's table. A player in the acting set but for whom the game is over throws an error:
-  the tree policy never expands a terminal state, so this can only fire if a game reports an
-  eliminated player as still deciding. Nothing is added to `children` here (at a sequential node a
+  `actingPlayersAt` never reports several players for a finished game, so this can only fire if a game
+  reports an eliminated player as still deciding. Nothing is added to `children` here (at a sequential node a
   `null` placeholder is put under each new action; at a multi-actor node the keys are joint actions
   that do not yet exist).
 
@@ -242,8 +242,9 @@ do not inform each other. That is the "decoupling".
 The chosen action is then applied with `advanceState`, which appends to `root.actionsInTree` the
 pair `(actingPlayer, action)` used later by the backup. At a multi-actor node the pair is
 `(-1, jointAction)`: this is the one place `-1` stands for "several players acted", and `backUp`
-and `MASTBackup` expand it. Under `Closed_Loop` the state is not advanced, but the same pair is
-recorded so that the two paths leave `actionsInTree` in the same shape and index-aligned with
+and `MASTBackup` expand it. Under `Closed_Loop` the action is only applied when it leads to a new node, to a
+copy of the current node's state. On the way down to an existing node the state is not advanced, but the same
+pair is recorded so that the two paths leave `actionsInTree` in the same shape and index-aligned with
 `currentNodeTrajectory`.
 
 `nextNodeInTree(chosen)` then looks up `children.get(chosen)[childSlot(openLoopState)]` (or the
@@ -255,8 +256,13 @@ If not found, `expandNode` creates the child and files it under `childSlot`.
 Nothing special is needed for selection: per-player candidates come from the three-argument
 `computeAvailableActions` on the state stored against the node at creation, which is exactly what
 `Closed_Loop` keeps. A deterministic joint transition has one child, so `nextNodeInTree`'s
-"first non-null" rule is right. The only closed-loop touch point is the `actionsInTree` record
-described above.
+"first non-null" rule is right. `treePolicy` handles closed loop separately, as described above.
+
+Unlike open loop, closed loop also adds a node for a finished game, so that its state is only calculated once.
+Nobody decides at this node: `actingPlayersAt` reports just the state's current
+player, and `setActionsFromOpenLoopState` leaves the candidate list empty.
+
+`MCTSPlayer` rejects `Closed_Loop` with `MCGS` or `MCGSSelfOnly`, as these find each node from the current state.
 
 ### 5.5 Rollouts stay sequential
 

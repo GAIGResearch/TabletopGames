@@ -217,7 +217,7 @@ public class SingleTreeNode {
      * current player; in a decoupled search it may be several players on a simultaneous turn.
      */
     protected List<Integer> actingPlayersAt(AbstractGameState s) {
-        if (!params.decoupled) return Collections.singletonList(s.getCurrentPlayer());
+        if (!params.decoupled || !s.isNotTerminal()) return Collections.singletonList(s.getCurrentPlayer());
         return s.getCurrentSimultaneousPlayers();
     }
 
@@ -260,7 +260,7 @@ public class SingleTreeNode {
             // The standard sequential path, for which getCurrentPlayer() is used
             if (actionState.getCurrentPlayer() == this.decisionPlayer && actionState.isNotTerminalForPlayer(decisionPlayer)) {
                 setActionsForPlayer(actionState, decisionPlayer);
-            } else if (!params.opponentTreePolicy.selfOnlyTree) {
+            } else if (actionState.isNotTerminal() && !params.opponentTreePolicy.selfOnlyTree) {
                 throw new AssertionError("Unexpected non-self current player");
             }
         } else {
@@ -642,13 +642,23 @@ public class SingleTreeNode {
             // In Open_Loop (and all variants other than Closed_Loop), we make a single copy of the state at the start of each iteration
             // this is then updated with all actions (and stored in openLoopState on each node it visits).
             // In Closed_Loop we make a copy of a state only when we expand and add a new node to the tree.
+            // (this includes a node for a finished game, so that its state is only calculated once)
             if (params.information == Closed_Loop) {
+                currentNodeTrajectory.add(cur);
+                SingleTreeNode child = cur.nextNodeInTree(chosen);
+                if (child == null) {
+                    AbstractGameState nextState = cur.state.copy();
+                    budget.recordCopy();
+                    cur.advanceState(nextState, chosen, false);
+                    return cur.expandNode(chosen, nextState);
+                }
                 // we do not advance, but do track the actions taken (otherwise done in advanceState)
                 // -1 for a joint action at a multi-actor node, as advanceState records it
                 actionsInTree.add(new Pair<>(cur.isMultiActor() ? -1 : cur.decisionPlayer, chosen));
-            } else {
-                cur.advanceState(cur.openLoopState, chosen, false);
+                cur = child;
+                continue;
             }
+            cur.advanceState(cur.openLoopState, chosen, false);
             // add node to trajectory for later backprop
             currentNodeTrajectory.add(cur);
             // then find out where this has taken us

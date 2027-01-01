@@ -326,6 +326,8 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
     private void validateSearchOptions() {
         MCTSParams p = getParameters();
         if (p.samplesPerAction < 0) throw new IllegalArgumentException("samplesPerAction must be non-negative");
+        if (p.information == MCTSEnums.Information.Closed_Loop && (p.opponentTreePolicy == MCGS || p.opponentTreePolicy == MCGSSelfOnly))
+            throw new IllegalArgumentException("MCGS looks up each node from the current state, so it does not support Closed_Loop");
         if (p.commonRandomNumbers && (p.information == MCTSEnums.Information.Closed_Loop
                 || p.decoupled || p.numDeterminizations > 1 || p.reuseTree || p.initialiseVisits > 0
                 || p.progressiveWideningConstant > 0

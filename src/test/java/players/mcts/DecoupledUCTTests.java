@@ -229,8 +229,8 @@ public class DecoupledUCTTests {
             assertEquals(-1, (int) pair.a);
             assertTrue(pair.b instanceof SimultaneousAction);
         }
-        // closed loop never copies the state on the way down, only at expansion
-        assertEquals(200, root.getCopyCalls());
+        // closed loop copies the state once at expansion, and once for the rollout
+        assertEquals(400, root.getCopyCalls());
     }
 
     @Test
@@ -370,7 +370,7 @@ public class DecoupledUCTTests {
         EXPECTED.put("greedy",
                 "type=SingleTreeNode|roots=1|visits=200|nodes=196|fm=3010|copies=201|rollout=2000|digest=cff0430fde259e55|rnd=-7828797891413438531");
         EXPECTED.put("closedLoop",
-                "type=SingleTreeNode|roots=1|visits=200|nodes=201|fm=2000|copies=200|rollout=2000|digest=2485f93257970324|rnd=-8021293852782020870");
+                "type=SingleTreeNode|roots=1|visits=200|nodes=201|fm=2200|copies=400|rollout=2000|digest=0068371ef0c257ef|rnd=2228064810716131872");
         EXPECTED.put("mast",
                 "type=SingleTreeNode|roots=1|visits=200|nodes=201|fm=2549|copies=201|rollout=2000|digest=0068371ef0c257ef|rnd=2228064810716131872");
         EXPECTED.put("progressiveWidening",

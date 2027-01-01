@@ -27,7 +27,7 @@ public class Connect4ForwardModel extends SequentialActionForwardModel {
     @Override
     protected List<AbstractAction> _computeAvailableActions(AbstractGameState gameState) {
         Connect4GameState c4gs = (Connect4GameState) gameState;
-        ArrayList<AbstractAction> actions = new ArrayList<>();
+        List<AbstractAction> actions = new ArrayList<>();
         int player = c4gs.getCurrentPlayer();
 
         if (gameState.isNotTerminal())

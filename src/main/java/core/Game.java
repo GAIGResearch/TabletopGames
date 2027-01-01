@@ -240,6 +240,7 @@ public class Game {
 
     public void reset(AbstractGameState gameState) {
         this.gameState = gameState;
+        listeners.forEach(gameState::addListener);
         resetStats();
     }
 
