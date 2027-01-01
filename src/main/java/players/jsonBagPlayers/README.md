@@ -153,7 +153,7 @@ The pom sets `maven.test.skip=true`, so the flag is required.
 
 A prototype is a bag of tokens produced by one player's trajectories. `Tokenizer.loadPrototypes(dir, n, full)` reads `prototype0.json` to `prototype<n-1>.json`, or `full_prototype<i>.json` when `full` is true; both are plain `Map<String, Integer>` documents.
 
-Prototypes and feature lists built before game states became records cannot be reused: bags now carry type ids (`class`), the phase and the tunable parameters, and no longer carry `historyText`, so old files give wrong values without failing. Rebuild them from new trajectories (`TrajectoryBags`, below). Only a file holding component-ID tokens is refused on loading.
+Prototype and feature files built from the old container bags must be rebuilt from new trajectories with `TrajectoryBags`. Bags now contain type-id (`class`), phase and tunable-parameter tokens, and no `historyText` tokens. Old files still load without error but give wrong values. Only a file containing component-ID tokens fails to load.
 
 `JSONBagHeuristic` needs exactly one prototype per player, because `evaluateState` returns the entry for the player it is asked about:
 
