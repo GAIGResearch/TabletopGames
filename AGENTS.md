@@ -8,10 +8,8 @@ fuller architectural picture than the overview below.
 ## What this is
 
 TAG (Tabletop Games Framework) is a Java benchmark for board/card game AI research. It provides a
-common API so that ~40 games and a range of AI agents can be run against each other, tuned, and
-analysed through a shared infrastructure. This fork adds **advisers** (players
-that suggest moves to other players) and an **LLM** module that generates/uses heuristics via
-langchain4j.
+common API so that ~60 games and a range of AI agents can be run against each other, tuned, and
+analysed through a shared infrastructure. 
 
 ## Build, test, run
 
@@ -115,13 +113,6 @@ how tournaments and the GUI instantiate configurable players (see `json/players/
   records game data to files/stats for analysis. Listener configs live in `metrics/*.json`.
 - `features/`, `heuristics/` — state/action feature extraction feeding learned heuristics and
   `ExpertIteration`.
-
-## LLM module
-
-`llm/` integrates langchain4j (OpenAI, Anthropic, Gemini, Mistral backends; see pom.xml). `JavaCoder`
-asks an LLM to write Java heuristic code; `GamePromptGenerator` builds game-state prompts;
-`players.heuristics.StringHeuristic` compiles LLM-produced heuristic strings (uses `javaparser`). Requires provider API
-keys in the environment.
 
 ## Config & data locations
 
@@ -240,3 +231,7 @@ by right-clicking the test class or method.
 ## Python
 
 `core.PyTAG` + `players/python` expose a Python-facing API (PyTAG) for RL/gym-style use.
+
+
+### Other resources
+See `framework-notes.md` for more detailed advice and framework conventions.

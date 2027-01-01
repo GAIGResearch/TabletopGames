@@ -1,9 +1,10 @@
 ---
 name: tag-game-comment-review
-description: Final tidy-up of the comments in a newly implemented TAG game once its implementation and code clean-up are done - remove the scaffolding written between phases (plan/log references, phase labels, history), move logic out of Javadoc into the methods, and cut comments down to what the code does not already say.
+description: Final tidy-up of the comments once any coding work has been completed - remove the scaffolding written 
+   between phases (plan/log references, phase labels, history), move logic out of Javadoc into the methods, and cut comments down to what the code does not already say.
 ---
 
-# TAG new game - comment review
+# TAG comment review
 
 Writing comments freely *during* implementation is encouraged: they record intent, decisions and the phase in
 which something arrived, and that helps between phases. Once the game is finished much of that is scaffolding.
@@ -11,8 +12,8 @@ This skill turns it into the comments a reader of the finished code needs. It is
 after any clean-up of the code itself.
 
 ## The four checks that matter most - apply them to EVERY comment
-Most of what the user corrects is one of these. A grep for scaffolding finds almost none of it (Klaverjassen's
-first review grepped, fixed a TODO and a few long Javadocs, and missed the rest): **read every Javadoc and every
+Most of what the user corrects is one of these. A grep for scaffolding finds almost none of it (one first review 
+grepped, fixed a TODO and a few long Javadocs, and missed the rest): **read every Javadoc and every
 comment in the scope, one by one, and decide for each whether it survives these four checks.**
 
 1. **Does it say how the result is worked out?** Then it is logic, and it goes *into the method*, next to the code it
@@ -49,7 +50,7 @@ the GUI get the same review as the rules code**, including test helpers and orac
 `games.tricktaking`) is in scope too, and a change to a shared class is carried through every game that uses it (grep
 for its callers) - report which games that touched.
 
-Read first: `references/framework-notes.md` (house style), `AGENTS.md` (the repository root), and the
+Read first: `framework-notes.md` (house style), `AGENTS.md` (both in the repository root), and the
 before/after pairs in `Comment Examples.txt` (the user's own corrections).
 
 Order: (1) every file in scope, top to bottom, with the four checks and the detailed rules;

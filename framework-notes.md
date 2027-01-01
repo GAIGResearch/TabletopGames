@@ -1,4 +1,4 @@
-# TAG framework notes for new games
+# TAG framework notes
 
 Paths are relative to the TAG repo root.
 
@@ -6,13 +6,10 @@ Paths are relative to the TAG repo root.
 | File | Why |
 |---|---|
 | `AGENTS.md` | Build/test commands and test conventions (JUnit 4 + Mockito, `@Before`, run single test classes only, never the full suite). `CLAUDE.md` just redirects here. |
-| `src/main/java/gametemplate/GT*.java` | Templates to copy. `GTGameState` Javadoc is the main state-design guidance (redeterminisation, teams, tiebreaks, ordinal position, simultaneous play). |
+| `src/main/java/gametemplate/GT*.java` | Templates to copy for implementing a new game. `GTGameState` Javadoc is the main state-design guidance (redeterminisation, teams, tiebreaks, ordinal position, simultaneous play). |
 | `src/main/java/games/GameType.java` | Game registration enum; `Category` and `Mechanic` enums at the bottom. |
-| `src/main/java/core/components/` | `Deck`, `PartialObservableDeck`, `FrenchCard`, `Counter`, `Token`, `GridBoard`, `GraphBoard`. A board of squares of fixed size is a `GridBoard` (read by `getElement(x, y)`, a facade over a `SparseGrid`); a hex board, or one that grows as tiles are laid, is a `grid.SparseGrid` of `HexCoord`s or `SquareCoord`s with immutable values. |
+| `src/main/java/core/components` | `Deck`, `PartialObservableDeck`, `FrenchCard`, `Counter`, `Token`, `GridBoard`, `GraphBoard`. A board of squares of fixed size is a `GridBoard` (read by `getElement(x, y)`, a facade over a `SparseGrid`); a hex board, or one that grows as tiles are laid, is a `grid.SparseGrid` of `HexCoord`s or `SquareCoord`s with immutable values. |
 | `src/main/java/utilities/DeterminisationUtilities.java` | Redeterminisation helper for `redeterminise(playerId)`. |
-| `games/poker/PokerForwardModel.java` | Creating a standard 52-card deck. |
-| `games/hearts/HeartsParameters.java` | Parameters for a FrenchCard game, incl. `TunableParameters`. |
-| `games/uno/` | Hand / draw pile / discard pile structure; round-end and scoring patterns. |
 
 ## Naming
 - The class prefix is the **full name of the game** (e.g. `AgramGameState`, `HeartsForwardModel`,
@@ -237,6 +234,8 @@ Paths are relative to the TAG repo root.
   `return 382901;` for a field-less action, `Objects.hash(card, nominatedSuit) + 382903` otherwise. The framework
   prefers integers over hashing a class-name string on every call (a performance judgement, but the house style).
   `equals` for a field-less action is just `o instanceof DrawCard`.
+- `hashCode`, for enums use enum.ordinal() to construct the hash, not the enum directly. This helps ensure that hashes 
+  stay comparable across different JVM instantiations.
 
 ## Actions - hidden information in `getString` and `toString`  (important)
 - `toString` is for logs and debugging and may name everything. `getString(state)` is what the GUI shows to other
@@ -328,8 +327,6 @@ Paths are relative to the TAG repo root.
   chips / `BlackjackParameters.maxChips()` (an upper bound computed from the parameters), throughout the game.
 
 ## GUI
-- Only a stub `GUIManager` is created with the game. GUI implementation is a separate Stage after the rules are done;
-  do not put GUI work into the implementation phases.
 - Show a face-up hand of FrenchCards sorted - not a stock, discard pile or trick, where the order means something.
   Sorting is display only, and applies only while the deck is face-up (sorting a partly hidden hand would reveal the
   hidden cards from their positions). Use `handView.setDisplayOrder(FrenchCard.HAND_DISPLAY_ORDER)` (the classic
@@ -365,17 +362,6 @@ Paths are relative to the TAG repo root.
     check the rendered size against the preferred size. Cuckoo's 780-pixel table lost its bottom seat; 660 fits;
   - seats placed round a table (an ellipse) can overlap at the largest player count: render that count, and widen
     the table for it if needed (Cuckoo: 1240 wide for more than 8 players, 980 otherwise).
-
-## Rules analysis checklist (generic)
-- Brief vs external source vs reference code: record precedence and every conflict.
-- Special cases at setup (e.g. the first card turned up is a special card).
-- Resource exhaustion (empty draw pile) and what happens if it can't be replenished.
-- Can the game fail to terminate (everyone blocked / passing)? Propose a termination rule.
-- Forced vs optional actions (must play if able? can play a drawn card?).
-- Social rules with no real decision for an agent (e.g. announcing "last card") - usually out of scope.
-- Player-count dependent setup (cards dealt, number of decks).
-- Check the brief's player range against the components (cards dealt x players <= deck size). Agram's brief said
-  2-8, but its 35-card deck with 6 cards each only allows 5 players.
 
 ## Build
 - From the repo root: `mvn -q -o compile`.
