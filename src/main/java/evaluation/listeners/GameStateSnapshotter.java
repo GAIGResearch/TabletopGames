@@ -7,7 +7,7 @@ import core.interfaces.IGameEvent;
 import evaluation.metrics.Event;
 import evaluation.records.GameStateRecordFactory;
 import evaluation.records.SavedStates;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -114,7 +114,7 @@ public class GameStateSnapshotter implements IGameListener {
             throw new IllegalStateException("GameStateSnapshotter cannot save " + state.getGameType()
                     + ": no record is registered for it in " + GameStateRecordFactory.class.getSimpleName() + ".");
         }
-        ObjectNode line = Json.object();
+        ObjectNode line = JsonUtilsJackson.object();
         line.put("tick", state.getGameTick());
         line.put("player", player);
         line.put("trigger", trigger);

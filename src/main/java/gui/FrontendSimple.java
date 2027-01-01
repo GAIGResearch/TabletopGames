@@ -43,7 +43,8 @@ public class FrontendSimple {
         }
 
         /* Game parameter configuration. Set to null to ignore and use default parameters */
-        String gameParams = null;
+        String gameParams = Utils.getArg(args, "gameParams", "");
+        if (gameParams.isBlank()) gameParams = null;
 
         /* Run! */
         Game.runOne(GameType.valueOf(gameType), gameParams, players, seed, false, null, ac, turnPause);

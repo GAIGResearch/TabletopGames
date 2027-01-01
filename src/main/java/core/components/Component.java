@@ -11,7 +11,7 @@ import core.CoreConstants.ComponentType;
 import java.util.*;
 
 /**
- * Written to JSON (see {@link utilities.Json}) with its class name under {@code "class"}, and with its
+ * Written to JSON (see {@link utilities.JsonUtilsJackson}) with its class name under {@code "class"}, and with its
  * {@code componentID} and {@code ownerId}, so that a state read back has the same components. JSON-Bag drops
  * both IDs when tokenizing.
  */

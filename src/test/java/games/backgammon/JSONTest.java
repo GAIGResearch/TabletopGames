@@ -10,7 +10,7 @@ import games.XIIScripta.XIIParameters;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -72,7 +72,7 @@ public class JSONTest {
         state.setGameStatus(CoreConstants.GameResult.GAME_ONGOING);
 
         File file = tmp.newFile("bgState.json");
-        Files.writeString(file.toPath(), Json.prettyWriter().writeValueAsString(SavedStates.toJson(state)));
+        Files.writeString(file.toPath(), JsonUtilsJackson.prettyWriter().writeValueAsString(SavedStates.toJson(state)));
         assertEquals("XII Scripta shares BGGameState, so it is named by its parameters",
                 GameType.XIIScripta, SavedStates.entries(file).get(0).gameType());
         AbstractGameState loadedState = SavedStates.load(file);

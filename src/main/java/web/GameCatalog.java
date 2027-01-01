@@ -12,7 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 /**
  * The games the server offers, and their parameters as a form can show them.
@@ -54,9 +54,9 @@ class GameCatalog {
     }
 
     ArrayNode describe() {
-        ArrayNode result = Json.array();
+        ArrayNode result = JsonUtilsJackson.array();
         for (GameType game : games) {
-            ObjectNode g = Json.object();
+            ObjectNode g = JsonUtilsJackson.object();
             g.put("name", game.name());
             g.put("minPlayers", game.getMinPlayers());
             g.put("maxPlayers", game.getMaxPlayers());
@@ -70,7 +70,7 @@ class GameCatalog {
      * The game's parameters that a form can set, each with its default and any possible values the game lists.
      */
     static ArrayNode describeParameters(GameType game) {
-        ArrayNode result = Json.array();
+        ArrayNode result = JsonUtilsJackson.array();
         // only a TunableParameters class lists its parameters
         if (!(game.createParameters(0) instanceof TunableParameters<?> params)) return result;
         for (String name : params.getParameterNames()) {
@@ -78,11 +78,11 @@ class GameCatalog {
             String kind = kind(type);
             // only numbers, booleans, strings and enums
             if (kind == null) continue;
-            ObjectNode p = Json.object();
+            ObjectNode p = JsonUtilsJackson.object();
             p.put("name", name);
             p.put("type", kind);
             p.put("default", String.valueOf(params.getDefaultParameterValue(name)));
-            ArrayNode values = Json.array();
+            ArrayNode values = JsonUtilsJackson.array();
             List<Object> possible = type.isEnum() ? Arrays.asList(type.getEnumConstants()) : params.getPossibleValues(name);
             // a parameter declared without a list of settings lists only its default; that is free entry, not a choice
             if (possible.size() > 1)

@@ -13,7 +13,7 @@ import org.junit.rules.TemporaryFolder;
 import players.jsonBagPlayers.JSONBagHeuristic;
 import players.jsonBagPlayers.Tokenizer;
 import players.simple.RandomPlayer;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -45,8 +45,8 @@ public class TrajectoryBagsTest {
         assertEquals(states, TrajectoryBags.write(games, plain, false));
         assertEquals(states, TrajectoryBags.write(games, structured, true));
 
-        JsonNode plainBag = Json.parse(Files.readAllLines(plain.toPath()).get(0)).get("bag");
-        JsonNode structuredBag = Json.parse(Files.readAllLines(structured.toPath()).get(0)).get("bag");
+        JsonNode plainBag = JsonUtilsJackson.parse(Files.readAllLines(plain.toPath()).get(0)).get("bag");
+        JsonNode structuredBag = JsonUtilsJackson.parse(Files.readAllLines(structured.toPath()).get(0)).get("bag");
         assertTrue(plainBag.fieldNames().next().startsWith("."));
         assertTrue(structuredBag.has(".decks.Player deck[owner=0].size"));
         assertFalse(plainBag.has(".decks.Player deck[owner=0].size"));

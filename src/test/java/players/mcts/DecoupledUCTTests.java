@@ -230,7 +230,7 @@ public class DecoupledUCTTests {
             assertTrue(pair.b instanceof SimultaneousAction);
         }
         // closed loop never copies the state on the way down, only at expansion
-        assertEquals(200, root.copyCount);
+        assertEquals(200, root.getCopyCalls());
     }
 
     @Test

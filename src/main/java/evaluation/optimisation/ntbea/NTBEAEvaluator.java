@@ -6,7 +6,7 @@ import evaluation.optimisation.NTBEAParameters;
 import evaluation.optimisation.ntbea.functions.FunctionSearchSpace;
 import evaluation.optimisation.ntbea.functions.NTBEAFunction;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import utilities.Pair;
 
 import java.util.Arrays;
@@ -47,7 +47,7 @@ public class NTBEAEvaluator implements SolutionEvaluator {
 
         // what we can do here is run through the settings, and set up the NTBEAParameters that we want
         JSONObject json = searchSpace.constructAgentJSON(settings);
-        NTBEAParameters params = JSONUtils.loadClassFromJSON(json);
+        NTBEAParameters params = JsonUtilsSimple.loadClassFromJSON(json);
 
         // We now set up iterations based on the budget (this is an awkward override of the usual meaning of 'budget')
         int iterationsPerRun = (params.tournamentGames - params.OSDBudget) / params.repeats / params.evaluationsPerTrial - params.evalGames;

@@ -10,7 +10,7 @@ import evaluation.records.SavedStates;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -94,7 +94,7 @@ public class JSONTest {
         state.setActionInProgress(new NopeableAction(0, new PlayEKCard(SKIP), state));
 
         File file = tmp.newFile("ekState.json");
-        Files.writeString(file.toPath(), Json.prettyWriter().writeValueAsString(SavedStates.toJson(state)));
+        Files.writeString(file.toPath(), JsonUtilsJackson.prettyWriter().writeValueAsString(SavedStates.toJson(state)));
         AbstractGameState loaded = SavedStates.load(file);
         assertEquals(state, loaded);
     }

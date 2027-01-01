@@ -15,8 +15,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import static utilities.JSONUtils.loadClassFromJSON;
-import static utilities.JSONUtils.loadJSONObjectsFromDirectory;
+import static utilities.JsonUtilsSimple.loadClassFromJSON;
+import static utilities.JsonUtilsSimple.loadJSONObjectsFromDirectory;
 import static utilities.Utils.jensenShannonDistance;
 import static utilities.Utils.pdf;
 

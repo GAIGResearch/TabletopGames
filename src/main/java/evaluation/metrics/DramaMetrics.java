@@ -7,7 +7,6 @@ import evaluation.listeners.MetricsGameListener;
 import games.GameType;
 import players.mcts.MCTSParams;
 import players.mcts.MCTSPlayer;
-import utilities.JSONUtils;
 
 import java.util.*;
 

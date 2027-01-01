@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 /**
  * One browser player's game: the {@link Game} on its own thread, with a {@link HumanGUIPlayer} in the browser player's
@@ -119,7 +119,7 @@ public class GameSession {
     }
 
     private void sendKey() {
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "session");
         msg.put("key", key);
         out.sendText(msg.toString());
@@ -199,7 +199,7 @@ public class GameSession {
     public synchronized void onMessage(String text) {
         if (stopped) return;
         lastActivity = System.currentTimeMillis();
-        ObjectNode msg = (ObjectNode) Json.parse(text);
+        ObjectNode msg = (ObjectNode) JsonUtilsJackson.parse(text);
         String type = msg.get("type").asText();
         // Anything but a mouse move may change what the GUI shows (a click may change its tab, say), so the GUI is
         // updated. A move's effects are the views' own, and they repaint themselves.
@@ -416,7 +416,7 @@ public class GameSession {
         if (plan != null) {
             msg = plan.toJson();
         } else {
-            msg = Json.object();
+            msg = JsonUtilsJackson.object();
             msg.put("type", "plan");
         }
         String text = msg.toString();
@@ -461,7 +461,7 @@ public class GameSession {
     }
 
     private void sendStarted(long seed, List<AbstractPlayer> players) {
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "started");
         msg.put("game", config.game().name());
         msg.put("seed", seed);
@@ -473,7 +473,7 @@ public class GameSession {
     }
 
     private void sendMessage(String title, String message) {
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "message");
         msg.put("title", title);
         msg.put("text", message);
@@ -481,7 +481,7 @@ public class GameSession {
     }
 
     private ArrayNode playerNames(List<AbstractPlayer> players) {
-        ArrayNode names = Json.array();
+        ArrayNode names = JsonUtilsJackson.array();
         for (int i = 0; i < players.size(); i++)
             names.add(i == config.seat() ? "You" : players.get(i).toString());
         return names;
@@ -495,11 +495,11 @@ public class GameSession {
         if (!state.isNotTerminal()) {
             if (reportedResults) return;
             reportedResults = true;
-            ObjectNode msg = Json.object();
+            ObjectNode msg = JsonUtilsJackson.object();
             msg.put("type", "gameOver");
-            ArrayNode results = Json.array();
+            ArrayNode results = JsonUtilsJackson.array();
             for (int i = 0; i < state.getNPlayers(); i++) {
-                ObjectNode r = Json.object();
+                ObjectNode r = JsonUtilsJackson.object();
                 r.put("player", i);
                 r.put("position", state.getOrdinalPosition(i));
                 r.put("score", state.getGameScore(i));
@@ -516,7 +516,7 @@ public class GameSession {
         String turn = yourTurn + ":" + player;
         if (turn.equals(reportedTurn)) return;
         reportedTurn = turn;
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "turn");
         msg.put("yourTurn", yourTurn);
         msg.put("player", player);
@@ -528,34 +528,34 @@ public class GameSession {
      * browser player saw them.
      */
     private ObjectNode gameLog() {
-        ObjectNode log = Json.object();
+        ObjectNode log = JsonUtilsJackson.object();
         log.put("type", "log");
         log.put("game", config.game().name());
         log.put("seed", seed);
         log.put("started", java.time.Instant.ofEpochMilli(startedAt).toString());
         log.put("browserSeat", config.seat());
-        ArrayNode players = Json.array();
+        ArrayNode players = JsonUtilsJackson.array();
         for (int i = 0; i < config.nPlayers(); i++) {
-            ObjectNode p = Json.object();
+            ObjectNode p = JsonUtilsJackson.object();
             p.put("seat", i);
             p.put("agent", config.opponents().get(i));
             p.put("name", game.getPlayers().get(i).toString());
             players.add(p);
         }
         log.set("players", players);
-        ObjectNode changed = Json.object();
+        ObjectNode changed = JsonUtilsJackson.object();
         config.params().forEach(changed::put);
         log.set("changedParameters", changed);
-        ObjectNode all = Json.object();
+        ObjectNode all = JsonUtilsJackson.object();
         if (game.getGameState().getGameParameters() instanceof evaluation.optimisation.TunableParameters<?> tp)
             tp.getParameterNames().forEach(n -> all.put(n, String.valueOf(tp.getParameterValue(n))));
         log.set("parameters", all);
 
         AbstractGameState state = game.getGameState();
-        ArrayNode actions = Json.array();
+        ArrayNode actions = JsonUtilsJackson.array();
         Set<Integer> perspective = Set.of(config.seat());
         for (var entry : history(state)) {
-            ObjectNode a = Json.object();
+            ObjectNode a = JsonUtilsJackson.object();
             a.put("player", entry.a);
             a.put("action", entry.b.getString(state, perspective));
             actions.add(a);
@@ -563,9 +563,9 @@ public class GameSession {
         log.set("actions", actions);
         log.put("gameStatus", String.valueOf(state.getGameStatus()));
         if (!state.isNotTerminal()) {
-            ArrayNode results = Json.array();
+            ArrayNode results = JsonUtilsJackson.array();
             for (int i = 0; i < state.getNPlayers(); i++) {
-                ObjectNode r = Json.object();
+                ObjectNode r = JsonUtilsJackson.object();
                 r.put("player", i);
                 r.put("position", state.getOrdinalPosition(i));
                 r.put("score", state.getGameScore(i));
@@ -588,7 +588,7 @@ public class GameSession {
     }
 
     private void sendError(String message) {
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "error");
         msg.put("message", message);
         out.sendText(msg.toString());

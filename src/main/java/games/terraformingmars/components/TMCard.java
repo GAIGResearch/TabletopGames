@@ -9,7 +9,7 @@ import games.terraformingmars.rules.effects.*;
 import games.terraformingmars.rules.requirements.*;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 import utilities.Utils;
 
 import java.util.*;
@@ -224,7 +224,7 @@ public class TMCard extends Card {
     {
         TMCard card = null;
         try {
-            card = Json.mapper().readValue(cardDef.toJSONString(), TMCard.class);
+            card = JsonUtilsJackson.mapper().readValue(cardDef.toJSONString(), TMCard.class);
         } catch (Exception e) {
             e.printStackTrace();
         }

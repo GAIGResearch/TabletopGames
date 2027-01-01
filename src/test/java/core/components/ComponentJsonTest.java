@@ -1,14 +1,16 @@
 package core.components;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import core.CoreConstants.VisibilityMode;
 import core.properties.PropertyColor;
 import core.properties.PropertyInt;
 import core.properties.PropertyString;
 import org.junit.Test;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.Assert.*;
@@ -20,15 +22,15 @@ public class ComponentJsonTest {
 
     @SuppressWarnings("unchecked")
     private static <T> T roundTrip(T component) throws Exception {
-        String json = Json.mapper().writeValueAsString(component);
-        return (T) Json.stateReader(new HashMap<>()).readValue(json, Component.class);
+        String json = JsonUtilsJackson.mapper().writeValueAsString(component);
+        return (T) JsonUtilsJackson.stateReader(new HashMap<>()).readValue(json, Component.class);
     }
 
     @Test
     public void componentsCarryTheirClassAndIds() {
         Token token = new Token("gem");
         token.setOwnerId(1);
-        JsonNode json = Json.toTree(token);
+        JsonNode json = JsonUtilsJackson.toTree(token);
         assertEquals(Token.class.getName(), json.get("class").asText());
         assertEquals(token.getComponentID(), json.get("componentID").asInt());
         assertEquals(1, json.get("ownerId").asInt());
@@ -107,17 +109,22 @@ public class ComponentJsonTest {
 
     @Test
     public void aComponentInSeveralPlacesIsReadBackAsOneInstance() throws Exception {
-        BoardNode empty = new BoardNode(".");
-        GridBoard board = new GridBoard(3, 2, empty);
-        BoardNode piece = new BoardNode("x");
-        board.setElement(1, 1, piece);
+        Card shared = new Card("Copper");
+        Deck<Card> hand = new Deck<>("hand", VisibilityMode.VISIBLE_TO_ALL);
+        Deck<Card> log = new Deck<>("log", VisibilityMode.VISIBLE_TO_ALL);
+        hand.add(shared);
+        log.add(shared);
+        log.add(new Card("Estate"));
 
         Map<Integer, Component> read = new HashMap<>();
-        GridBoard back = (GridBoard) Json.stateReader(read).readValue(Json.mapper().writeValueAsString(board), Component.class);
-        assertEquals(board, back);
-        assertSame(back.getElement(0, 0), back.getElement(2, 1));
-        assertEquals(piece.getComponentID(), back.getElement(1, 1).getComponentID());
-        assertTrue(read.keySet().containsAll(java.util.List.of(board.getComponentID(), empty.getComponentID(), piece.getComponentID())));
+        TypeReference<List<Component>> components = new TypeReference<>() {};
+        String json = JsonUtilsJackson.mapper().writerFor(components).writeValueAsString(List.of(hand, log));
+        List<Component> back = JsonUtilsJackson.stateReader(read).forType(components).readValue(json);
+        Deck<?> handBack = (Deck<?>) back.get(0), logBack = (Deck<?>) back.get(1);
+        assertEquals(hand, handBack);
+        assertEquals(log, logBack);
+        assertSame(handBack.get(0), logBack.get(1));
+        assertTrue(read.keySet().containsAll(List.of(hand.getComponentID(), log.getComponentID(), shared.getComponentID())));
     }
 
     @Test

@@ -1,7 +1,7 @@
 package games.root;
 
 import core.interfaces.IStateHeuristic;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.io.IOException;
@@ -107,7 +107,7 @@ public class EvolutionaryHeuristicGenerator {
         File file = new File(filePath);
         if (!file.exists() || file.length() == 0) return new Generations();
         try {
-            Generations data = Json.mapper().readValue(file, Generations.class);
+            Generations data = JsonUtilsJackson.mapper().readValue(file, Generations.class);
             return data != null ? data : new Generations();
         } catch (IOException e) {
             e.printStackTrace();
@@ -118,7 +118,7 @@ public class EvolutionaryHeuristicGenerator {
     // Save the entire evolutionary data to the JSON file
     private void saveEvolutionData(Generations data) {
         try {
-            Json.prettyWriter().writeValue(new File(filePath), data);
+            JsonUtilsJackson.prettyWriter().writeValue(new File(filePath), data);
         } catch (IOException e) {
             e.printStackTrace();
         }

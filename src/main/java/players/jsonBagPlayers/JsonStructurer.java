@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.util.*;
 
@@ -33,14 +33,14 @@ public final class JsonStructurer {
         Map<Integer, String> names = new HashMap<>();
         collectNames(root, names);
         if (names.isEmpty()) return root;
-        ObjectNode decks = Json.object();
+        ObjectNode decks = JsonUtilsJackson.object();
         JsonNode result = rewrite(root.deepCopy(), names, decks, null);
         if (decks.isEmpty()) return result;
         if (result instanceof ObjectNode object) {
             object.set("decks", decks);
             return object;
         }
-        ObjectNode wrapper = Json.object();
+        ObjectNode wrapper = JsonUtilsJackson.object();
         wrapper.set("state", result);
         wrapper.set("decks", decks);
         return wrapper;
@@ -62,7 +62,7 @@ public final class JsonStructurer {
 
     private static JsonNode rewrite(JsonNode node, Map<Integer, String> names, ObjectNode decks, String fieldName) {
         if (node instanceof ArrayNode array) {
-            ArrayNode result = Json.array();
+            ArrayNode result = JsonUtilsJackson.array();
             for (JsonNode item : array) {
                 if (isDeck(item)) addDeck(item, names, decks, fieldName);
                 else result.add(rewrite(item, names, decks, fieldName));
@@ -71,7 +71,7 @@ public final class JsonStructurer {
         }
         if (!(node instanceof ObjectNode object)) return node;
 
-        ObjectNode result = Json.object();
+        ObjectNode result = JsonUtilsJackson.object();
         if (isComponent(object)) result.put("kind", simpleName(object.get("class").asText()));
         for (Iterator<Map.Entry<String, JsonNode>> it = object.fields(); it.hasNext(); ) {
             Map.Entry<String, JsonNode> e = it.next();
@@ -123,7 +123,7 @@ public final class JsonStructurer {
     /** The names of the components the IDs refer to, or null if none is in the document. */
     private static JsonNode resolve(JsonNode value, Map<Integer, String> names) {
         if (value.isArray()) {
-            ArrayNode result = Json.array();
+            ArrayNode result = JsonUtilsJackson.array();
             for (JsonNode v : value) {
                 JsonNode r = resolve(v, names);
                 if (r != null) result.add(r);

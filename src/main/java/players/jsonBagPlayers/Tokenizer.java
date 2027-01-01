@@ -9,7 +9,7 @@ import core.AbstractGameState;
 import core.AbstractGameStateRecord;
 import evaluation.records.GameStateRecordFactory;
 import org.apache.commons.lang3.NotImplementedException;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.FileReader;
 import java.io.IOException;
@@ -79,7 +79,7 @@ public class Tokenizer {
      * {@link #tokenize(Object)}: tokens name what a component is and who owns it rather than where it is kept.
      */
     public static Map<String, Integer> tokenizeStructured(Object obj, Set<String> filterSet, boolean whitelist) {
-        JsonNode tree = obj instanceof JsonNode node ? node : Json.toTree(obj);
+        JsonNode tree = obj instanceof JsonNode node ? node : JsonUtilsJackson.toTree(obj);
         return tokenize(JsonStructurer.structure(tree), "", true, "both", true, false, false, false, filterSet, whitelist);
     }
 
@@ -115,7 +115,7 @@ public class Tokenizer {
     public static Map<String, Integer> tokenize(Object obj, String prefix, boolean ordered,
                                                 String mode, boolean numSuffixFrequency, boolean filterPlayer, boolean binning, boolean pairXY,
                                                 Set<String> filterSet, boolean whitelist) {
-        JsonNode el = Json.toTree(obj);
+        JsonNode el = JsonUtilsJackson.toTree(obj);
         return tokenize(el, prefix, ordered, mode, numSuffixFrequency, filterPlayer, binning, pairXY, filterSet, whitelist);
     }
 
@@ -138,7 +138,7 @@ public class Tokenizer {
                                                 Set<String> filterSet, boolean whitelist) {
         JsonNode root;
         try {
-            root = Json.mapper().readTree(json);
+            root = JsonUtilsJackson.mapper().readTree(json);
         } catch (JsonProcessingException e) {
             // treat as primitive string if not valid JSON
             root = TextNode.valueOf(json);
@@ -344,7 +344,7 @@ public class Tokenizer {
         for (int i = 0; i < n_prototypes; i++) {
             String filePath = path + "/" + fullString + "prototype" + i + ".json";
             try (FileReader reader = new FileReader(filePath)) {
-                Map<String, Integer> prototype = Json.mapper().readValue(reader, mapType);
+                Map<String, Integer> prototype = JsonUtilsJackson.mapper().readValue(reader, mapType);
                 if (prototype != null) {
                     refuseIdentityTokens(prototype.keySet(), filePath);
                     prototypes.add(prototype);
@@ -388,7 +388,7 @@ public class Tokenizer {
      */
     public static List<String> loadStringList(String filePath) {
         try (FileReader reader = new FileReader(filePath)) {
-            List<String> result = Json.mapper().readValue(reader, new TypeReference<List<String>>() {});
+            List<String> result = JsonUtilsJackson.mapper().readValue(reader, new TypeReference<List<String>>() {});
             return result != null ? result : new ArrayList<>();
         } catch (IOException e) {
             System.err.println("Error loading string list from " + filePath + ": " + e.getMessage());

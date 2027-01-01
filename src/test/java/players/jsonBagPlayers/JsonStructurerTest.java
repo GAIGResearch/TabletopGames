@@ -9,7 +9,7 @@ import evaluation.records.GameStateRecordFactory;
 import games.GameType;
 import org.junit.Test;
 import players.simple.RandomPlayer;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.util.*;
 import java.util.stream.IntStream;
@@ -36,7 +36,7 @@ public class JsonStructurerTest {
 
     @Test
     public void decksAreKeyedByNameAndOwnerWithCardsGroupedByName() {
-        Map<String, Integer> bag = Tokenizer.tokenizeStructured(Json.parse(STATE), null, false);
+        Map<String, Integer> bag = Tokenizer.tokenizeStructured(JsonUtilsJackson.parse(STATE), null, false);
         assertEquals(2, bag.get(".decks.Player hand[owner=0].Copper.cost.0").intValue());
         assertEquals(1, bag.get(".decks.Player hand[owner=0].Gold.cost.6").intValue());
         assertEquals(1, bag.get(".decks.Player hand[owner=1].Estate.cost.2").intValue());
@@ -46,7 +46,7 @@ public class JsonStructurerTest {
 
     @Test
     public void otherComponentsStayWhereTheyAreWithTheirKind() {
-        Map<String, Integer> bag = Tokenizer.tokenizeStructured(Json.parse(STATE), null, false);
+        Map<String, Integer> bag = Tokenizer.tokenizeStructured(JsonUtilsJackson.parse(STATE), null, false);
         assertTrue(bag.containsKey(".current.kind.Card"));
         assertTrue(bag.containsKey(".current.cost.3"));
         assertTrue(bag.containsKey(".turn.3"));
@@ -54,7 +54,7 @@ public class JsonStructurerTest {
 
     @Test
     public void componentIdsAreReplacedByWhatTheyReferTo() {
-        Map<String, Integer> bag = Tokenizer.tokenizeStructured(Json.parse(STATE), null, false);
+        Map<String, Integer> bag = Tokenizer.tokenizeStructured(JsonUtilsJackson.parse(STATE), null, false);
         assertTrue(bag.containsKey(".lastPlayed.Gold"));
         // 999 is no component in the document, so it is dropped
         assertEquals(Set.of(".edge.Copper", ".edge[0].Copper"),
@@ -64,7 +64,7 @@ public class JsonStructurerTest {
 
     @Test
     public void jsonWithoutComponentsTokenizesAsWithoutThePass() {
-        JsonNode plain = Json.parse("{\"a\":[1,2,{\"b\":\"c\"}],\"d\":{\"e\":true}}");
+        JsonNode plain = JsonUtilsJackson.parse("{\"a\":[1,2,{\"b\":\"c\"}],\"d\":{\"e\":true}}");
         assertSame(plain, JsonStructurer.structure(plain));
         assertEquals(Tokenizer.tokenize(plain, "", true, "both", true, false, false, false, null, false),
                 Tokenizer.tokenizeStructured(plain, null, false));

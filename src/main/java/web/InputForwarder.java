@@ -10,7 +10,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.util.Map;
 import java.util.Objects;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 /**
  * Turns the browser's mouse and key events into AWT events on the frame, so the GUI sees what it would see on the
@@ -150,7 +150,7 @@ class InputForwarder {
     private void sendTooltip(String text) {
         if (Objects.equals(text, tooltip)) return;
         tooltip = text;
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "tooltip");
         msg.put("text", text);
         out.sendText(msg.toString());

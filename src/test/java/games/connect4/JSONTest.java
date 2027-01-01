@@ -12,7 +12,7 @@ import evaluation.records.SavedStates;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -104,7 +104,7 @@ public class JSONTest {
         Connect4GameState state = playGame(params, 0, 1, 0, 1);
 
         File file = tmp.newFile("connect4Params.json");
-        Files.writeString(file.toPath(), Json.prettyWriter().writeValueAsString(SavedStates.toJson(state)));
+        Files.writeString(file.toPath(), JsonUtilsJackson.prettyWriter().writeValueAsString(SavedStates.toJson(state)));
         AbstractGameState loadedState = SavedStates.load(file);
         Connect4GameParameters loadedParams = (Connect4GameParameters) loadedState.getGameParameters();
 

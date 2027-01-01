@@ -9,7 +9,7 @@ import gui.IMovePlanner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 /**
  * The plan the browser player is making for a decision the game is waiting for (see {@link IMovePlanner}): the
@@ -114,9 +114,9 @@ class MovePlan {
      * that sends it.
      */
     ObjectNode toJson() {
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "plan");
-        ArrayNode list = Json.array();
+        ArrayNode list = JsonUtilsJackson.array();
         // each step described in the state it was planned in
         AbstractGameState state = decision.copy();
         for (AbstractAction step : steps) {
@@ -124,7 +124,7 @@ class MovePlan {
             planner.apply(state, step.copy());
         }
         msg.set("steps", list);
-        ArrayNode warnings = Json.array();
+        ArrayNode warnings = JsonUtilsJackson.array();
         planner.warnings(preview, player).forEach(warnings::add);
         msg.set("warnings", warnings);
         msg.put("send", planner.sendLabel());

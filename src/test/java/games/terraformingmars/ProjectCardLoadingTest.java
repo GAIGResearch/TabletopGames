@@ -7,7 +7,7 @@ import games.terraformingmars.actions.ModifyPlayerResource;
 import games.terraformingmars.components.TMCard;
 import games.terraformingmars.rules.requirements.ResourceRequirement;
 import org.junit.Test;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -36,9 +36,9 @@ public class ProjectCardLoadingTest {
     public void everyCardWritesAndReadsBackUnchanged() throws Exception {
         for (TMTypes.Expansion expansion : new TMTypes.Expansion[]{TMTypes.Expansion.Base, TMTypes.Expansion.CorporateEra}) {
             for (TMCard card : load(expansion).getComponents()) {
-                JsonNode written = Json.toTree(card);
-                TMCard back = Json.mapper().treeToValue(written, TMCard.class);
-                assertEquals(card.getComponentName(), written, Json.toTree(back));
+                JsonNode written = JsonUtilsJackson.toTree(card);
+                TMCard back = JsonUtilsJackson.mapper().treeToValue(written, TMCard.class);
+                assertEquals(card.getComponentName(), written, JsonUtilsJackson.toTree(back));
             }
         }
     }

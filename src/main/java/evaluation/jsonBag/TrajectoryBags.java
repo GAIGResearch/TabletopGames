@@ -3,7 +3,7 @@ package evaluation.jsonBag;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import evaluation.records.SavedStates;
 import players.jsonBagPlayers.Tokenizer;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 import utilities.Utils;
 
 import java.io.BufferedWriter;
@@ -62,12 +62,12 @@ public class TrajectoryBags {
                     Map<String, Integer> bag = structured
                             ? Tokenizer.tokenizeStructured(entry.state(), null, false)
                             : Tokenizer.tokenize(entry.state(), "", true, "both", true, false, false, false, null, false);
-                    ObjectNode line = Json.object();
+                    ObjectNode line = JsonUtilsJackson.object();
                     line.put("game", gameFile.getPath());
                     line.put("tick", entry.tick());
                     line.put("player", entry.player());
                     if (entry.trigger() != null) line.put("trigger", entry.trigger());
-                    line.set("bag", Json.toTree(new TreeMap<>(bag)));
+                    line.set("bag", JsonUtilsJackson.toTree(new TreeMap<>(bag)));
                     writer.write(line.toString());
                     writer.newLine();
                     count++;

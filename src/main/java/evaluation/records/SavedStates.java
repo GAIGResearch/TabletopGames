@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import core.AbstractGameState;
 import core.AbstractGameStateRecord;
 import games.GameType;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.io.IOException;
@@ -55,7 +55,7 @@ public final class SavedStates {
         if (!canSave(state))
             throw new IllegalArgumentException("A " + state.getGameType() + " state cannot be saved: the game has "
                     + "no record in GameStateRecordFactory");
-        return Json.toTree(GameStateRecordFactory.createRecord(state));
+        return JsonUtilsJackson.toTree(GameStateRecordFactory.createRecord(state));
     }
 
     /** The state that the JSON describes. */
@@ -88,12 +88,12 @@ public final class SavedStates {
             if (file.getName().endsWith(".jsonl")) {
                 for (String line : Files.readAllLines(file.toPath())) {
                     if (line.isBlank()) continue;
-                    JsonNode node = Json.parse(line);
+                    JsonNode node = JsonUtilsJackson.parse(line);
                     entries.add(new Entry(node.get("tick").asInt(), node.path("player").asInt(-1),
                             node.path("trigger").asText(null), node.get("state")));
                 }
             } else {
-                JsonNode state = Json.mapper().readTree(file);
+                JsonNode state = JsonUtilsJackson.mapper().readTree(file);
                 entries.add(new Entry(state.path("tick").asInt(), -1, null, state));
             }
             return entries;

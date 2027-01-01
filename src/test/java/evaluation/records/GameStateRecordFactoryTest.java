@@ -21,7 +21,7 @@ import static org.junit.Assert.*;
 
 /**
  * Unit tests for {@link GameStateRecordFactory} and for tokenizing a game state through its
- * record. The record is serialised from its fields by {@link utilities.Json}, so these tests also
+ * record. The record is serialised from its fields by {@link utilities.JsonUtilsJackson}, so these tests also
  * guard against field-name clashes in the game state hierarchy (the mapper rejects a class that declares
  * two fields with the same JSON name).
  */

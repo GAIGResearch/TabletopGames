@@ -5,7 +5,7 @@ import core.interfaces.*;
 import org.apache.spark.ml.linalg.Vectors;
 import org.apache.spark.ml.regression.DecisionTreeRegressionModel;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -33,8 +33,8 @@ public class DecisionTreeStateHeuristic extends AbstractDecisionTreeHeuristic
 
     public DecisionTreeStateHeuristic(JSONObject json) {
         super((String) json.get("file"));
-        this.stateFeatures = JSONUtils.loadClassFromJSON((JSONObject) json.get("features"));
-        this.defaultHeuristic = JSONUtils.loadClassFromJSON((JSONObject) json.get("defaultHeuristic"));
+        this.stateFeatures = JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("features"));
+        this.defaultHeuristic = JsonUtilsSimple.loadClassFromJSON((JSONObject) json.get("defaultHeuristic"));
     }
 
     @Override

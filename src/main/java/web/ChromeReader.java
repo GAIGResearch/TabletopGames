@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 /**
  * Moves a GUI's standard parts (its action buttons, game state information and history; see
@@ -139,25 +139,25 @@ class ChromeReader {
         if (!sentRules) {
             sentRules = true;
             if (!rules.isEmpty()) {
-                ArrayNode pages = Json.array();
+                ArrayNode pages = JsonUtilsJackson.array();
                 for (RulesPages.Page p : rules) {
-                    ObjectNode page = Json.object();
+                    ObjectNode page = JsonUtilsJackson.object();
                     page.put("title", p.title());
                     page.put("html", p.html());
                     pages.add(page);
                 }
-                ObjectNode msg = Json.object();
+                ObjectNode msg = JsonUtilsJackson.object();
                 msg.put("type", "rules");
                 msg.set("pages", pages);
                 out.sendText(msg.toString());
             }
         }
         if (hasActions) {
-            ArrayNode actions = Json.array();
+            ArrayNode actions = JsonUtilsJackson.array();
             JButton[] buttons = gui.getActionButtons();
             for (int i = 0; i < buttons.length; i++)
                 if (offers(buttons[i])) {
-                    ObjectNode a = Json.object();
+                    ObjectNode a = JsonUtilsJackson.object();
                     a.put("i", i);
                     a.put("label", buttons[i].getText());
                     String kind = kind(gui.getButtonAction(i));
@@ -176,7 +176,7 @@ class ChromeReader {
             if (!actions.equals(sentActions) || (tick != sentTick && !actions.isEmpty())) {
                 sentActions = actions;
                 sentTick = tick;
-                ObjectNode msg = Json.object();
+                ObjectNode msg = JsonUtilsJackson.object();
                 msg.put("type", "actions");
                 msg.set("actions", actions);
                 out.sendText(msg.toString());
@@ -217,16 +217,16 @@ class ChromeReader {
         }
         if (key.equals(sentMap)) return;
         sentMap = key;
-        ArrayNode json = Json.array();
+        ArrayNode json = JsonUtilsJackson.array();
         for (MapRegion region : map) {
             Point offset = SwingUtilities.convertPoint(region.view(), 0, 0, root);
-            ObjectNode r = Json.object();
+            ObjectNode r = JsonUtilsJackson.object();
             r.put("id", region.id());
             r.put("name", region.name());
             r.put("path", svgPath(region.shape(), offset.x, offset.y));
             json.add(r);
         }
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "map");
         msg.set("regions", json);
         out.sendText(msg.toString());
@@ -236,12 +236,12 @@ class ChromeReader {
      * Sends the parts of the frame that take the mouse wheel themselves.
      */
     private void sendWheelAreas() {
-        ArrayNode areas = Json.array();
+        ArrayNode areas = JsonUtilsJackson.array();
         addWheelAreas(root.getContentPane(), areas);
         String text = areas.toString();
         if (text.equals(sentWheelAreas)) return;
         sentWheelAreas = text;
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "wheelAreas");
         msg.set("areas", areas);
         out.sendText(msg.toString());
@@ -256,7 +256,7 @@ class ChromeReader {
         if (takesWheel && c instanceof JComponent jc) {
             Rectangle r = SwingUtilities.convertRectangle(jc, jc.getVisibleRect(), root);
             if (!r.isEmpty()) {
-                ArrayNode a = Json.array();
+                ArrayNode a = JsonUtilsJackson.array();
                 a.add(r.x);
                 a.add(r.y);
                 a.add(r.width);
@@ -279,10 +279,10 @@ class ChromeReader {
         boolean appended = !historyReset && history.size() >= sent
                 && (sent == 0 || Objects.equals(history.get(sent - 1), sentHistory.get(sent - 1)));
         if (appended && history.size() == sent) return;
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "history");
         msg.put("reset", !appended);
-        ArrayNode lines = Json.array();
+        ArrayNode lines = JsonUtilsJackson.array();
         for (int i = appended ? sent : 0; i < history.size(); i++) {
             ObjectNode line = historyLine(history.get(i));
             line.put("round", i < rounds.size() ? rounds.get(i) : -1);
@@ -296,7 +296,7 @@ class ChromeReader {
 
     private void sendRegions() {
         List<ClickRegion> showing = new ArrayList<>();
-        ArrayNode json = Json.array();
+        ArrayNode json = JsonUtilsJackson.array();
         for (ClickRegion region : gui.getClickRegions()) {
             JComponent view = region.view();
             // a view in a tab not chosen is not showing
@@ -310,9 +310,9 @@ class ChromeReader {
                 shape = area;
             }
             Point offset = SwingUtilities.convertPoint(view, 0, 0, root);
-            ObjectNode r = Json.object();
+            ObjectNode r = JsonUtilsJackson.object();
             r.put("path", svgPath(shape, offset.x, offset.y));
-            ArrayNode options = Json.array();
+            ArrayNode options = JsonUtilsJackson.array();
             for (AbstractAction a : region.actions())
                 options.add(a.getString(game.getGameState()));
             r.set("options", options);
@@ -323,7 +323,7 @@ class ChromeReader {
         if (text.equals(sentRegions)) return;
         sentRegions = text;
         regions = showing;
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "regions");
         msg.put("v", ++regionsVersion);
         msg.set("regions", json);
@@ -381,8 +381,8 @@ class ChromeReader {
      * they have their standard form, and any others as lines.
      */
     static ObjectNode info(List<String> info) {
-        ObjectNode result = Json.object();
-        ArrayNode lines = Json.array();
+        ObjectNode result = JsonUtilsJackson.object();
+        ArrayNode lines = JsonUtilsJackson.array();
         for (String line : info) {
             Matcher m;
             if (line.startsWith("Game status: ")) {
@@ -409,7 +409,7 @@ class ChromeReader {
      * The scores in "1, 2, 3", or null if that is not a list of numbers.
      */
     private static ArrayNode scores(String text) {
-        ArrayNode scores = Json.array();
+        ArrayNode scores = JsonUtilsJackson.array();
         for (String s : text.split(",")) {
             try {
                 scores.add(Double.parseDouble(s.trim()));
@@ -424,7 +424,7 @@ class ChromeReader {
      * A history line: its text, and the player it is about (from {@code "Player 2 : ..."}), or -1 if none.
      */
     static ObjectNode historyLine(String line) {
-        ObjectNode result = Json.object();
+        ObjectNode result = JsonUtilsJackson.object();
         Matcher m = HISTORY_LINE.matcher(line);
         result.put("player", m.matches() ? Integer.parseInt(m.group(1)) : -1);
         result.put("text", m.matches() ? m.group(2) : line);

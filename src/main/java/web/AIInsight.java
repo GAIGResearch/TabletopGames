@@ -12,7 +12,7 @@ import evaluation.metrics.Event;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 /**
  * Sends the browser what an AI player weighed up for each decision it makes: its most visited actions, with the share
@@ -48,9 +48,9 @@ class AIInsight implements IGameListener {
         List<Map.Entry<AbstractAction, Map<String, Object>>> ranked = new ArrayList<>(stats.entrySet());
         ranked.sort((a, b) -> Integer.compare(visits(b.getValue()), visits(a.getValue())));
 
-        ArrayNode candidates = Json.array();
+        ArrayNode candidates = JsonUtilsJackson.array();
         for (Map.Entry<AbstractAction, Map<String, Object>> e : ranked.subList(0, Math.min(CANDIDATES, ranked.size()))) {
-            ObjectNode c = Json.object();
+            ObjectNode c = JsonUtilsJackson.object();
             c.put("label", e.getKey().getString(state));
             c.put("visits", visits(e.getValue()));
             if (e.getValue().get("visitProportion") instanceof Number share)
@@ -60,7 +60,7 @@ class AIInsight implements IGameListener {
             c.put("chosen", e.getKey().equals(event.action));
             candidates.add(c);
         }
-        ObjectNode msg = Json.object();
+        ObjectNode msg = JsonUtilsJackson.object();
         msg.put("type", "insight");
         msg.put("player", event.playerID);
         msg.put("name", player.toString());

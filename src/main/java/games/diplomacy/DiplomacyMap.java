@@ -8,7 +8,7 @@ import core.properties.PropertyString;
 import core.properties.PropertyStringArray;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.*;
 
@@ -44,7 +44,7 @@ public class DiplomacyMap {
 
     public DiplomacyMap(String fileName) {
         this.fileName = fileName;
-        JSONObject json = JSONUtils.loadJSONFile(fileName);
+        JSONObject json = JsonUtilsSimple.loadJSONFile(fileName);
         board = new GraphBoard();
         board.loadBoard(json);
         startYear = ((Long) json.get("startYear")).intValue();

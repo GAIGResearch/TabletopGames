@@ -1,5 +1,6 @@
 package games.ventlife;
 
+import core.components.grid.HexCoord.Direction;
 import core.actions.AbstractAction;
 import games.ventlife.components.Creature;
 import org.junit.Before;
@@ -34,7 +35,7 @@ public class VentlifeCreaturePlacementTest {
     /** Player 0 places the first tile (B/D at ((0,0),1)), without the creature step that follows. */
     private void placeFirstTile() {
         giveTile(state, 0, BASALT, DIFFUSE);
-        fm.next(state, placeTile(state, hex(0, 0), 1));
+        fm.next(state, placeTile(state, hex(0, 0), Direction.SE));
     }
 
     @Test
@@ -69,7 +70,7 @@ public class VentlifeCreaturePlacementTest {
         assertEquals(VentlifeGameState.Phase.PLACE_TILE, state.getGamePhase());
 
         // player 1: tile 1 D/M at ((1,0),0) -> (1,0) S, (1,1) D, (2,0) M; a sponge on (1,1)
-        place(state, fm, DIFFUSE, MAT, hex(1, 0), 0, sponge(hex(1, 1)));
+        place(state, fm, DIFFUSE, MAT, hex(1, 0), Direction.EAST, sponge(hex(1, 1)));
         assertEquals(new Creature(SPONGE, 1, 1), state.getCreature(hex(1, 1)));
         assertEquals(5, state.getSupply(1, SPONGE));
         assertEquals(6, state.getSupply(1, WORM));
@@ -92,11 +93,11 @@ public class VentlifeCreaturePlacementTest {
     @Test
     public void occupiedHexesAreNotOfferedToEitherSpecies() {
         useSpecies(state, WORM, SPONGE);
-        place(state, fm, BASALT, DIFFUSE, hex(0, 0), 1, worm(hex(0, 0), 1));
-        place(state, fm, DIFFUSE, MAT, hex(1, 0), 0, sponge(hex(0, 1)));
+        place(state, fm, BASALT, DIFFUSE, hex(0, 0), Direction.SE, worm(hex(0, 0), 1));
+        place(state, fm, DIFFUSE, MAT, hex(1, 0), Direction.EAST, sponge(hex(0, 1)));
         // player 0: tile B/M at ((-1,0),2) -> (-1,0) S, (-2,0) B, (-2,1) M, all level 1
         giveTile(state, 0, BASALT, MAT);
-        fm.next(state, placeTile(state, hex(-1, 0), 2));
+        fm.next(state, placeTile(state, hex(-1, 0), Direction.SW));
         // occupied: (0,0) worm, (0,1) sponge. Worms on the empty Smokers (1,0), (-1,0) (level 1: count 1 or 2);
         // sponges on those and the empty non-Smokers (-1,1), (1,1), (2,0), (-2,0), (-2,1)
         Set<AbstractAction> expected = Set.of(worm(hex(1, 0), 1), worm(hex(1, 0), 2),
@@ -113,7 +114,7 @@ public class VentlifeCreaturePlacementTest {
         useSpecies(state, WORM);
         assertEquals(1, state.getCurrentPlayer());
         giveTile(state, 1, BASALT, MAT);
-        fm.next(state, placeTile(state, hex(-1, 0), 2));
+        fm.next(state, placeTile(state, hex(-1, 0), Direction.SW));
         // (-1,0) level-1 Smoker: 1 or 2; (0,0) level-2 Smoker: 1 only
         Set<AbstractAction> expected = Set.of(worm(hex(0, 0), 1), worm(hex(-1, 0), 1), worm(hex(-1, 0), 2));
         assertEquals(expected, legalSet(state, fm));

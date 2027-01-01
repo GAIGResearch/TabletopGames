@@ -12,7 +12,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import players.simple.RandomPlayer;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.util.*;
 import java.util.stream.IntStream;
@@ -91,7 +91,7 @@ public class GameStateRecordRoundTripTest {
     }
 
     private static JsonNode withoutIds(AbstractGameState state) {
-        JsonNode json = Json.toTree(GameStateRecordFactory.createRecord(state));
+        JsonNode json = JsonUtilsJackson.toTree(GameStateRecordFactory.createRecord(state));
         removeIds(json);
         return json;
     }

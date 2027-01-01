@@ -1,14 +1,11 @@
 package evaluation.optimisation;
 
 import core.interfaces.ITunableParameters;
-import org.apache.hadoop.shaded.org.eclipse.jetty.util.ajax.JSON;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 import evaluation.optimisation.ntbea.*;
 
-import java.io.FileWriter;
-import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -66,7 +63,7 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
      *                          interface.
      */
     public ITPSearchSpace(ITunableParameters<T> tunableParameters, String jsonFile) {
-        this(tunableParameters, JSONUtils.loadJSONFile(jsonFile));
+        this(tunableParameters, JsonUtilsSimple.loadJSONFile(jsonFile));
     }
 
     public ITPSearchSpace(ITunableParameters<T> tunableParameters, JSONObject json) {
@@ -93,7 +90,7 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
                     // check to see if this is a json file
                     if (data instanceof String str) {
                         if (str.endsWith(".json"))
-                            data = JSONUtils.loadJSONFile(str);
+                            data = JsonUtilsSimple.loadJSONFile(str);
                     }
                     if (data instanceof JSONObject) {
                         // in this case we have nesting, and need to recurse to get all the relevant parameters
@@ -103,7 +100,7 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
                             subJSON.get("class");
                             if (debug)
                                 System.out.println("Starting recursion on " + key);
-                            Object child = JSONUtils.loadClassFromJSON(subJSON);
+                            Object child = JsonUtilsSimple.loadClassFromJSON(subJSON);
                             itp.setParameterValue((String) baseKey, child);
                             if (child instanceof ITunableParameters)
                                 retValue.addAll(extractRecursiveParameters(key, (JSONObject) data, (ITunableParameters) child));
@@ -118,7 +115,7 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
                         List<Object> values = arr.stream().map(o -> {
                             if (o instanceof JSONObject localJSON) {
                                 try {
-                                    return JSONUtils.loadClassFromJSON(localJSON);
+                                    return JsonUtilsSimple.loadClassFromJSON(localJSON);
                                 } catch (Exception e) {
                                     throw new AssertionError(e.getMessage() + " problem instantiating from  " + localJSON);
                                 }
@@ -168,7 +165,7 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
             Object defaultValue = itp.getDefaultParameterValue(searchDimensions.get(i));
             List<Object> possibleValues = values.get(i);
             for (int j = 0; j < possibleValues.size(); j++) {
-                if (JSONUtils.areValuesEqual(possibleValues.get(j), defaultValue)) {
+                if (JsonUtilsSimple.areValuesEqual(possibleValues.get(j), defaultValue)) {
                     settings[i] = j;
                     break;
                 }
@@ -178,7 +175,7 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
     }
 
     public int[] settingsFromJSON(String fileName) {
-        JSONObject json = JSONUtils.loadJSONFile(fileName);
+        JSONObject json = JsonUtilsSimple.loadJSONFile(fileName);
         return settingsFromJSON(json);
     }
 
@@ -205,14 +202,14 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
                 // if the value is a string, we need to check if it is a JSON file
                 if (str.endsWith(".json")) {
                     // we load the JSON file and use that as the value
-                    value = JSONUtils.loadClassFromFile(str);
+                    value = JsonUtilsSimple.loadClassFromFile(str);
                 }
             }
             // we need to find the index of the value in the list of possible values
             List<Object> possibleValues = values.get(i);
             int index = -1;
             for (int j = 0; j < possibleValues.size(); j++) {
-                if (JSONUtils.areValuesEqual(possibleValues.get(j), value)) {
+                if (JsonUtilsSimple.areValuesEqual(possibleValues.get(j), value)) {
                     index = j;
                     break;
                 }
@@ -239,7 +236,7 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
             // TunableParameters has a rawJSON set of data that should be used to provide local overrides to the
             // global defaults specific to the main parameter definition
             Object defaultValue = itp instanceof TunableParameters<?> tp ? tp.getDefaultOverride(keyName) : itp.getDefaultParameterValue(keyName);
-            if (!JSONUtils.areValuesEqual(value, defaultValue)) {
+            if (!JsonUtilsSimple.areValuesEqual(value, defaultValue)) {
                 throw new AssertionError("Value " + value + " for parameter " + keyName + " does not match default value " + defaultValue);
             }
         }
@@ -270,7 +267,7 @@ public class ITPSearchSpace<T> extends AgentSearchSpace<T> {
     @SuppressWarnings("unchecked")
     public void writeAgentJSON(int[] settings, String fileName) {
         JSONObject json = constructAgentJSONToWriteToFile(settings);
-        JSONUtils.writeJSON(json, fileName);
+        JsonUtilsSimple.writeJSON(json, fileName);
     }
 
     private void setTo(int[] settings) {

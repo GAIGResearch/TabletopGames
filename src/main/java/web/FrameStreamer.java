@@ -21,7 +21,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 /**
  * Sends what a frame shows to the browser. On a tick when something in the frame has asked to be repainted (or every
@@ -187,18 +187,18 @@ class FrameStreamer {
                 .map(t -> png(image.getSubimage(t.x, t.y, t.width, t.height)))
                 .toList();
 
-        ObjectNode header = Json.object();
+        ObjectNode header = JsonUtilsJackson.object();
         header.put("seq", ++seq);
         header.put("w", w);
         header.put("h", h);
         header.put("fw", frameSize.width);
         header.put("fh", frameSize.height);
         header.put("zoom", zoom);
-        ArrayNode tiles = Json.array();
+        ArrayNode tiles = JsonUtilsJackson.array();
         int total = 0;
         for (int i = 0; i < changed.size(); i++) {
             Rectangle t = changed.get(i);
-            ObjectNode tile = Json.object();
+            ObjectNode tile = JsonUtilsJackson.object();
             tile.put("x", t.x);
             tile.put("y", t.y);
             tile.put("w", t.width);

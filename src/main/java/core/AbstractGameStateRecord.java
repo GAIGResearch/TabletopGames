@@ -10,14 +10,14 @@ import evaluation.optimisation.TunableParameters;
 import games.GameType;
 import org.json.simple.JSONObject;
 import org.json.simple.JSONValue;
-import utilities.JSONUtils;
-import utilities.Json;
+import utilities.JsonUtilsSimple;
+import utilities.JsonUtilsJackson;
 
 import java.io.IOException;
 import java.util.*;
 
 /**
- * The JSON form of a game state: one per game, written and read by {@link Json}. It is what JSON-Bag tokenizes,
+ * The JSON form of a game state: one per game, written and read by {@link JsonUtilsJackson}. It is what JSON-Bag tokenizes,
  * what trajectories and saved positions hold, and, for games whose record implements {@link #restoreGame},
  * what a state is loaded from.
  * <p>
@@ -77,7 +77,7 @@ public abstract class AbstractGameStateRecord {
         this.gamePhase = phase instanceof Enum<?> e ? e.name() : phase == null ? null : phase.toString();
 
         this.gameParameters = gs.getGameParameters() instanceof TunableParameters<?> tp
-                ? Json.parse(tp.instanceToJSON(true, new HashMap<>()).toJSONString())
+                ? JsonUtilsJackson.parse(tp.instanceToJSON(true, new HashMap<>()).toJSONString())
                 : null;
 
         this.actionsInProgress = gs.actionsInProgress.isEmpty() ? null : new ArrayList<>(gs.actionsInProgress);
@@ -134,7 +134,7 @@ public abstract class AbstractGameStateRecord {
             JSONObject raw = (JSONObject) JSONValue.parse(gameParameters.toString());
             Object recordedClass = raw.get("class");
             if (recordedClass != null && !recordedClass.equals(params.getClass().getName()))
-                return JSONUtils.loadClassFromJSON(raw);
+                return JsonUtilsSimple.loadClassFromJSON(raw);
             params = (AbstractParameters) TunableParameters.loadFromJSON((TunableParameters<?>) params, raw);
         }
         return params;
@@ -165,7 +165,7 @@ public abstract class AbstractGameStateRecord {
 
     public String toJson() {
         try {
-            return Json.mapper().writeValueAsString(this);
+            return JsonUtilsJackson.mapper().writeValueAsString(this);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Cannot write " + getClass().getSimpleName() + " to JSON", e);
         }
@@ -178,7 +178,7 @@ public abstract class AbstractGameStateRecord {
     public static AbstractGameStateRecord read(String json) {
         Map<Integer, Component> components = new HashMap<>();
         try {
-            AbstractGameStateRecord record = Json.stateReader(components).readValue(json, AbstractGameStateRecord.class);
+            AbstractGameStateRecord record = JsonUtilsJackson.stateReader(components).readValue(json, AbstractGameStateRecord.class);
             components.keySet().stream().max(Integer::compare).ifPresent(Component::reserveIdsUpTo);
             return record;
         } catch (IOException e) {

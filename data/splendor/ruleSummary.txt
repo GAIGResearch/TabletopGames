@@ -1,0 +1,19 @@
+Splendor is an economic engine-building game for 2 to 4 players. There are 5 gems (Diamond, Sapphire, Emerald, Ruby and Onyx), and gold, which is a joker. There are 3 levels of development cards. Each card has a cost in gems, gives its owner a permanent bonus of 1 gem, and may be worth prestige. A bonus reduces the cost of every later card by 1 of that gem. Cards of higher levels cost more and are worth more prestige. The player with the most prestige at the end wins.
+
+The supply starts with 4, 5 or 7 tokens of each gem in a game with 2, 3 or 4 players, and 5 gold tokens. Each level has a market of 4 face-up cards, refilled from a face-down draw deck. The draw decks, and cards that a player has reserved from them, are hidden. Everything else is public.
+
+On their turn a player takes 1 action, or rests if none is possible:
+- Take 3 tokens of different gems, or 1 of each gem in the supply if it has fewer than 3 different gems.
+- Take 2 tokens of the same gem, if the supply has at least 4 of it.
+- Reserve a card from a market, or the top card of a draw deck, so that only they can buy it. They also take 1 gold if there is any. A player may have at most 3 reserved cards, and can only remove one by buying it.
+- Buy a card from a market or their own reservations, paying its cost less their bonuses. Gold may be paid in place of any gem.
+
+A player with more than 10 tokens (including gold) at the end of their turn must return tokens of their choice until they have 10.
+
+A game with 2, 3 or 4 players has 3, 4 or 5 nobles. Each is worth 3 prestige. A noble requires either 4 cards of each of 2 colours, or 3 cards of each of 3 colours. The colour of a card is the gem of its bonus. At the end of their turn a player who meets the requirements of a noble attracts it, without using an action. They attract only 1 each turn, and choose which if there are several.
+
+The game ends after a round in which a player has reached 15 prestige. If players are tied, the one who has bought the fewest cards wins. If they are still tied, they share the win.
+
+This summary describes the published game, which is the default. Parameters may change any of the numbers, and may add exchanges of gems with the supply, generated cards, and different ways to attract nobles.
+
+Players often buy cheap cards early for their bonuses, and then collect the colours that valuable cards and nobles both need.

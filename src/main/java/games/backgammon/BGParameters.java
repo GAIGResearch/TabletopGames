@@ -1,12 +1,8 @@
 package games.backgammon;
 
-import core.AbstractGameState;
-import core.AbstractParameters;
 import core.components.Dice;
 import evaluation.optimisation.TunableParameters;
-import utilities.JSONUtils;
 
-import java.util.Arrays;
 import java.util.List;
 
 public class BGParameters extends TunableParameters<BGParameters> {

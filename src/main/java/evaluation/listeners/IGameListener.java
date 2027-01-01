@@ -1,20 +1,11 @@
 package evaluation.listeners;
 
 import core.Game;
-import evaluation.metrics.AbstractMetric;
 import evaluation.metrics.Event;
-import evaluation.metrics.GameMetrics;
-import evaluation.metrics.IMetricsCollection;
-import org.apache.commons.lang3.reflect.ConstructorUtils;
-import utilities.JSONUtils;
 
-import java.io.File;
-import java.lang.reflect.Constructor;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Set;
 
-import static utilities.JSONUtils.loadClass;
+import static utilities.JsonUtilsSimple.loadClass;
 
 public interface IGameListener {
 

@@ -9,6 +9,7 @@ import games.terraformingmars.actions.TMAction;
 import games.terraformingmars.components.TMCard;
 
 import java.util.HashSet;
+import java.util.Objects;
 
 public class GlobalParameterEffect extends Effect {
     public TMTypes.GlobalParameter globalParameter;
@@ -21,11 +22,21 @@ public class GlobalParameterEffect extends Effect {
     public void execute(TMGameState gs, TMAction actionTaken, int player) {
         if (canExecute(gs, actionTaken, player)) {
             ModifyGlobalParameter action = (ModifyGlobalParameter) actionTaken;
-            effectAction.player = player;
-            if (action.param == globalParameter && effectAction.canBePlayed(gs)) {
-                this.effectAction.execute(gs);
+            TMAction toExecute = actionFor(player);
+            if (action.param == globalParameter && toExecute.canBePlayed(gs)) {
+                toExecute.execute(gs);
             }
         }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return super.equals(o) && globalParameter == ((GlobalParameterEffect) o).globalParameter;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), globalParameter);
     }
 
     @Override

@@ -8,6 +8,8 @@ import core.components.Counter;
 import core.components.Deck;
 import core.components.Edge;
 import core.components.GraphBoardWithEdges;
+import core.components.grid.HexCoord;
+import core.components.grid.SparseGrid;
 import games.catan.actions.build.BuyAction;
 import games.catan.components.Building;
 import games.catan.components.CatanCard;
@@ -16,7 +18,11 @@ import games.catan.components.CatanTile;
 import java.util.*;
 
 public class CatanGameStateRecord extends AbstractGameStateRecord {
-    protected CatanTile[][] board;
+    // the board: its ID and name, and its tiles, each holding its hex (buildings and roads are in catanGraph)
+    protected int boardID;
+    protected String boardName;
+    protected List<CatanTile> tiles;
+    protected HexCoord robber; // the hex the robber is on
     protected Graph catanGraph;
     protected int[] scores; // score for each player
     protected int[] victoryPoints; // secret points from victory cards
@@ -55,7 +61,11 @@ public class CatanGameStateRecord extends AbstractGameStateRecord {
 
     public CatanGameStateRecord(CatanGameState gs) {
         super(gs);
-        board = gs.board;
+        boardID = gs.board.getComponentID();
+        boardName = gs.board.getComponentName();
+        tiles = new ArrayList<>();
+        for (HexCoord hex : gs.board.sortedPositions()) tiles.add(gs.board.get(hex));
+        robber = gs.robber;
         catanGraph = graph(gs.catanGraph);
         scores = gs.scores; // score for each player
         victoryPoints = gs.victoryPoints; // secret points from victory cards
@@ -123,7 +133,10 @@ public class CatanGameStateRecord extends AbstractGameStateRecord {
     @Override
     protected void restoreGame(AbstractGameState state) {
         CatanGameState catan = (CatanGameState) state;
-        catan.board = board;
+        SparseGrid<HexCoord, CatanTile> board = SparseGrid.instantiateWithComponentID(boardName, boardID);
+        for (CatanTile tile : tiles) board.set(tile.hex, tile);
+        catan.setBoard(board);
+        catan.robber = robber;
         catan.catanGraph = board(catanGraph);
         catan.scores = scores.clone();
         catan.victoryPoints = victoryPoints.clone();

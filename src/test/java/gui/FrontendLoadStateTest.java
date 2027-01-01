@@ -12,7 +12,7 @@ import gui.Frontend.LoadedGameState;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import evaluation.records.SavedStates;
 import org.junit.Test;
-import utilities.Json;
+import utilities.JsonUtilsJackson;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -30,7 +30,7 @@ public class FrontendLoadStateTest {
     private File writeStateToTempFile(AbstractGameState state) throws Exception {
         File file = File.createTempFile("tagState", ".json");
         file.deleteOnExit();
-        Files.writeString(file.toPath(), Json.prettyWriter().writeValueAsString(SavedStates.toJson(state)));
+        Files.writeString(file.toPath(), JsonUtilsJackson.prettyWriter().writeValueAsString(SavedStates.toJson(state)));
         return file;
     }
 

@@ -5,7 +5,7 @@ import games.ventlife.components.Terrain;
 import games.ventlife.components.VentTile;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
-import utilities.JSONUtils;
+import utilities.JsonUtilsSimple;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -75,7 +75,7 @@ public class VentlifeParameters extends TunableParameters<VentlifeParameters> {
     }
 
     private List<TileKind> loadTiles(String fileName) {
-        JSONObject json = JSONUtils.loadJSONFile(fileName);
+        JSONObject json = JsonUtilsSimple.loadJSONFile(fileName);
         List<TileKind> retValue = new ArrayList<>();
         for (Object o : (JSONArray) json.get("tiles")) {
             JSONObject t = (JSONObject) o;

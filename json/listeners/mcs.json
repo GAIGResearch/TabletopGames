@@ -1,0 +1,32 @@
+{
+  "class": "evaluation.listeners.MetricsGameListener",
+  "args": [
+    {
+      "enum": "evaluation.metrics.IDataLogger$ReportDestination",
+      "value": "ToFile"
+    },
+    [
+      {
+        "enum": "evaluation.metrics.IDataLogger$ReportType",
+        "value": "RawDataPerEvent"
+      }
+    ],
+    [
+      {
+        "class": "players.mcts.MCTSMetrics$SearchWork"
+      },
+      {
+        "class": "evaluation.metrics.GameMetrics$FinalScore"
+      },
+      {
+        "class": "evaluation.metrics.GameMetrics$OrdinalPosition"
+      },
+      {
+        "class": "evaluation.metrics.GameMetrics$PlayerType"
+      },
+      {
+        "class": "evaluation.metrics.GameMetrics$Winner"
+      }
+    ]
+  ]
+}
