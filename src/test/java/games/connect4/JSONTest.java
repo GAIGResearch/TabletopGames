@@ -62,8 +62,9 @@ public class JSONTest {
         assertEquals("Connect4", json.get("gameType").asText());
         assertEquals(1, json.get("firstPlayer").asInt());
         assertEquals(0, json.get("turnOwner").asInt());
-        assertEquals(params.width, json.get("gridBoard").get("width").asInt());
-        assertEquals(params.height, json.get("gridBoard").get("height").asInt());
+        // the board is written as rows of cells, each a marker name or the empty cell
+        assertEquals(params.height, json.get("cells").size());
+        assertEquals(params.width, json.get("cells").get(0).size());
 
         // Restore into a freshly set up state, as the loader does
         Connect4GameState newState = (Connect4GameState) GameType.Connect4.createGameState(params, 2);
