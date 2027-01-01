@@ -11,7 +11,7 @@ import utilities.DeterminisationUtilities;
 
 import java.util.*;
 
-import static games.toads.ToadConstants.ToadGamePhase.PLAY;
+import static games.toads.ToadConstants.ToadGamePhase.*;
 
 
 public class ToadGameState extends AbstractGameState {
@@ -23,7 +23,11 @@ public class ToadGameState extends AbstractGameState {
 
     List<PartialObservableDeck<ToadCard>> playerDecks;
     List<PartialObservableDeck<ToadCard>> playerHands;
-    int discardOptions;
+    // whether each player has made their choice in the current OPENING_RETURN or DISCARD phase
+    boolean[] choiceMade;
+    // the players who could see the card each player put at the bottom of their deck while it was still in hand
+    // (or null if they have not put one there in the current phase)
+    boolean[][] visibilityBeforeChoice;
     int[][] battlesWon;
     int[] battlesTied;
     int[][] shrineFlags;
@@ -90,7 +94,12 @@ public class ToadGameState extends AbstractGameState {
         for (int i = 0; i < 2; i++) {
             copy.shrineFlags[i] = Arrays.copyOf(shrineFlags[i], 2);
         }
-        copy.discardOptions = discardOptions;
+        copy.choiceMade = choiceMade.clone();
+        copy.visibilityBeforeChoice = new boolean[2][];
+        for (int i = 0; i < 2; i++) {
+            if (visibilityBeforeChoice[i] != null)
+                copy.visibilityBeforeChoice[i] = visibilityBeforeChoice[i].clone();
+        }
         copy.cardTypesInPlay = cardTypesInPlay; // from the card file, and unmodifiable
         copy.nextBattle = nextBattle;
 
@@ -140,6 +149,10 @@ public class ToadGameState extends AbstractGameState {
             }
         }
 
+        // The opening return and the recycling are also chosen at once
+        if (isChoiceBeforeBattle() && choiceMade[opponent])
+            undoChoiceBeforeBattle(opponent);
+
         // shuffle the other player's deck and hand
         DeterminisationUtilities.reshuffle(playerId,
                 List.of(
@@ -164,16 +177,52 @@ public class ToadGameState extends AbstractGameState {
 
     @Override
     public List<Integer> getCurrentSimultaneousPlayers() {
-        if (isActionInProgress() || !isNotTerminal() || getGamePhase() != PLAY || attacker == -1) {
+        boolean beforeBattle = isChoiceBeforeBattle();
+        if (isActionInProgress() || !isNotTerminal() || !beforeBattle && (getGamePhase() != PLAY || attacker == -1)) {
             return super.getCurrentSimultaneousPlayers();
         }
         List<Integer> retValue = new ArrayList<>(2);
         for (int p = 0; p < getNPlayers(); p++) {
-            boolean done = p == attacker ? hiddenFlankCards[p] != null : fieldCards[p] != null;
+            boolean done = beforeBattle ? choiceMade[p]
+                    : p == attacker ? hiddenFlankCards[p] != null : fieldCards[p] != null;
             if (!done)
                 retValue.add(p);
         }
         return retValue;
+    }
+
+    /**
+     * True in the phases in which both players choose a card to put at the bottom of their deck
+     */
+    boolean isChoiceBeforeBattle() {
+        return getGamePhase() == OPENING_RETURN || getGamePhase() == DISCARD;
+    }
+
+    /**
+     * Moves the card from the player's hand to the bottom of their deck, where only they know it is.
+     * A null card records that the player has chosen to keep them all.
+     */
+    public void chooseCardForBottomOfDeck(int player, ToadCard card) {
+        choiceMade[player] = true;
+        if (card == null) return;
+        PartialObservableDeck<ToadCard> hand = playerHands.get(player);
+        visibilityBeforeChoice[player] = hand.getVisibilityOfComponent(hand.getComponents().indexOf(card)).clone();
+        hand.remove(card);
+        PartialObservableDeck<ToadCard> deck = playerDecks.get(player);
+        deck.addToBottom(card);
+        deck.setVisibilityOfComponent(deck.getSize() - 1, player, true);
+    }
+
+    private void undoChoiceBeforeBattle(int player) {
+        if (visibilityBeforeChoice[player] != null) {
+            PartialObservableDeck<ToadCard> hand = playerHands.get(player);
+            PartialObservableDeck<ToadCard> deck = playerDecks.get(player);
+            if (getGamePhase() == DISCARD)
+                deck.add(hand.pick(0)); // the card drawn to replace the one recycled
+            hand.add(deck.pick(deck.getSize() - 1), visibilityBeforeChoice[player]);
+        }
+        choiceMade[player] = false;
+        visibilityBeforeChoice[player] = null;
     }
 
     /**
@@ -327,7 +376,8 @@ public class ToadGameState extends AbstractGameState {
         if (o instanceof ToadGameState toadGameState) {
             return playerDecks.equals(toadGameState.playerDecks) &&
                     playerHands.equals(toadGameState.playerHands) &&
-                    discardOptions == toadGameState.discardOptions &&
+                    Arrays.equals(choiceMade, toadGameState.choiceMade) &&
+                    Arrays.deepEquals(visibilityBeforeChoice, toadGameState.visibilityBeforeChoice) &&
                     nextBattle == toadGameState.nextBattle &&
                     attacker == toadGameState.attacker &&
                     Arrays.deepEquals(battlesWon, toadGameState.battlesWon) &&
@@ -344,7 +394,8 @@ public class ToadGameState extends AbstractGameState {
 
     @Override
     public int hashCode() {
-        return 31 * super.hashCode() + Objects.hash(playerDecks, playerHands, playerDiscards, discardOptions, nextBattle, attacker) +
+        return 31 * super.hashCode() + Objects.hash(playerDecks, playerHands, playerDiscards, nextBattle, attacker) +
+                7 * Arrays.hashCode(choiceMade) + 11 * Arrays.deepHashCode(visibilityBeforeChoice) +
                 Arrays.deepHashCode(battlesWon) + 17 * Arrays.deepHashCode(roundWinners) +
                 Arrays.hashCode(hiddenFlankCards) + Arrays.hashCode(fieldCards) + Arrays.hashCode(tieBreakers) + Arrays.hashCode(battlesTied) +
                 31 * Arrays.deepHashCode(shrineFlags);
@@ -356,7 +407,9 @@ public class ToadGameState extends AbstractGameState {
                 playerDecks.hashCode() + "|" +
                 playerHands.hashCode() + "|" +
                 playerDiscards.hashCode() + "|" +
-                discardOptions + nextBattle * 31 + "|" +
+                Arrays.hashCode(choiceMade) + "|" +
+                Arrays.deepHashCode(visibilityBeforeChoice) + "|" +
+                nextBattle + "|" +
                 Arrays.deepHashCode(battlesWon) + "|" +
                 Arrays.hashCode(battlesTied) + "|" +
                 Arrays.deepHashCode(shrineFlags) + "|" +

@@ -41,7 +41,7 @@ public class CribbageCopyTest {
         assertEquals(state.hashCode(), copy.hashCode());
 
         int originalHash = state.hashCode();
-        fm.next(copy, new DiscardToCrib(card("QC"), card("AH")));
+        fm.next(copy, new DiscardToCrib(1, card("QC"), card("AH")));
         assertEquals(originalHash, state.hashCode());
         assertEquals(6, state.getPlayerHand(1).getSize());
         assertEquals(0, state.getCrib().getSize());
@@ -50,8 +50,8 @@ public class CribbageCopyTest {
 
     @Test
     public void fullCopyDuringThePlayIsEqual() {
-        fm.next(state, new DiscardToCrib(card("QC"), card("AH")));
-        fm.next(state, new DiscardToCrib(card("6D"), card("2C")));
+        fm.next(state, new DiscardToCrib(1, card("QC"), card("AH")));
+        fm.next(state, new DiscardToCrib(0, card("6D"), card("2C")));
         fm.next(state, new PlayCard(card("4C")));
         CribbageGameState copy = (CribbageGameState) state.copy();
         assertEquals(state, copy);
@@ -72,8 +72,8 @@ public class CribbageCopyTest {
 
     @Test
     public void redeterminisedCopyKeepsWhatThePlayerCanSeeAndShufflesTheRest() {
-        fm.next(state, new DiscardToCrib(card("QC"), card("AH")));
-        fm.next(state, new DiscardToCrib(card("6D"), card("2C")));
+        fm.next(state, new DiscardToCrib(1, card("QC"), card("AH")));
+        fm.next(state, new DiscardToCrib(0, card("6D"), card("2C")));
         fm.next(state, new PlayCard(card("4C")));
         fm.next(state, new PlayCard(card("KD")));
         assertEquals(Set.copyOf(cards("9H", "5C", "3S")), new HashSet<>(state.getPlayerHand(0).getComponents()));

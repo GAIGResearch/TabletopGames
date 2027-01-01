@@ -7,6 +7,7 @@ import core.components.Deck;
 import games.terraformingmars.TMForwardModel;
 import games.terraformingmars.TMGameState;
 import games.terraformingmars.TMTypes;
+import games.terraformingmars.actions.ChooseCard;
 import games.terraformingmars.actions.PayForAction;
 import games.terraformingmars.actions.PlaceTile;
 import games.terraformingmars.actions.TMAction;
@@ -334,8 +335,8 @@ public class TMGUI extends AbstractGUIManager {
     private void createActionMenu(AbstractPlayer player, TMGameState gs) {
         if (gs.getGameStatus() == CoreConstants.GameResult.GAME_ONGOING) {
             TMForwardModel fm = (TMForwardModel) player.getForwardModel();
-            List<AbstractAction> actions = fm.getAllActions(gs);
-            List<AbstractAction> legalActions = fm.computeAvailableActions(gs);
+            List<AbstractAction> actions = fm.getAllActions(gs, player.getPlayerID());
+            List<AbstractAction> legalActions = fm.computeAvailableActions(gs, gs.getCoreGameParameters().actionSpace, player.getPlayerID());
 
             int mnemonicStart = KeyEvent.VK_A;
             for (TMTypes.ActionType t : TMTypes.ActionType.values()) {
@@ -385,8 +386,8 @@ public class TMGUI extends AbstractGUIManager {
             TMGameState gs = (TMGameState) gameState;
             TMForwardModel fm = (TMForwardModel) player.getForwardModel();
 
-            List<AbstractAction> actions = fm.getAllActions(gs);
-            List<AbstractAction> legalActions = fm.computeAvailableActions(gs);
+            List<AbstractAction> actions = fm.getAllActions(gs, player.getPlayerID());
+            List<AbstractAction> legalActions = fm.computeAvailableActions(gs, gs.getCoreGameParameters().actionSpace, player.getPlayerID());
 
             int i = 0;
             TMAction passAction = null;
@@ -490,8 +491,10 @@ public class TMGUI extends AbstractGUIManager {
 
     private TMAction getFullLegalAction(TMAction a, List<AbstractAction> legalActions) {
         for (AbstractAction aa: legalActions) {
-            if (aa instanceof PayForAction && a.equals(((PayForAction) aa).action)) return (TMAction) aa;
-            if (a.equals(aa)) return (TMAction) aa;
+            // ChooseCard and PayForAction are both wrappers around the action
+            AbstractAction unwrapped = aa instanceof ChooseCard ? ((ChooseCard) aa).choice : aa;
+            if (unwrapped instanceof PayForAction && a.equals(((PayForAction) unwrapped).action)) return (TMAction) aa;
+            if (a.equals(unwrapped)) return (TMAction) aa;
         }
         return null;
     }
@@ -547,7 +550,8 @@ public class TMGUI extends AbstractGUIManager {
                 resetActionButtons();
             }
 
-            currentPlayerIdx = gs.getCurrentPlayer();
+            // this may not be the turn owner when all players are choosing cards
+            currentPlayerIdx = player.getPlayerID();
             focusPlayerButton.setText("Current player: " + currentPlayerIdx);
             if (focusCurrentPlayer) {
                 focusPlayer = currentPlayerIdx;

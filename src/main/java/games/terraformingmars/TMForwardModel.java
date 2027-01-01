@@ -179,6 +179,7 @@ public class TMForwardModel extends StandardForwardModel {
 
         gs.nActionsTaken = 0;
         gs.nPassed = 0;
+        gs.playerChoices = new TMAction[gs.getNPlayers()];
         gs.passed = new boolean[gs.getNPlayers()];
 
         gs.nAwardsFunded = new Counter(0, 0, params.nCostAwards.length, "Awards funded");
@@ -231,49 +232,18 @@ public class TMForwardModel extends StandardForwardModel {
         TMGameState gs = (TMGameState) currentState;
         TMGameParameters params = (TMGameParameters) gs.getGameParameters();
 
+        if (gs.isCardChoicePhase()) {
+            afterCardChoice(gs);
+            return;
+        }
+
         // The turn passes to the next player once the turn owner has used all their actions, or passed
         if (gs.isTurnComplete()) {
             gs.nActionsTaken = 0;
             endPlayerTurn(gs, nextPlayer(gs));
         }
 
-        if (gs.getGamePhase() == CorporationSelect) {
-            boolean allChosen = true;
-            for (TMCard card : gs.getPlayerCorporations()) {
-                if (card == null) {
-                    allChosen = false;
-                    break;
-                }
-            }
-            if (allChosen) {
-                gs.setGamePhase(Research);
-                endRoundAndResetPasses(gs);
-                for (int i = 0; i < gs.getNPlayers(); i++) {
-                    for (int j = 0; j < params.nProjectsStart; j++) {
-                        gs.playerCardChoice[i].add(gs.drawCard());
-                    }
-                    // TODO: remove, used for testing specific cards
-//                    for (TMCard c: gs.projectCards.getComponents()) {
-//                        if (c.getComponentName().equalsIgnoreCase("search for life")) {
-//                            gs.playerCardChoice[i].add(c);
-//                        }
-//                    }
-                }
-            }
-        } else if (gs.getGamePhase() == Research) {
-            // Check if finished: no ore cards in card choice decks
-            boolean allDone = true;
-            for (Deck<TMCard> deck : gs.getPlayerCardChoice()) {
-                if (deck.getSize() > 0) {
-                    allDone = false;
-                    break;
-                }
-            }
-            if (allDone) {
-                gs.setGamePhase(Actions);
-                endRoundAndResetPasses(gs);
-            }
-        } else if (gs.getGamePhase() == Actions) {
+        if (gs.getGamePhase() == Actions) {
             // Check if finished: all players passed
             if (gs.nPassed == gs.getNPlayers()) {
                 // Production
@@ -339,8 +309,86 @@ public class TMForwardModel extends StandardForwardModel {
 
                 // Next generation
                 gs.generation++;
+                startCardChoice(gs);
             }
         }
+    }
+
+    /**
+     * Executes the players' choices once everyone has made one, and then moves on to the next card or phase.
+     */
+    private void afterCardChoice(TMGameState gs) {
+        // no choices are waiting if a player has just decided how to pay for their card
+        boolean choicesWaiting = Arrays.stream(gs.playerChoices).anyMatch(Objects::nonNull);
+        if (choicesWaiting) {
+            List<Integer> stillToChoose = gs.getPlayersStillToChoose();
+            if (!stillToChoose.isEmpty()) {
+                gs.setTurnOwner(stillToChoose.getFirst());
+                return;
+            }
+            carryOutChoices(gs);
+            if (gs.isActionInProgress()) return;
+        }
+
+        if (gs.getGamePhase() == CorporationSelect) {
+            TMGameParameters params = (TMGameParameters) gs.getGameParameters();
+            gs.setGamePhase(Research);
+            endRoundAndResetPasses(gs);
+            for (int i = 0; i < gs.getNPlayers(); i++) {
+                for (int j = 0; j < params.nProjectsStart; j++) {
+                    gs.playerCardChoice[i].add(gs.drawCard());
+                }
+                // TODO: remove, used for testing specific cards
+//                    for (TMCard c: gs.projectCards.getComponents()) {
+//                        if (c.getComponentName().equalsIgnoreCase("search for life")) {
+//                            gs.playerCardChoice[i].add(c);
+//                        }
+//                    }
+            }
+            startCardChoice(gs);
+        } else if (gs.getPlayersStillToChoose().isEmpty()) {
+            startActions(gs);
+        } else {
+            endPlayerTurn(gs, gs.getPlayersStillToChoose().getFirst());
+        }
+    }
+
+    private void carryOutChoices(TMGameState gs) {
+        // A player who can pay with something other than MegaCredits (Helion, with heat) goes last, as they will then
+        // have to decide how to pay. The others go in player order.
+        List<Integer> order = new ArrayList<>();
+        List<Integer> decideHowToPay = new ArrayList<>();
+        for (int p = 0; p < gs.getNPlayers(); p++) {
+            if (gs.playerChoices[p] == null) continue;
+            if (gs.playerChoices[p] instanceof PayForAction && !gs.canPlayerTransform(p, null, null, MegaCredit).isEmpty())
+                decideHowToPay.add(p);
+            else
+                order.add(p);
+        }
+        order.addAll(decideHowToPay);
+        for (int p : order) {
+            if (gs.isActionInProgress())
+                throw new AssertionError("Only the last choice to be carried out may need a further decision");
+            TMAction choice = gs.playerChoices[p];
+            gs.playerChoices[p] = null;
+            // the effects of a corporation apply to the current player
+            gs.setTurnOwner(p);
+            choice.execute(gs);
+        }
+    }
+
+    private void startCardChoice(TMGameState gs) {
+        List<Integer> toChoose = gs.getPlayersStillToChoose();
+        // there may have been no project cards left to deal
+        if (toChoose.isEmpty())
+            startActions(gs);
+        else
+            gs.setTurnOwner(toChoose.getFirst());
+    }
+
+    private void startActions(TMGameState gs) {
+        gs.setGamePhase(Actions);
+        endRoundAndResetPasses(gs);
     }
 
     private int nextPlayer(TMGameState gs) {
@@ -361,18 +409,25 @@ public class TMForwardModel extends StandardForwardModel {
         super.endRound(gs);
         Arrays.fill(gs.passed, false);
         gs.nPassed = 0;
+        gs.nActionsTaken = 0;
     }
 
     @Override
     protected List<AbstractAction> _computeAvailableActions(AbstractGameState gameState) {
+        return _computeAvailableActions(gameState, gameState.getCurrentPlayer());
+    }
+
+    @Override
+    protected List<AbstractAction> _computeAvailableActions(AbstractGameState gameState, int activePlayer) {
         // play a card (if valid), standard projects, claim milestone, fund award, card actions, 8 plants -> greenery, 8 heat -> temperature, pass
         // event cards are face-down after played, tags don't apply!
         ArrayList<AbstractAction> actions = new ArrayList<>();
         TMGameState gs = (TMGameState) gameState;
         TMGameParameters params = (TMGameParameters) gs.getGameParameters();
-        int player = gs.getCurrentPlayer();
+        boolean cardChoice = gs.isCardChoicePhase();
+        int player = cardChoice ? activePlayer : gs.getCurrentPlayer();
 
-        List<AbstractAction> possibleActions = getAllActions(gs);
+        List<AbstractAction> possibleActions = getAllActions(gs, player);
 
         // Wrap actions that can actually be played and must be paid for
         for (AbstractAction aa : possibleActions) {
@@ -380,10 +435,9 @@ public class TMForwardModel extends StandardForwardModel {
                 // Copy, as some actions (e.g. card actions) are held in the game state, and executing them changes them
                 TMAction a = (TMAction) aa.copy();
                 if (a.getCost() != 0) {
-                    actions.add(new PayForAction(player, a));
-                } else {
-                    actions.add(a);
+                    a = new PayForAction(player, a);
                 }
+                actions.add(cardChoice ? new ChooseCard(player, a) : a);
             }
         }
 
@@ -399,6 +453,14 @@ public class TMForwardModel extends StandardForwardModel {
      * @return - list of all actions available, playable and not playable
      */
     public List<AbstractAction> getAllActions(TMGameState gs) {
+        return getAllActions(gs, gs.getCurrentPlayer());
+    }
+
+    /**
+     * As getAllActions(gs), but for the given player. This must be the current player unless all players are
+     * choosing cards simultaneously.
+     */
+    public List<AbstractAction> getAllActions(TMGameState gs, int player) {
         // If there is an action in progress (see IExtendedSequence), then delegate to that
         // Regular game loop calls will not reach here, but external calls (e.g. GUI, agents) will and need correct info
         if (gs.isActionInProgress()) {
@@ -408,25 +470,18 @@ public class TMForwardModel extends StandardForwardModel {
         // Calculate all actions
 
         TMGameParameters params = (TMGameParameters) gs.getGameParameters();
-        int player = gs.getCurrentPlayer();
         List<AbstractAction> possibleActions = new ArrayList<>();
 
-        if (gs.getGamePhase() == CorporationSelect) {
-            // Decide one card at a time, first one player, then the other
+        if (gs.isCardChoicePhase()) {
+            if (!gs.getPlayersStillToChoose().contains(player))
+                return possibleActions;
             Deck<TMCard> cardChoice = gs.getPlayerCardChoice()[player];
-            if (cardChoice.getSize() == 0) {
-                possibleActions.add(new TMAction(player));  // Pass
-            } else {
+            if (gs.getGamePhase() == CorporationSelect) {
                 for (int i = 0; i < cardChoice.getSize(); i++) {
                     possibleActions.add(new BuyCard(player, cardChoice.get(i).getComponentID(), 0));
                 }
-            }
-        } else if (gs.getGamePhase() == Research) {
-            // Decide one card at a time, first one player, then the other
-            Deck<TMCard> cardChoice = gs.getPlayerCardChoice()[player];
-            if (cardChoice.getSize() == 0) {
-                possibleActions.add(new TMAction(player));  // Pass
             } else {
+                // decide one card at a time
                 cardChoice.get(0).actionPlayed = false;
                 BuyCard a = new BuyCard(player, cardChoice.get(0).getComponentID(), params.getProjectPurchaseCost());
                 if (a.canBePlayed(gs)) {
@@ -509,7 +564,11 @@ public class TMForwardModel extends StandardForwardModel {
 
     @Override
     protected void illegalActionPlayed(AbstractGameState gameState, AbstractAction action) {
-        next(gameState, new TMAction(gameState.getCurrentPlayer()));
+        // passing is not an option while choosing cards
+        if (((TMGameState) gameState).isCardChoicePhase())
+            super.illegalActionPlayed(gameState, action);
+        else
+            next(gameState, new TMAction(gameState.getCurrentPlayer()));
     }
 
     private boolean checkGameEnd(TMGameState gs) {

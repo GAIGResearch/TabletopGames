@@ -38,7 +38,7 @@ import java.util.Objects;
 public class CribbageGameState extends AbstractGameState {
 
     public enum CribbageGamePhase implements IGamePhase {
-        Discard,  // players each put nCardsToCrib cards into the crib, non-dealer first
+        Discard,  // both players put nCardsToCrib cards into the crib simultaneously
         Play      // the play (pegging); the show is scored automatically when it ends
     }
 
@@ -138,6 +138,44 @@ public class CribbageGameState extends AbstractGameState {
         return playerHands.get(playerId).stream().anyMatch(this::canPlay);
     }
 
+    public boolean hasDiscarded(int playerId) {
+        // a card in the crib is visible only to the player who discarded it
+        int nDiscarded = 0;
+        for (int i = 0; i < crib.getSize(); i++)
+            if (crib.isVisibleTo(i, playerId))
+                nDiscarded++;
+        return nDiscarded >= ((CribbageParameters) gameParameters).nCardsToCrib;
+    }
+
+    /**
+     * The non-dealer is listed first
+     */
+    public List<Integer> getPlayersStillToDiscard() {
+        List<Integer> players = new ArrayList<>();
+        for (int p : new int[]{getNonDealer(), getDealer()})
+            if (!hasDiscarded(p))
+                players.add(p);
+        return players;
+    }
+
+    @Override
+    public List<Integer> getCurrentSimultaneousPlayers() {
+        if (isActionInProgress() || !isNotTerminal() || getGamePhase() != CribbageGamePhase.Discard)
+            return super.getCurrentSimultaneousPlayers();
+        List<Integer> players = getPlayersStillToDiscard();
+        if (players.isEmpty())
+            throw new AssertionError("Both players have discarded but the play has not started");
+        return players;
+    }
+
+    @Override
+    public void redeterminise(int playerId) {
+        // _copy() deals with the hidden information.
+        // Each player still to discard sees themselves as the current player.
+        if (getCurrentSimultaneousPlayers().contains(playerId))
+            setTurnOwner(playerId);
+    }
+
     @Override
     protected CribbageGameState _copy(int playerId) {
         CribbageGameState copy = new CribbageGameState(gameParameters, getNPlayers());
@@ -154,6 +192,13 @@ public class CribbageGameState extends AbstractGameState {
         copy.scores = scores.clone();
 
         if (playerId != -1 && getCoreGameParameters().partialObservable) {
+            if (getGamePhase() == CribbageGamePhase.Discard) {
+                // playerId should not know if the other player has discarded, so any cards go back to their hand
+                int opponent = (playerId + 1) % getNPlayers();
+                for (int i = copy.crib.getSize() - 1; i >= 0; i--)
+                    if (copy.crib.isVisibleTo(i, opponent))
+                        copy.playerHands.get(opponent).add(copy.crib.pick(i));
+            }
             // The other player's hand, their crib cards and the draw deck are unknown: shuffle them together,
             // keeping deck sizes. The crib cards this player discarded stay put.
             List<Deck<FrenchCard>> decks = new ArrayList<>(copy.playerHands);

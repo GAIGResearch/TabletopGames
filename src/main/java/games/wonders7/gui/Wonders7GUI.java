@@ -117,8 +117,8 @@ public class Wonders7GUI extends AbstractGUIManager {
         if (gameState.isNotTerminal()) {
             ageLabel.setText("Current age: " + ((Wonders7GameState)gameState).getCurrentAge());
             for (int i = 0; i < gameState.getNPlayers(); i++) {
-                // Highlight active player
-                if (i == gameState.getCurrentPlayer()) {
+                // Highlight players still to choose
+                if (gameState.getCurrentSimultaneousPlayers().contains(i)) {
                     playerViews[i].setBorder(playerViewBordersHighlight[i]);
                 } else {
                     playerViews[i].setBorder(playerViewBorders[i]);

@@ -64,10 +64,12 @@ Decoupled search depends on a small simultaneous-move API in `core`.
   action each, fuses them into a `SimultaneousAction` when there is more than one, and calls
   `forwardModel.next` once.
 
-Two games implement the game side today: **SushiGo** (`SGGameState`, `SGForwardModel`) and
-**Diamant** (`DiamantGameState`, `DiamantForwardModel`).
+The simplest examples of the game side are **SushiGo** (`SGGameState`, `SGForwardModel`) and
+**Diamant** (`DiamantGameState`, `DiamantForwardModel`). Goofspiel, Hearts (passing), LawnAndOrder,
+Resistance, War of the Toads, 7 Wonders, Cribbage (the discard) and Terraforming Mars (corporations and
+research) also implement it.
 
-The test fixture `players.mcts.SimultaneousLMRGame` is a third implementation: the stateless
+The test fixture `players.mcts.SimultaneousLMRGame` is another implementation: the stateless
 two-player LMR game with both players deciding on every turn. This is only used for unit tests.
 
 ---

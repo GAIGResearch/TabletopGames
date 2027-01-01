@@ -124,20 +124,9 @@ public class Wonders7ForwardModel extends StandardForwardModel {
             }
         }
 
-        // the next player is whoever still has something to choose
-        if (wgs.isNotTerminal()) {
-            boolean playerStillToChoose = true;
-            for (int p = 0; p < wgs.getNPlayers(); p++) {
-                if (wgs.getTurnAction(p) == null) {
-                    endPlayerTurn(wgs, p);
-                    playerStillToChoose = false;
-                    break;
-                }
-            }
-            if (playerStillToChoose) {
-                throw new AssertionError("All players have chosen, so we should not be here");
-            }
-        }
+        // the turn passes to the next player still to choose
+        if (wgs.isNotTerminal())
+            endPlayerTurn(wgs, wgs.getCurrentSimultaneousPlayers().getFirst());
 
     }
 
@@ -184,8 +173,14 @@ public class Wonders7ForwardModel extends StandardForwardModel {
 
     @Override
     protected List<AbstractAction> _computeAvailableActions(AbstractGameState gameState) {
+        return _computeAvailableActions(gameState, gameState.getCurrentPlayer());
+    }
+
+    @Override
+    protected List<AbstractAction> _computeAvailableActions(AbstractGameState gameState, int player) {
         Wonders7GameState wgs = (Wonders7GameState) gameState;
-        int player = wgs.getCurrentPlayer();
+        if (wgs.getTurnAction(player) != null)
+            return new ArrayList<>();
         Deck<Wonder7Card> playerHand = wgs.getPlayerHand(player);
         Set<AbstractAction> actions = new LinkedHashSet<>();
 
@@ -199,7 +194,7 @@ public class Wonders7ForwardModel extends StandardForwardModel {
         }
 
         // If next stage is playable or not
-        if (wgs.getPlayerWonderBoard(player).isPlayable(wgs)) {
+        if (wgs.getPlayerWonderBoard(player).isPlayable(player, wgs)) {
             for (int i = 0; i < playerHand.getSize(); i++) { // Goes through each card in hand
                 actions.add(new BuildStage(player, playerHand.get(i).cardType));
             }
@@ -210,7 +205,7 @@ public class Wonders7ForwardModel extends StandardForwardModel {
             actions.add(new DiscardCard(playerHand.get(i).cardType, player));
         }
 
-        return actions.stream().map(ChooseCard::new).collect(Collectors.toList());
+        return actions.stream().map(a -> new ChooseCard(player, a)).collect(Collectors.toList());
     }
 
     protected void createWonderDeck(Wonders7GameState wgs, Random rnd) {

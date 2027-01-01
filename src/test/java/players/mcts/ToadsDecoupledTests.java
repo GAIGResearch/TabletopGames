@@ -40,6 +40,18 @@ public class ToadsDecoupledTests {
     }
 
     @Test
+    public void bothPlayersActAtTheDecoupledRootOfTheOpeningReturn() {
+        Game g = game(10, true);
+        assertEquals(List.of(0, 1), g.getGameState().getCurrentSimultaneousPlayers());
+        g.oneAction();
+        for (int p = 0; p < 2; p++) {
+            SingleTreeNode root = ((TestMCTSPlayer) g.getPlayers().get(p)).getRoot();
+            assertTrue(root.isMultiActor());
+            assertEquals(p, root.getActor());
+        }
+    }
+
+    @Test
     public void decoupledSearchPlaysWholeGames() {
         for (long seed = 1; seed <= 3; seed++) {
             Game g = game(seed, true);

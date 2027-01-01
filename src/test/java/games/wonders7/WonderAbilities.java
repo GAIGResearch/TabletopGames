@@ -38,29 +38,29 @@ public class WonderAbilities {
         state.getPlayerHand(0).add(Wonder7Card.factory(Palace, state.getParams()));
         state.getPlayerHand(0).add(Wonder7Card.factory(University, state.getParams()));
         List<AbstractAction> actions = fm.computeAvailableActions(state);
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, Palace, true))));
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, University, true))));
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, Palace, false))));
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, University, false))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, Palace, true))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, University, true))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, Palace, false))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, University, false))));
 
         state.getPlayerWonderBoard(0).changeStage();
         actions = fm.computeAvailableActions(state);
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, Palace, true))));
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, University, true))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, Palace, true))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, University, true))));
 
         state.getPlayerWonderBoard(0).changeStage();
         actions = fm.computeAvailableActions(state);
-        assertTrue(actions.contains(new ChooseCard(new PlayCard(0, Palace, true))));
-        assertTrue(actions.contains(new ChooseCard(new PlayCard(0, University, true))));
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, Palace, false))));
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, University, false))));
+        assertTrue(actions.contains(new ChooseCard(0, new PlayCard(0, Palace, true))));
+        assertTrue(actions.contains(new ChooseCard(0, new PlayCard(0, University, true))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, Palace, false))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, University, false))));
 
         state.getPlayedCards(0).add(Wonder7Card.factory(Altar, state.getParams()));
         actions = fm.computeAvailableActions(state);
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, Palace, true))));
-        assertTrue(actions.contains(new ChooseCard(new PlayCard(0, University, true))));
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, Palace, false))));
-        assertFalse(actions.contains(new ChooseCard(new PlayCard(0, University, false))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, Palace, true))));
+        assertTrue(actions.contains(new ChooseCard(0, new PlayCard(0, University, true))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, Palace, false))));
+        assertFalse(actions.contains(new ChooseCard(0, new PlayCard(0, University, false))));
     }
 
     @Test
@@ -190,7 +190,7 @@ public class WonderAbilities {
                 assertTrue(availableActions.stream().allMatch(a -> a instanceof ChooseCard));
                 //          System.out.println("Player " + state.getCurrentPlayer() + " has " + availableActions.size() + " actions");
                 assertEquals(state.getCurrentPlayer() == 2 && state.getRoundCounter() > 2,
-                        availableActions.contains(new ChooseCard(new PlayCard(state.getCurrentPlayer(), Palace, true))));
+                        availableActions.contains(new ChooseCard(state.getCurrentPlayer(), new PlayCard(state.getCurrentPlayer(), Palace, true))));
                 checks++;
             }
 
@@ -226,7 +226,7 @@ public class WonderAbilities {
                 assertTrue(availableActions.stream().allMatch(a -> a instanceof ChooseCard));
                 System.out.println("Player " + state.getCurrentPlayer() + " has " + availableActions.size() + " actions");
                 assertEquals(state.getCurrentPlayer() == 2 && state.getRoundCounter() > 9,
-                        availableActions.contains(new ChooseCard(new PlayCard(state.getCurrentPlayer(), Palace, true))));
+                        availableActions.contains(new ChooseCard(state.getCurrentPlayer(), new PlayCard(state.getCurrentPlayer(), Palace, true))));
                 checks++;
             }
 

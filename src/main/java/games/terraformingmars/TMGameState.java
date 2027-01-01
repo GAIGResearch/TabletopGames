@@ -68,6 +68,7 @@ public class TMGameState extends AbstractGameState {
     Deck<TMCard>[] playedCards;  // Cards played that can gather resources
     Deck<TMCard>[] playerCardChoice;
     TMCard[] playerCorporations;
+    TMAction[] playerChoices;  // The choice each player has made from playerCardChoice, or null if none is waiting to be executed
 
     // Milestones and awards
     HashSet<Milestone> milestones;
@@ -217,6 +218,11 @@ public class TMGameState extends AbstractGameState {
         }
 
         // Player-specific hidden info
+        copy.playerChoices = new TMAction[getNPlayers()];
+        for (int i = 0; i < getNPlayers(); i++) {
+            if (playerChoices[i] != null && (i == playerId || playerId == -1 || !getCoreGameParameters().partialObservable))
+                copy.playerChoices[i] = playerChoices[i].copy();
+        }
         copy.playerHands = new Deck[getNPlayers()];
         copy.playerCardChoice = new Deck[getNPlayers()];
         if (playerId != -1 && getCoreGameParameters().partialObservable) {
@@ -254,6 +260,41 @@ public class TMGameState extends AbstractGameState {
         }
 
         return copy;
+    }
+
+    /**
+     * True in the phases in which all players choose simultaneously from their playerCardChoice
+     */
+    boolean isCardChoicePhase() {
+        return gamePhase == CorporationSelect || gamePhase == TMPhase.Research;
+    }
+
+    List<Integer> getPlayersStillToChoose() {
+        List<Integer> players = new ArrayList<>();
+        for (int p = 0; p < getNPlayers(); p++)
+            if (playerChoices[p] == null && playerCardChoice[p].getSize() > 0)
+                players.add(p);
+        return players;
+    }
+
+    @Override
+    public List<Integer> getCurrentSimultaneousPlayers() {
+        if (isActionInProgress() || !isNotTerminal() || !isCardChoicePhase())
+            return super.getCurrentSimultaneousPlayers();
+        List<Integer> players = getPlayersStillToChoose();
+        return players.isEmpty() ? super.getCurrentSimultaneousPlayers() : players;
+    }
+
+    @Override
+    public void redeterminise(int playerId) {
+        // _copy() deals with the hidden information.
+        // Each player still to choose sees themselves as the current player.
+        if (!isActionInProgress() && getCurrentSimultaneousPlayers().contains(playerId))
+            setTurnOwner(playerId);
+    }
+
+    public void setPlayerChoice(int player, TMAction choice) {
+        playerChoices[player] = choice;
     }
 
     /**
@@ -336,6 +377,7 @@ public class TMGameState extends AbstractGameState {
                 && Arrays.equals(playerComplicatedPointCards, that.playerComplicatedPointCards)
                 && Arrays.equals(playerCardChoice, that.playerCardChoice)
                 && Arrays.equals(playerCorporations, that.playerCorporations)
+                && Arrays.equals(playerChoices, that.playerChoices)
                 && Objects.equals(milestones, that.milestones)
                 && Objects.equals(awards, that.awards)
                 && Objects.equals(nMilestonesClaimed, that.nMilestonesClaimed)
@@ -362,6 +404,7 @@ public class TMGameState extends AbstractGameState {
         result = 31 * result + Arrays.hashCode(playerComplicatedPointCards);
         result = 31 * result + Arrays.hashCode(playerCardChoice);
         result = 31 * result + Arrays.hashCode(playerCorporations);
+        result = 31 * result + Arrays.hashCode(playerChoices);
         return result;
     }
 
@@ -426,6 +469,8 @@ public class TMGameState extends AbstractGameState {
         result = Arrays.hashCode(playerCardChoice);
         sb.append(result).append("|17|");
         result = Arrays.hashCode(playerCorporations);
+        sb.append(result).append("|18|");
+        result = Arrays.hashCode(playerChoices);
         sb.append(result);
         return sb.toString();
     }

@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * GUI for War of the Toads: player 1 at the top, the two lanes of the Battle in the middle, player 0 at the bottom.
@@ -115,7 +116,7 @@ public class ToadGUIManager extends AbstractGUIManager {
         if (!(gameState instanceof ToadGameState state)) return;
         Set<Integer> viewers = viewers(state);
         boolean gameOver = !state.isNotTerminal();
-        int current = state.getCurrentPlayer();
+        List<Integer> toAct = state.getCurrentSimultaneousPlayers();
         int war = state.getRoundCounter();
 
         for (int p = 0; p < playerViews.length; p++) {
@@ -141,7 +142,7 @@ public class ToadGUIManager extends AbstractGUIManager {
             if (war == 1)
                 warLine += "      War 1: " + count(state.getBattlesWon(0, p), "Hostage");
             playerViews[p].update(cards, faceUp, deck.getSize(), knownBottom, state.getTieBreaker(p), ownerSees,
-                    !gameOver && p == current,
+                    !gameOver && toAct.contains(p),
                     "Player " + p + " [" + agentNames[p] + "]" + role(state, p), warLine);
         }
 
@@ -233,8 +234,8 @@ public class ToadGUIManager extends AbstractGUIManager {
     private static String decisionText(ToadGameState state) {
         int current = state.getCurrentPlayer();
         return switch ((ToadGamePhase) state.getGamePhase()) {
-            case OPENING_RETURN -> "Player " + current + " returns a card to the bottom of their deck";
-            case DISCARD -> "Player " + current + " may recycle a card";
+            case OPENING_RETURN -> eachToAct(state, " returns a card to the bottom of their deck");
+            case DISCARD -> eachToAct(state, " may recycle a card");
             case PLAY -> {
                 int attacker = state.getAttacker();
                 if (state.getFieldCard(attacker) == null)
@@ -253,6 +254,11 @@ public class ToadGUIManager extends AbstractGUIManager {
                 yield "Player " + current + " to decide";
             }
         };
+    }
+
+    private static String eachToAct(ToadGameState state, String decision) {
+        return state.getCurrentSimultaneousPlayers().stream().map(p -> "Player " + p + decision)
+                .collect(Collectors.joining("; "));
     }
 
     private static String resultText(ToadGameState state) {

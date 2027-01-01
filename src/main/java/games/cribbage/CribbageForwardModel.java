@@ -41,7 +41,7 @@ public class CribbageForwardModel extends StandardForwardModel {
 
     /**
      * Shuffles the draw deck and deals each player CribbageParameters.nCardsDealt cards, one at a time starting
-     * with the non-dealer. The non-dealer then discards to the crib first.
+     * with the non-dealer.
      */
     void deal(CribbageGameState state) {
         CribbageParameters params = (CribbageParameters) state.getGameParameters();
@@ -55,13 +55,20 @@ public class CribbageForwardModel extends StandardForwardModel {
 
     @Override
     protected List<AbstractAction> _computeAvailableActions(AbstractGameState gameState) {
+        return _computeAvailableActions(gameState, gameState.getCurrentPlayer());
+    }
+
+    @Override
+    protected List<AbstractAction> _computeAvailableActions(AbstractGameState gameState, int player) {
         CribbageGameState state = (CribbageGameState) gameState;
-        List<FrenchCard> hand = state.getPlayerHand(state.getCurrentPlayer()).getComponents();
+        List<FrenchCard> hand = state.getPlayerHand(player).getComponents();
         List<AbstractAction> actions = new ArrayList<>();
+        if (state.getGamePhase() == Discard && state.hasDiscarded(player))
+            return actions;
         if (state.getGamePhase() == Discard) {
             for (int i = 0; i < hand.size(); i++)
                 for (int j = i + 1; j < hand.size(); j++)
-                    actions.add(new DiscardToCrib(hand.get(i), hand.get(j)));
+                    actions.add(new DiscardToCrib(player, hand.get(i), hand.get(j)));
         } else {
             for (FrenchCard card : hand)
                 if (state.canPlay(card))
@@ -73,20 +80,20 @@ public class CribbageForwardModel extends StandardForwardModel {
     @Override
     protected void _afterAction(AbstractGameState currentState, AbstractAction actionTaken) {
         CribbageGameState state = (CribbageGameState) currentState;
-        if (actionTaken instanceof DiscardToCrib)
+        if (state.getGamePhase() == Discard)
             afterDiscard(state);
         else if (actionTaken instanceof PlayCard)
             afterPlay(state);
     }
 
     /**
-     * Once the non-dealer has discarded, the dealer discards. Then the starter is turned up
-     * (the dealer scores heels for a Jack) and the non-dealer leads the play.
+     * Turns up the starter and begins the play once both players have discarded.
      */
     private void afterDiscard(CribbageGameState state) {
         CribbageParameters params = (CribbageParameters) state.getGameParameters();
-        if (state.crib.getSize() < params.nCardsToCrib * state.getNPlayers()) {
-            endPlayerTurn(state, state.getDealer());
+        List<Integer> stillToDiscard = state.getPlayersStillToDiscard();
+        if (!stillToDiscard.isEmpty()) {
+            endPlayerTurn(state, stillToDiscard.getFirst());
             return;
         }
         state.starter = state.drawDeck.draw();

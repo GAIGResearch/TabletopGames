@@ -45,21 +45,21 @@ public class CardRecycling {
             List<AbstractAction> actions = fm.computeAvailableActions(state);
             assertTrue(actions.stream().allMatch(a -> a instanceof RecycleCard));
             for (ToadCard  card : state.getPlayerHand(firstPlayer)) {
-                assertTrue(actions.contains( new RecycleCard(card)));
+                assertTrue(actions.contains( new RecycleCard(firstPlayer, card)));
             }
-            assertTrue(actions.contains(new RecycleCard(null)));
+            assertTrue(actions.contains(new RecycleCard(firstPlayer, null)));
 
-            fm.next(state, new RecycleCard(null));
+            fm.next(state, new RecycleCard(firstPlayer, null));
 
             assertEquals(1 - firstPlayer, state.getCurrentPlayer());
             actions = fm.computeAvailableActions(state);
             assertTrue(actions.stream().allMatch(a -> a instanceof RecycleCard));
             for (ToadCard  card : state.getPlayerHand(1 - firstPlayer)) {
-                assertTrue(actions.contains( new RecycleCard(card)));
+                assertTrue(actions.contains( new RecycleCard(1 - firstPlayer, card)));
             }
-            assertTrue(actions.contains(new RecycleCard(null)));
+            assertTrue(actions.contains(new RecycleCard(1 - firstPlayer, null)));
 
-            fm.next(state, new RecycleCard(null));
+            fm.next(state, new RecycleCard(1 - firstPlayer, null));
 
             firstPlayer = 1 - firstPlayer;
 
@@ -86,7 +86,7 @@ public class CardRecycling {
     public void recyclingACardGivesVisibilityOfBottomOfDeck() {
         assertEquals(0, state.getCurrentPlayer());
         ToadCard card = state.getPlayerHand(0).get(0);
-        fm.next(state, new RecycleCard(card));
+        fm.next(state, new RecycleCard(0, card));
 
         assertEquals(1, state.getCurrentPlayer());
         assertEquals(4, state.getPlayerHand(0).getSize());

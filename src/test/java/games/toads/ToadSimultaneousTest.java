@@ -8,6 +8,8 @@ import games.GameType;
 import games.toads.actions.PlayDefenderCards;
 import games.toads.actions.PlayFieldCard;
 import games.toads.actions.PlayFlankCard;
+import games.toads.actions.RecycleCard;
+import games.toads.actions.ReturnCardToDeck;
 import games.toads.components.ToadCard;
 import org.junit.Before;
 import org.junit.Test;
@@ -16,7 +18,7 @@ import utilities.Pair;
 
 import java.util.*;
 
-import static games.toads.ToadConstants.ToadGamePhase.PLAY;
+import static games.toads.ToadConstants.ToadGamePhase.*;
 import static games.toads.ToadTestUtils.*;
 import static org.junit.Assert.*;
 
@@ -24,7 +26,7 @@ import static org.junit.Assert.*;
  * A Battle in War of the Toads has two steps. The Attacker plays their face-up card; then, at the same time, the
  * Attacker chooses their hidden card and the Defender both their face-up and their hidden card. The choices in that
  * second step can arrive one at a time or as one joint action, and an observation hides the opponent's choices in
- * that step but keeps our own.
+ * that step but keeps our own. The opening return and the recycling are chosen in the same way.
  */
 public class ToadSimultaneousTest {
 
@@ -134,6 +136,97 @@ public class ToadSimultaneousTest {
         return cards.stream().map(ToadCard::getComponentName).sorted().toList();
     }
 
+    /** A new game in the given phase, which must be OPENING_RETURN or DISCARD. */
+    private ToadGameState beforeBattle(ToadConstants.ToadGamePhase phase) {
+        params.setParameterValue("openingReturn", phase == OPENING_RETURN);
+        params.setParameterValue("discardOption", phase == DISCARD);
+        ToadGameState s = newState(params, fm);
+        assertEquals(phase, s.getGamePhase());
+        return s;
+    }
+
+    private static AbstractAction putAtBottom(ToadGameState s, int player, int index) {
+        ToadCard card = s.getPlayerHand(player).get(index);
+        return s.getGamePhase() == OPENING_RETURN ? new ReturnCardToDeck(player, card) : new RecycleCard(player, card);
+    }
+
+    @Test
+    public void openingReturnAndRecyclingAreChosenTogetherInAnyOrder() {
+        for (ToadConstants.ToadGamePhase phase : List.of(OPENING_RETURN, DISCARD)) {
+            List<ToadGameState> results = new ArrayList<>();
+            for (int order = 0; order < 3; order++) {
+                ToadGameState s = beforeBattle(phase);
+                assertEquals(List.of(0, 1), s.getCurrentSimultaneousPlayers());
+                AbstractAction[] choices = {putAtBottom(s, 0, 1), putAtBottom(s, 1, 2)};
+                for (int p = 0; p < 2; p++)
+                    assertTrue(fm.computeAvailableActions(s, s.getCoreGameParameters().actionSpace, p).contains(choices[p]));
+                if (order == 2) {
+                    fm.next(s, new SimultaneousAction(Map.of(0, choices[0], 1, choices[1])));
+                } else {
+                    fm.next(s, choices[order]);
+                    assertEquals(phase, s.getGamePhase());
+                    assertEquals(List.of(1 - order), s.getCurrentSimultaneousPlayers());
+                    assertEquals(1 - order, s.getCurrentPlayer());
+                    assertTrue(fm.computeAvailableActions(s, s.getCoreGameParameters().actionSpace, order).isEmpty());
+                    fm.next(s, choices[1 - order]);
+                }
+                results.add(s);
+            }
+            for (ToadGameState s : results) {
+                assertEquals(PLAY, s.getGamePhase());
+                // player 0 attacks first in War 1, whoever chose first
+                assertEquals(List.of(0), s.getCurrentSimultaneousPlayers());
+                for (int p = 0; p < 2; p++) {
+                    assertEquals(4, s.getPlayerHand(p).getSize());
+                    assertEquals(names(results.get(0).getPlayerHand(p).getComponents()), names(s.getPlayerHand(p).getComponents()));
+                    assertEquals(results.get(0).getPlayerDeck(p).getComponents().stream().map(ToadCard::getComponentName).toList(),
+                            s.getPlayerDeck(p).getComponents().stream().map(ToadCard::getComponentName).toList());
+                }
+            }
+        }
+    }
+
+    @Test
+    public void observationUndoesTheOpponentsReturnOrRecyclingAndKeepsOurs() {
+        for (ToadConstants.ToadGamePhase phase : List.of(OPENING_RETURN, DISCARD)) {
+            for (int chooser = 0; chooser < 2; chooser++) {
+                ToadGameState s = beforeBattle(phase);
+                int handSize = s.getPlayerHand(chooser).getSize();
+                fm.next(s, putAtBottom(s, chooser, 1));
+                int deckSize = s.getPlayerDeck(chooser).getSize();
+                String returned = s.getPlayerDeck(chooser).get(deckSize - 1).getComponentName();
+
+                ToadGameState own = (ToadGameState) s.copy(chooser);
+                assertEquals(List.of(1 - chooser), own.getCurrentSimultaneousPlayers());
+                assertEquals(returned, own.getPlayerDeck(chooser).get(deckSize - 1).getComponentName());
+
+                ToadGameState other = (ToadGameState) s.copy(1 - chooser);
+                assertEquals(List.of(0, 1), other.getCurrentSimultaneousPlayers());
+                assertEquals(1 - chooser, other.getCurrentPlayer());
+                assertEquals(handSize, other.getPlayerHand(chooser).getSize());
+                assertEquals(9, other.getPlayerHand(chooser).getSize() + other.getPlayerDeck(chooser).getSize());
+                // both choices can then be made in the copy
+                for (int p = 0; p < 2; p++)
+                    fm.next(other, putAtBottom(other, p, 0));
+                assertEquals(PLAY, other.getGamePhase());
+
+                assertEquals(s, s.copy());
+                assertEquals(s.hashCode(), s.copy().hashCode());
+            }
+        }
+    }
+
+    @Test
+    public void decliningToRecycleIsHiddenToo() {
+        ToadGameState s = beforeBattle(DISCARD);
+        fm.next(s, new RecycleCard(0, null));
+        assertEquals(List.of(1), s.getCurrentSimultaneousPlayers());
+        assertEquals(List.of(0, 1), s.copy(1).getCurrentSimultaneousPlayers());
+        fm.next(s, new RecycleCard(1, null));
+        assertEquals(PLAY, s.getGamePhase());
+        assertEquals(0, s.getCurrentPlayer());
+    }
+
     @Test
     public void defenderDoesNotSeeTheAttackersHiddenCard() {
         ToadCard aField = card(0, 0);
@@ -212,10 +305,11 @@ public class ToadSimultaneousTest {
     @Test
     public void randomPlayersFinishTheGameAndHistoryRecordsThePlayer() {
         for (boolean openingReturn : List.of(true, false)) {
-            for (long seed = 10; seed < 15; seed++) {
+            for (long seed = 10; seed < 20; seed++) {
                 ToadParameters p = new ToadParameters();
                 p.setRandomSeed(seed);
                 p.setParameterValue("openingReturn", openingReturn);
+                p.setParameterValue("discardOption", seed % 2 == 0);
                 Game g = GameType.WarOfTheToads.createGameInstance(2, seed, p);
                 g.reset(List.of(new RandomPlayer(new Random(seed)), new RandomPlayer(new Random(seed + 1))));
                 g.run();

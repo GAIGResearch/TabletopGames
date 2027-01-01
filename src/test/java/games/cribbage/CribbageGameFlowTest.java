@@ -36,9 +36,9 @@ public class CribbageGameFlowTest {
 
         assertEquals(1, state.getCurrentPlayer());
         assertEquals(15, fm.computeAvailableActions(state).size());
-        fm.next(state, new DiscardToCrib(card("QC"), card("5D")));
+        fm.next(state, new DiscardToCrib(1, card("QC"), card("5D")));
         assertEquals(0, state.getCurrentPlayer());
-        fm.next(state, new DiscardToCrib(card("5S"), card("2C")));
+        fm.next(state, new DiscardToCrib(0, card("5S"), card("2C")));
         assertAllCardsPresent(state);
 
         // the Jack of Diamonds is turned up: his heels, 2 to the dealer

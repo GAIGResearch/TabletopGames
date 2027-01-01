@@ -134,7 +134,7 @@ public class Wonder7Board extends Card {
     public int nextStageToBuild() {
         return wonderStage;
     }
-    public boolean isPlayable(AbstractGameState gameState) {
+    public boolean isPlayable(int player, AbstractGameState gameState) {
         Wonders7GameState wgs = (Wonders7GameState) gameState;
         if (wonderStage > wonderType.wonderStages[wonderSide]) {
             return false;
@@ -142,7 +142,7 @@ public class Wonder7Board extends Card {
         // Checks if player can afford the cost of the card
         Set<Resource> key = wonderType.constructionCosts.get(wonderSide).get(wonderStage - 1).keySet(); //Gets the resources of the player
         for (Resource resource : key) {// Goes through every resource the player has
-            if (!((wgs.getPlayerResources(wgs.getCurrentPlayer()).get(resource)) >= wonderType.constructionCosts.get(wonderSide).get(wonderStage - 1).get(resource))) { // Checks if players resource count is more or equal to card resource count (i.e. the player can afford the card)
+            if (!((wgs.getPlayerResources(player).get(resource)) >= wonderType.constructionCosts.get(wonderSide).get(wonderStage - 1).get(resource))) { // Checks if players resource count is more or equal to card resource count (i.e. the player can afford the card)
                 return false; // Player cant afford card
             }
         }

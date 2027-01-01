@@ -59,7 +59,7 @@ public class OpeningReturnTest {
     public void returnedAndRecycledCardsAreNamedOnlyToTheirOwner() {
         state = newState(params, fm);
         ToadCard card = state.getPlayerHand(0).get(0);
-        for (AbstractAction action : List.of(new ReturnCardToDeck(card), new RecycleCard(card))) {
+        for (AbstractAction action : List.of(new ReturnCardToDeck(0, card), new RecycleCard(0, card))) {
             assertFalse(action.getString(state).contains(card.toString()));
             assertFalse(action.getString(state, 1).contains(card.toString()));
             assertFalse(action.getString(state, Set.of(1)).contains(card.toString()));
@@ -67,7 +67,7 @@ public class OpeningReturnTest {
             assertTrue(action.getString(state, Set.of(0)).contains(card.toString()));
             assertTrue(action.toString().contains(card.toString()));
         }
-        assertEquals("Recycle nothing", new RecycleCard(null).getString(state));
+        assertEquals("Recycle nothing", new RecycleCard(0, null).getString(state));
     }
 
     // ---------------------------------------------------------------- War 1
@@ -88,19 +88,19 @@ public class OpeningReturnTest {
     public void returnOptionsAreOnePerCardInHandWithNoKeepAll() {
         state = newState(params, fm);
         List<AbstractAction> expected = state.getPlayerHand(0).stream()
-                .map(ReturnCardToDeck::new).collect(Collectors.toList());
+                .map(c -> new ReturnCardToDeck(0, c)).collect(Collectors.toList());
         List<AbstractAction> actions = fm.computeAvailableActions(state);
         // 5 distinct cards -> 5 options; no RecycleCard(null) or other "keep all" option
         assertEquals(5, actions.size());
         assertEquals(new HashSet<>(expected), new HashSet<>(actions));
-        assertFalse(actions.contains(new RecycleCard(null)));
+        assertFalse(actions.contains(new RecycleCard(0, null)));
     }
 
     @Test
     public void returnedCardGoesToTheBottomOfTheDeckWithNoReplacementDraw() {
         state = newState(params, fm);
         ToadCard returned = state.getPlayerHand(0).get(2);
-        fm.next(state, new ReturnCardToDeck(returned));
+        fm.next(state, new ReturnCardToDeck(0, returned));
         // hand 5 - 1 = 4 (no draw); deck 4 + 1 = 5, the returned card last (the bottom)
         assertEquals(4, state.getPlayerHand(0).getSize());
         assertFalse(state.getPlayerHand(0).contains(returned));
@@ -116,7 +116,7 @@ public class OpeningReturnTest {
     @Test
     public void returnedCardIsVisibleToItsOwnerOnly() {
         state = newState(params, fm);
-        fm.next(state, new ReturnCardToDeck(state.getPlayerHand(0).get(0)));
+        fm.next(state, new ReturnCardToDeck(0, state.getPlayerHand(0).get(0)));
         PartialObservableDeck<ToadCard> deck = state.getPlayerDeck(0);
         assertTrue(deck.isVisibleTo(4, 0));
         assertFalse(deck.isVisibleTo(4, 1));
@@ -130,11 +130,11 @@ public class OpeningReturnTest {
     @Test
     public void afterBothReturnsPlayStartsWithPlayerZeroAttacking() {
         state = newState(params, fm);
-        fm.next(state, new ReturnCardToDeck(state.getPlayerHand(0).get(0)));
+        fm.next(state, new ReturnCardToDeck(0, state.getPlayerHand(0).get(0)));
         ToadCard returned1 = state.getPlayerHand(1).get(3);
-        assertEquals(new HashSet<>(state.getPlayerHand(1).stream().map(ReturnCardToDeck::new).toList()),
+        assertEquals(new HashSet<>(state.getPlayerHand(1).stream().map(c -> new ReturnCardToDeck(1, c)).toList()),
                 new HashSet<>(fm.computeAvailableActions(state)));
-        fm.next(state, new ReturnCardToDeck(returned1));
+        fm.next(state, new ReturnCardToDeck(1, returned1));
         assertSame(returned1, state.getPlayerDeck(1).get(4));
         // discardOption is off by default, so straight to PLAY
         assertEquals(PLAY, state.getGamePhase());
@@ -151,11 +151,11 @@ public class OpeningReturnTest {
         params.setParameterValue("discardOption", true);
         state = newState(params, fm);
         assertEquals(OPENING_RETURN, state.getGamePhase());
-        fm.next(state, new ReturnCardToDeck(state.getPlayerHand(0).get(0)));
-        fm.next(state, new ReturnCardToDeck(state.getPlayerHand(1).get(0)));
+        fm.next(state, new ReturnCardToDeck(0, state.getPlayerHand(0).get(0)));
+        fm.next(state, new ReturnCardToDeck(1, state.getPlayerHand(1).get(0)));
         assertEquals(DISCARD, state.getGamePhase());
         assertEquals(0, state.getCurrentPlayer());
-        assertTrue(fm.computeAvailableActions(state).contains(new RecycleCard(null)));
+        assertTrue(fm.computeAvailableActions(state).contains(new RecycleCard(0, null)));
     }
 
     @Test
@@ -226,7 +226,7 @@ public class OpeningReturnTest {
             assertEquals(3, state.getPlayerDeck(p).getSize());
         }
         List<AbstractAction> expected = state.getPlayerHand(1).stream()
-                .map(ReturnCardToDeck::new).collect(Collectors.toList());
+                .map(c -> new ReturnCardToDeck(1, c)).collect(Collectors.toList());
         List<AbstractAction> actions = fm.computeAvailableActions(state);
         assertEquals(5, actions.size());
         assertEquals(new HashSet<>(expected), new HashSet<>(actions));
@@ -236,7 +236,7 @@ public class OpeningReturnTest {
     public void warTwoReturnsGoToTheBottomAndPlayerOneAttacksFirst() {
         finishWarOneWithPlayerZeroAhead();
         ToadCard returned1 = state.getPlayerHand(1).get(1);
-        fm.next(state, new ReturnCardToDeck(returned1));
+        fm.next(state, new ReturnCardToDeck(1, returned1));
         // player 1: hand 5 - 1 = 4, deck 3 + 1 = 4 with the returned card at the bottom, seen by player 1 only
         assertEquals(4, state.getPlayerHand(1).getSize());
         assertEquals(4, state.getPlayerDeck(1).getSize());
@@ -247,7 +247,7 @@ public class OpeningReturnTest {
         assertEquals(0, state.getCurrentPlayer());
 
         ToadCard returned0 = state.getPlayerHand(0).get(4);
-        fm.next(state, new ReturnCardToDeck(returned0));
+        fm.next(state, new ReturnCardToDeck(0, returned0));
         assertSame(returned0, state.getPlayerDeck(0).get(3));
         assertEquals(4, state.getPlayerHand(0).getSize());
         assertEquals(PLAY, state.getGamePhase());
@@ -275,7 +275,7 @@ public class OpeningReturnTest {
     public void ownersCopyKeepsTheReturnedCardAtTheBottomAndVisible() {
         state = newState(params, fm);
         ToadCard returned = state.getPlayerHand(0).get(2);
-        fm.next(state, new ReturnCardToDeck(returned));
+        fm.next(state, new ReturnCardToDeck(0, returned));
         for (int i = 0; i < COPIES; i++) {
             ToadGameState copy = (ToadGameState) state.copy(0);
             PartialObservableDeck<ToadCard> deck = copy.getPlayerDeck(0);
@@ -287,20 +287,24 @@ public class OpeningReturnTest {
     }
 
     @Test
-    public void opponentsCopyDoesNotKnowTheReturnedCard() {
+    public void opponentsCopyUndoesTheReturn() {
         state = newState(params, fm);
         ToadCard returned = state.getPlayerHand(0).get(2);
-        fm.next(state, new ReturnCardToDeck(returned));
-        // player 0's 9 cards (hand 4 + deck 5) are all unknown to player 1, so the bottom card is redeterminised
-        // among them: over 20 copies it cannot stay the returned card every time ((1/9)^20)
+        fm.next(state, new ReturnCardToDeck(0, returned));
+        // in player 1's copy the card is back in player 0's hand: 4 + 1 = 5 in hand, and 5 - 1 = 4 in the deck.
+        // All 9 cards are unknown to player 1, so over 20 copies the bottom card cannot stay the same every time
+        // ((1/9)^20)
         boolean moved = false;
         for (int i = 0; i < COPIES; i++) {
             ToadGameState copy = (ToadGameState) state.copy(1);
             PartialObservableDeck<ToadCard> deck = copy.getPlayerDeck(0);
-            assertEquals(5, deck.getSize());
-            for (int j = 0; j < 5; j++)
+            assertEquals(List.of(0, 1), copy.getCurrentSimultaneousPlayers());
+            assertEquals(1, copy.getCurrentPlayer());
+            assertEquals(5, copy.getPlayerHand(0).getSize());
+            assertEquals(4, deck.getSize());
+            for (int j = 0; j < 4; j++)
                 assertFalse("copy " + i + " card " + j, deck.isVisibleTo(j, 1));
-            if (!deck.get(4).equals(returned)) moved = true;
+            if (!deck.get(3).equals(state.getPlayerDeck(0).get(3))) moved = true;
         }
         assertTrue(moved);
     }
@@ -309,7 +313,7 @@ public class OpeningReturnTest {
     public void ownersWarTwoCopyKeepsTheReturnedCardAndStillHidesTheOpponentsCasualty() {
         ToadCard[] casualties = finishWarOneWithPlayerZeroAhead();
         ToadCard returned1 = state.getPlayerHand(1).get(0);
-        fm.next(state, new ReturnCardToDeck(returned1));
+        fm.next(state, new ReturnCardToDeck(1, returned1));
         // player 1's copy: player 0's Casualty is shuffled with player 1's unknown undrawn cards (deck 0..2),
         // but the known returned card stays at index 3
         boolean casualtyHidden = false;

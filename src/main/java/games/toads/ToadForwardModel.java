@@ -22,7 +22,8 @@ public class ToadForwardModel extends StandardForwardModel {
         ToadGameState state = (ToadGameState) firstState;
         ToadParameters params = (ToadParameters) state.getGameParameters();
 
-        state.discardOptions = 0;
+        state.choiceMade = new boolean[2];
+        state.visibilityBeforeChoice = new boolean[2][];
         state.nextBattle = 0;
         state.attacker = -1;
         state.battlesWon = new int[2][2];
@@ -80,9 +81,11 @@ public class ToadForwardModel extends StandardForwardModel {
     @Override
     protected List<AbstractAction> _computeAvailableActions(AbstractGameState gameState, int player) {
         ToadGameState state = (ToadGameState) gameState;
+        if (state.isChoiceBeforeBattle() && state.choiceMade[player])
+            return new ArrayList<>();
         if (state.getGamePhase().equals(OPENING_RETURN)) {
             return state.getPlayerHand(player).stream()
-                    .map(c -> (AbstractAction) new ReturnCardToDeck(c))
+                    .map(c -> (AbstractAction) new ReturnCardToDeck(player, c))
                     .distinct()
                     .toList();
         } else if (state.getGamePhase().equals(DISCARD)) {
@@ -125,10 +128,10 @@ public class ToadForwardModel extends StandardForwardModel {
 
     private List<AbstractAction> computeDiscardActions(ToadGameState state, int player) {
         List<AbstractAction> actions = state.getPlayerHand(player).stream()
-                .map(RecycleCard::new)
+                .map(c -> (AbstractAction) new RecycleCard(player, c))
                 .distinct()
                 .collect(Collectors.toList());
-        actions.add(new RecycleCard(null));
+        actions.add(new RecycleCard(player, null));
         return actions;
     }
 
@@ -139,30 +142,21 @@ public class ToadForwardModel extends StandardForwardModel {
         // then we reveal the hidden cards and resolve the two battles
         int currentPlayer = gameState.getCurrentPlayer();
         ToadGameState state = (ToadGameState) gameState;
-        if (state.getGamePhase() == OPENING_RETURN) {
-            // once both players have returned a card, the first Battle starts (the first to return attacks)
-            state.discardOptions++;
-            if (state.discardOptions == 2) {
-                state.discardOptions = 0;
-                startBattlePhase(state);
-            }
-            state.setTurnOwner(1 - currentPlayer);
-            return;
-        }
-        if (state.getGamePhase() == DISCARD) {
-            // in this case we check if both players have DISCARDED (or had the option to)
-            if (action instanceof RecycleCard) {
-                state.discardOptions++;
-                if (state.discardOptions == 2) {
-                    state.discardOptions = 0;
-                    state.setGamePhase(PLAY);
-                }
-                state.setTurnOwner(1 - currentPlayer);
+        if (state.isChoiceBeforeBattle()) {
+            List<Integer> stillToChoose = state.getCurrentSimultaneousPlayers();
+            if (!stillToChoose.isEmpty()) {
+                state.setTurnOwner(stillToChoose.getFirst());
                 return;
-
-            } else {
-                throw new AssertionError("Unknown action for DISCARD phase : " + action);
             }
+            state.choiceMade = new boolean[2];
+            state.visibilityBeforeChoice = new boolean[2][];
+            if (state.getGamePhase() == OPENING_RETURN)
+                startBattlePhase(state);
+            else
+                state.setGamePhase(PLAY);
+            // a turn is a Battle, and the players take it in turn to attack
+            state.setTurnOwner((state.getFirstPlayer() + state.getTurnCounter()) % state.getNPlayers());
+            return;
         }
         if (state.getGamePhase() == POST_BATTLE) {
             afterBattle(state);

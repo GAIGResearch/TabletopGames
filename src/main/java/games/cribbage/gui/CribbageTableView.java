@@ -6,6 +6,7 @@ import games.cribbage.CribbageGameState;
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static games.cribbage.gui.CribbageGUIManager.*;
 
@@ -90,7 +91,8 @@ public class CribbageTableView extends JComponent {
         if (!state.isNotTerminal())
             phaseText = gameOverText(state);
         else if (state.getGamePhase() == CribbageGameState.CribbageGamePhase.Discard)
-            phaseText = "Round " + (state.getRoundCounter() + 1) + ": Player " + state.getCurrentPlayer()
+            phaseText = "Round " + (state.getRoundCounter() + 1) + ": "
+                    + state.getPlayersStillToDiscard().stream().map(p -> "Player " + p).collect(Collectors.joining(" and "))
                     + " to discard two cards to the crib";
         else
             phaseText = "Round " + (state.getRoundCounter() + 1) + ": Player " + state.getCurrentPlayer() + " to play";

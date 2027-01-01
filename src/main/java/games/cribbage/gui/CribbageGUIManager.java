@@ -18,6 +18,7 @@ import javax.swing.border.Border;
 import javax.swing.border.EtchedBorder;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -134,11 +135,11 @@ public class CribbageGUIManager extends AbstractGUIManager {
     @Override
     protected void _update(AbstractPlayer player, AbstractGameState gameState) {
         if (!(gameState instanceof CribbageGameState state)) return;
-        int currentPlayer = state.getCurrentPlayer();
+        List<Integer> toAct = state.getCurrentSimultaneousPlayers();
         for (int i = 0; i < playerViews.length; i++) {
             playerViews[i].update(state, showHand(state, i));
             playerTitles[i].setTitle("Player " + i + " [" + agentNames[i] + "]");
-            playerViews[i].setBorder(i == currentPlayer && state.isNotTerminal()
+            playerViews[i].setBorder(toAct.contains(i) && state.isNotTerminal()
                     ? BorderFactory.createCompoundBorder(highlightActive, playerViewBorders[i])
                     : playerViewBorders[i]);
         }

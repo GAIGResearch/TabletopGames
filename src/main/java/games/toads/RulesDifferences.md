@@ -426,9 +426,11 @@ Keep every existing class unchanged so that the legacy card files still work (§
   only once a Battle has been fought and its post-battle actions are done, so the turn counter runs 0-3
   in each War. Within a Battle, and in the `OPENING_RETURN` and `DISCARD` phases, the decision passes
   between players by changing the turn owner.
-- **Not yet simultaneous:** the opening return and the recycle option are still taken one player after
-  the other. In the rules both players choose at once, and each choice is hidden from the opponent, so
-  the sequential version gives neither player any extra information.
+- **Opening return and recycle option:** both players also choose at once in the `OPENING_RETURN` and
+  `DISCARD` phases, as in the rules. `choiceMade` records who has chosen, and a player who has is offered
+  no further actions. In an observation an opponent's choice is undone: the card goes back into their hand,
+  and a card drawn to replace it goes back on their deck. The first Attacker follows from the first player
+  of the War and the turn counter, not from who chose first.
 - **Tests:** `ToadSimultaneousTest`, and `players.mcts.ToadsDecoupledTests` for decoupled and
   sequential MCTS.
 

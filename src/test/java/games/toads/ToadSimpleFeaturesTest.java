@@ -194,14 +194,14 @@ public class ToadSimpleFeaturesTest {
         assertEquals(1, named(names, v, "SIEGE_CANNON_PLAY"), EPS);
         assertEquals(2, Arrays.stream(v, 7, v.length).sum(), EPS);
         // returning a card is not playing it
-        v = actionFeatures.doubleVector(new ReturnCardToDeck(berserkerII()), state, attacker);
+        v = actionFeatures.doubleVector(new ReturnCardToDeck(attacker, berserkerII()), state, attacker);
         assertEquals(0, Arrays.stream(v, 7, v.length).sum(), EPS);
     }
 
     @Test
     public void returningACard() {
         assertArrayEquals(new double[]{0, 0, 0, 0, 0, 0, 5},
-                base(actionFeatures.doubleVector(new ReturnCardToDeck(berserkerII()), state, attacker)), EPS);
+                base(actionFeatures.doubleVector(new ReturnCardToDeck(attacker, berserkerII()), state, attacker)), EPS);
     }
 
     @Test

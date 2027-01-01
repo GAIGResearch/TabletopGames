@@ -6,7 +6,7 @@ A game for two players, who deal in turn. Player 0 deals first. The dealer owns 
 
 **Each round.**
 
-1. Each player is dealt {nCardsDealt} cards and discards {nCardsToCrib} of them face down to the crib. The non-dealer discards first.
+1. Each player is dealt {nCardsDealt} cards and discards {nCardsToCrib} of them face down to the crib. Both players discard at the same time.
 1. The top card of the deck is turned up as the starter. If it is a Jack, the dealer scores {hisHeelsPoints} (his heels).
 1. In the play, the non-dealer leads. The players then take turns to play a card, and each card adds its value to the count. The count may not go over {maxCount}.
 1. A player who cannot play is skipped (a go), and the other player plays on alone. When neither can play, or the count reaches {maxCount}, the count starts again from 0. The opponent of the player of the last card leads.

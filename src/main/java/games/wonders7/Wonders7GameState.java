@@ -154,6 +154,28 @@ public class Wonders7GameState extends AbstractGameState {
         return copy;
     }
 
+    @Override
+    public List<Integer> getCurrentSimultaneousPlayers() {
+        // a player building from the discard pile (an action in progress) acts alone
+        if (isActionInProgress() || !isNotTerminal())
+            return super.getCurrentSimultaneousPlayers();
+        List<Integer> toChoose = new ArrayList<>(getNPlayers());
+        for (int p = 0; p < getNPlayers(); p++)
+            if (turnActions[p] == null)
+                toChoose.add(p);
+        if (toChoose.isEmpty())
+            throw new AssertionError("All players have chosen but the round has not been resolved");
+        return toChoose;
+    }
+
+    @Override
+    public void redeterminise(int playerId) {
+        // _copy() deals with the hidden information.
+        // Each player still to choose sees themselves as the current player.
+        if (!isActionInProgress() && getCurrentSimultaneousPlayers().contains(playerId))
+            setTurnOwner(playerId);
+    }
+
     /**
      * we do know the contents of the hands of players up to T to our left or right, where T
      * is the number of cards we have played.
@@ -355,7 +377,6 @@ public class Wonders7GameState extends AbstractGameState {
     public boolean _equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof Wonders7GameState)) return false;
-        if (!super.equals(o)) return false;
         Wonders7GameState that = (Wonders7GameState) o;
         return currentAge == that.currentAge && direction == that.direction && Objects.equals(playerResources, that.playerResources) &&
                 Objects.equals(playerHands, that.playerHands) && Objects.equals(playedCards, that.playedCards) &&

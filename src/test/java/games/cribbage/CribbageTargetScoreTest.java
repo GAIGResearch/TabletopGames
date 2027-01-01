@@ -87,8 +87,8 @@ public class CribbageTargetScoreTest {
         giveHand(state, 0, cards("6D", "2C", "8S", "9S", "10S", "QS"));
         putOnTopOfDrawDeck(state, card("JD"));
         state.scores[0] = 8;
-        fm.next(state, new DiscardToCrib(card("QC"), card("AH")));
-        fm.next(state, new DiscardToCrib(card("6D"), card("2C")));
+        fm.next(state, new DiscardToCrib(1, card("QC"), card("AH")));
+        fm.next(state, new DiscardToCrib(0, card("6D"), card("2C")));
 
         // his heels: 8 + 2 = 10 to the dealer
         assertEquals(10, state.getScore(0));
