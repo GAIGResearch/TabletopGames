@@ -151,7 +151,17 @@ public class GameEvaluator implements SolutionEvaluator {
                 allPlayers.add(opponents.get(oppIndex).copy());
             } else {
                 AbstractPlayer tunedPlayer = (AbstractPlayer) searchSpace.instantiate(settings); // we create for each, in case this is coop
-                setNewSeed(tunedPlayer);
+                PlayerParameters playerParams = tunedPlayer.getParameters();
+                if (playerParams == null) {
+                    throw new AssertionError("PlayerParameters should never be null");
+                }
+                if (!playerParams.resetSeedEachGame) {
+                    // Every new instance of the tunedPlayer starts with the same random seed
+                    // so we mix this up to avoid repeating the same gameplay (especially in non-stochastic games)
+                    int seed = rnd.nextInt();
+                    playerParams.setParameterValue("randomSeed", seed);
+                    tunedPlayer.getRnd().setSeed(seed);
+                }
                 allPlayers.add(tunedPlayer);
             }
         }
@@ -162,19 +172,6 @@ public class GameEvaluator implements SolutionEvaluator {
             }
         }
         return allPlayers;
-    }
-
-    /**
-     * Every new instance of the tuned agent starts with the same random seed, so without this it would repeat its games.
-     */
-    private void setNewSeed(AbstractPlayer player) {
-        PlayerParameters playerParams = player.getParameters();
-        if (playerParams != null && playerParams.resetSeedEachGame)
-            return; // the same seed is wanted in every game
-        int seed = rnd.nextInt();
-        if (playerParams != null)
-            playerParams.setParameterValue("randomSeed", seed);
-        player.getRnd().setSeed(seed);
     }
 
     public void addListener(IGameListener listener) {
