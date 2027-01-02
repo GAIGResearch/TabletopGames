@@ -17,8 +17,6 @@ import java.util.function.Supplier;
 
 public class SeaSaltPaperGameState extends AbstractGameState implements IPrintable{
 
-    public transient boolean saveState = false;  // todo: this crashes if true unless some other files exist
-    public transient int saveCycle = 4;
 
     public enum TurnPhase {
         START,
@@ -87,8 +85,6 @@ public class SeaSaltPaperGameState extends AbstractGameState implements IPrintab
         SeaSaltPaperGameState gsCopy = new SeaSaltPaperGameState(gameParameters.copy(), getNPlayers());
         SeaSaltPaperParameters params = (SeaSaltPaperParameters) gameParameters;
 
-        gsCopy.saveState = playerId < 0 && saveState; // Copy saveState if playerId < 0, else false
-//        gsCopy.saveState = false;
 
         gsCopy.drawPile = drawPile.copy();
         gsCopy.discardPile1 = discardPile1.copy();
@@ -175,7 +171,6 @@ public class SeaSaltPaperGameState extends AbstractGameState implements IPrintab
     public boolean _equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        if (!super.equals(o)) return false;
         SeaSaltPaperGameState that = (SeaSaltPaperGameState) o;
         return lastChance == that.lastChance && currentPhase == that.currentPhase && Objects.equals(playerHands, that.playerHands) && Objects.equals(playerDiscards, that.playerDiscards) && Objects.equals(discardPile1, that.discardPile1) && Objects.equals(discardPile2, that.discardPile2) && Objects.equals(drawPile, that.drawPile) && Arrays.equals(protectedHands, that.protectedHands) && Arrays.equals(playerTotalScores, that.playerTotalScores) && Arrays.equals(playerPlayedDuoPoints, that.playerPlayedDuoPoints);
     }

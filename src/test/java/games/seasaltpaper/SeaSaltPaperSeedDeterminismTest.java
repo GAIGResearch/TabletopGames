@@ -41,8 +41,8 @@ public class SeaSaltPaperSeedDeterminismTest {
             if (actions.isEmpty()) break;
             forwardModel.next(otherState, actions.get(0).copy());
         }
-        JsonUtilsJackson.toTree(
-                evaluation.containers.GameStateContainerFactory.createContainer(otherState));
+        utilities.JsonUtilsJackson.toTree(
+                evaluation.records.GameStateRecordFactory.createRecord(otherState));
 
         Map<String, Integer> after = Tokenizer.tokenize(seaSaltPaper(101L));
 

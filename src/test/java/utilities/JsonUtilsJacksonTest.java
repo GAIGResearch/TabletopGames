@@ -165,6 +165,22 @@ public class JsonUtilsJacksonTest {
         }
     }
 
+    static class NoDefaultConstructor {
+        final int value;
+        transient List<Integer> cache = new ArrayList<>();
+
+        NoDefaultConstructor(int value) {
+            this.value = value;
+        }
+    }
+
+    @Test
+    public void aClassWithoutAUsableConstructorIsAllocatedAndFilledFromItsFields() throws Exception {
+        NoDefaultConstructor back = JsonUtilsJackson.mapper().readValue("{\"value\":7}", NoDefaultConstructor.class);
+        assertEquals(7, back.value);
+        assertNull("no constructor or initialiser runs", back.cache);
+    }
+
     @Test
     public void emptyObjectsSerialise() throws Exception {
         assertEquals("{}", JsonUtilsJackson.mapper().writeValueAsString(new Object()));

@@ -55,12 +55,7 @@ public class SetGridValueAction extends AbstractAction implements IPrintable {
     @Override
     public String getString(AbstractGameState gameState) {
         Component value = gameState.getComponentById(valueID);
-        return "SetGridValueAction{" +
-                "gridBoard=" + gameState.getComponentById(gridBoard).getComponentName() +
-                ", x=" + x +
-                ", y=" + y +
-                ", value=" + value +
-                '}';
+        return "Place " + value.getComponentName() + " at (" + x + ", " + y + ")";
     }
 
     public int getGridBoard() {
@@ -84,11 +79,6 @@ public class SetGridValueAction extends AbstractAction implements IPrintable {
 
     @Override
     public String toString() {
-        return "SetGridValueAction{" +
-                "gridBoard=" + gridBoard +
-                ", x=" + x +
-                ", y=" + y +
-                ", valueID=" + valueID +
-                '}';
+        return "Place " + valueID + " at (" + x + ", " + y + ")";
     }
 }

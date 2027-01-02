@@ -60,7 +60,7 @@ public class TokenizerGoldenTest {
     };
 
     static final String[] EXPECTED = {
-            "67d3be773b6c2abc", "67d3be773b6c2abc", "67d3be773b6c2abc", "67d3be773b6c2abc", "67d3be773b6c2abc", "8046a04d6a00b7cf", "8046a04d6a00b7cf", "67d3be773b6c2abc", "67d3be773b6c2abc", "67d3be773b6c2abc", "67d3be773b6c2abc", "8046a04d6a00b7cf",
+            "ea65a021391e750f", "ea65a021391e750f", "ea65a021391e750f", "ea65a021391e750f", "ea65a021391e750f", "8046a04d6a00b7cf", "8046a04d6a00b7cf", "ea65a021391e750f", "ea65a021391e750f", "ea65a021391e750f", "ea65a021391e750f", "8046a04d6a00b7cf",
             "6bdc38f80d4bf81c", "1ace80c914eb0d13", "7d61d1b5f4cc37e5", "e9fbe19995178aef", "a601134bb0b74b54", "4410ce21e84b7ca8", "864541cdc4c51d86", "6bdc38f80d4bf81c", "1ace80c914eb0d13", "6bdc38f80d4bf81c", "6bdc38f80d4bf81c", "864541cdc4c51d86",
             "5ec23a76cd7c4b79", "846dc8be7f69679f", "96f9b10fd8583421", "f8177bfd06ae0c85", "5521e8cf32c2a667", "55a3a51aa9cfb2cd", "b664344561822fbb", "5ec23a76cd7c4b79", "846dc8be7f69679f", "5ec23a76cd7c4b79", "5ec23a76cd7c4b79", "b664344561822fbb",
             "a8233f42761df31e", "0211a39e49fa554d", "1f8030facab8566c", "8ad193f3735f3266", "3a43c92b71968a2c", "f27456c26bf53d0e", "e43e2dad18c4f62a", "e1716aad4993804a", "fbb86070c3404977", "a8233f42761df31e", "a8233f42761df31e", "2374ac81dd53290f",
