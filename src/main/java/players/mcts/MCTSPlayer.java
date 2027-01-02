@@ -269,7 +269,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             if (getParameters().opponentTreePolicy == MultiTree)
                 root = new MultiTreeNode(this, gameState, rnd);
             else {
-                if(getParameters().numDeterminizations > 1)
+                if (getParameters().usesForest())
                 {
                     root = new ForestNode(this, gameState, rnd);
                 }
@@ -343,7 +343,7 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
             return actions.getFirst();  // take the only action available
         validateSearchOptions();
         // each tree in a forest has its own budget
-        boolean forest = getParameters().numDeterminizations > 1 && getParameters().opponentTreePolicy != MultiTree;
+        boolean forest = getParameters().usesForest() && getParameters().opponentTreePolicy != MultiTree;
         searchBudget = forest ? SearchBudget.aggregate(enclosingBudget) : new SearchBudget(getParameters(), enclosingBudget);
         return search(gameState, actions);
     }

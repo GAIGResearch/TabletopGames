@@ -1,47 +1,29 @@
 package players.heuristics;
 
-import core.AbstractGameState;
-import core.CoreConstants;
 import core.interfaces.IStateHeuristic;
 
-public class ScoreHeuristic implements IStateHeuristic {
+/**
+ * The player's score, increased by a bonus if they have won, and reduced if they have lost.
+ */
+public class ScoreHeuristic extends AbstractScoreHeuristic {
+
+    public ScoreHeuristic() {
+        this(null, DEFAULT_BONUS);
+    }
+
+    public ScoreHeuristic(double bonus) {
+        this(null, bonus);
+    }
+
+    public ScoreHeuristic(IStateHeuristic underlying) {
+        this(underlying, DEFAULT_BONUS);
+    }
 
     /**
-     * This cares mostly about the raw game score - but will treat winning as a 50% bonus
-     * and losing as halving it
-     *
-     * @param gs       - game state to evaluate and score.
-     * @param playerId - player id
-     * @return
+     * @param underlying the value of each player; null for the game score
+     * @param bonus      the proportional adjustment for a win or loss, e.g. 0.5 for 50%
      */
-    @Override
-    public double evaluateState(AbstractGameState gs, int playerId) {
-        double score = gs.getGameScore(playerId);
-        if (gs.getPlayerResults()[playerId] == CoreConstants.GameResult.WIN_GAME)
-            return score * 1.5;
-        if (gs.getPlayerResults()[playerId] == CoreConstants.GameResult.LOSE_GAME)
-            return score * 0.5;
-        return score;
-    }
-    @Override
-    public double minValue() {
-        return Double.NEGATIVE_INFINITY;
-    }
-    @Override
-    public double maxValue() {
-        return Double.POSITIVE_INFINITY;
-    }
-
-    @Override
-    public String toString() {
-        return "ScoreHeuristic";
-    }
-    @Override
-    public boolean equals(Object obj) {
-        return obj instanceof ScoreHeuristic;
-    }
-    @Override
-    public int hashCode() {
-        return 3;
+    public ScoreHeuristic(IStateHeuristic underlying, double bonus) {
+        super(ScoreType.SCORE, underlying, bonus);
     }
 }

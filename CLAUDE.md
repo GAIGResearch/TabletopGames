@@ -1,1 +1,1 @@
-Load AGENTS.md instead of CLAUDE.md
+@AGENTS.md

@@ -100,8 +100,7 @@ public class LexyzGameState extends AbstractGameState implements IPrintable {
     public void redeterminise(int playerId) {
         // the order of the draw deck is the only hidden information
         if (revealed.getSize() == getParams().getNCells()) return;
-        LexyzUtils.shuffleToAcceptableDeal(revealed.getComponents(), drawDeck.getComponents(), getParams(),
-                () -> drawDeck.shuffle(redeterminisationRnd));
+        LexyzUtils.shuffleToAcceptableDeal(revealed, drawDeck, getParams(), redeterminisationRnd);
     }
 
     @Override

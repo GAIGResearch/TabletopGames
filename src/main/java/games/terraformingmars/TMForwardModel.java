@@ -350,7 +350,8 @@ public class TMForwardModel extends StandardForwardModel {
                 // Copy, as some actions (e.g. card actions) are held in the game state, and executing them changes them
                 TMAction a = (TMAction) aa.copy();
                 if (a.getCost() != 0) {
-                    actions.add(new PayForAction(player, a));
+                    PayForAction pay = new PayForAction(player, a);
+                    if (pay.canBePlayed(gs)) actions.add(pay);
                 } else {
                     actions.add(a);
                 }

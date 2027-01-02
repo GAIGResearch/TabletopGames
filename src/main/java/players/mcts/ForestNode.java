@@ -78,6 +78,13 @@ public class ForestNode extends SingleTreeNode {
         };
     }
 
+    /**
+     * The root of each determinisation's tree; null for any not yet searched.
+     */
+    public List<SingleTreeNode> getRoots() {
+        return Collections.unmodifiableList(Arrays.asList(roots));
+    }
+
     @Override
     public double getValue(AbstractAction action) {
         // we average over the value for all roots
@@ -126,13 +133,7 @@ public class ForestNode extends SingleTreeNode {
                 if (!accumulatedActionStats.containsKey(action)) {
                     accumulatedActionStats.put(action, stats.copy());
                 } else {
-                    ActionStats accumulated = accumulatedActionStats.get(action);
-                    for (int j = 0; j < stats.totValue.length; j++) {
-                        accumulated.totValue[j] += stats.totValue[j];
-                        accumulated.squaredTotValue[j] += stats.squaredTotValue[j];
-                    }
-                    accumulated.nVisits += stats.nVisits;
-                    accumulated.validVisits += stats.validVisits;
+                    accumulatedActionStats.get(action).add(stats);
                 }
             }
         }

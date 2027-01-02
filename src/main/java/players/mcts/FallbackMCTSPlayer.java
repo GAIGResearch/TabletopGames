@@ -30,8 +30,8 @@ public class FallbackMCTSPlayer extends MCTSPlayer {
         super(params, name);
         if (params.fallbackAgent == null)
             throw new IllegalArgumentException("FallbackMCTSPlayer requires the fallbackAgent parameter");
-        if (params.numDeterminizations > 1)
-            throw new IllegalArgumentException("fallbackAgent cannot be used with numDeterminizations > 1, as each tree then has its own budget");
+        if (params.usesForest())
+            throw new IllegalArgumentException("fallbackAgent cannot be used with numDeterminizations > 1 (unless information is Information_Set), as each tree then has its own budget");
         if (!(params.fallbackAgent.instantiate() instanceof MCTSPlayer mctsPlayer))
             throw new IllegalArgumentException("fallbackAgent must be an MCTSPlayer, so that its work is counted against the budget");
         fallback = mctsPlayer;

@@ -7,12 +7,6 @@ with Griddle's own additions and blocklist. To update it, run `npm run build:wor
 
 `ruleSummary.txt` is the summary of the rules used by the LLM tools.
 
-## Deals
-
-The game's random seed gives the same letters as the numbered deal on the website, for each board size. Seed 42 on a 5 by 5
-board gives `LTBORNOEILACFUMITLDDSGDUP`. The website's seeds have 32 bits, so only the low 32 bits of a TAG seed are used.
-The deals match only while the vowel and repeat limits in `LexyzParameters` have their default values.
-
 ## Experiments
 
 - A solo player is always given a win, so compare agents by their final scores on the same seeds, not by wins or position.

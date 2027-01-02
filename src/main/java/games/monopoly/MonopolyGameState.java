@@ -403,9 +403,29 @@ public class MonopolyGameState extends AbstractGameState {
      * cover it, they are bankrupt to the creditor (goBankrupt).
      */
     public void pay(int player, int creditor, int amount) {
+        // nothing is owed to a creditor who has gone bankrupt
+        if (creditor != -1 && isBankrupt(creditor))
+            return;
+        RaiseMoney raising = getRaisingMoney(player);
+        if (raising != null) {
+            // The player is still raising money for another debt. This happens when two payers of "Collect from each
+            // player" go bankrupt to the collector, who then owes interest twice. One sequence raises both debts, as
+            // two would compete for the same properties
+            if (raising.creditor != creditor || raising.thenMove != 0)
+                throw new IllegalStateException(raising + " in progress when player " + player + " also owes " +
+                        amount + " to " + creditor);
+            if (getRaisableValue(player) < raising.amount + amount) {
+                goBankrupt(player, creditor);
+            } else if (cash[player] >= raising.amount + amount) {
+                raising.paid();
+                pay(player, creditor, raising.amount + amount);
+            } else {
+                raising.addDebt(amount);
+            }
+            return;
+        }
         if (cash[player] < amount) {
-            // a debt the player could cover by selling and mortgaging. A player never has two such debts at once: a
-            // forced Jail fine is raised before the move, and a creditor's interest is one payment
+            // a debt the player could cover by selling and mortgaging
             if (getRaisableValue(player) >= amount)
                 setActionInProgress(new RaiseMoney(player, creditor, amount));
             else
@@ -450,8 +470,9 @@ public class MonopolyGameState extends AbstractGameState {
         }
         finalPlace[player] = getNPlayersIn();
         setPlayerResult(CoreConstants.GameResult.LOSE_GAME, player);
-        // a player creditor pays the interest on the mortgaged properties they receive, all at once
-        if (creditor != -1) {
+        // a player creditor pays the interest on the mortgaged properties they receive, all at once, unless the game is
+        // over (they are the last player in, and have won)
+        if (creditor != -1 && getNPlayersIn() > 1) {
             int interest = 0;
             for (MonopolySquare s : properties)
                 if (mortgaged[s.index()])
@@ -470,11 +491,23 @@ public class MonopolyGameState extends AbstractGameState {
      * The next player round the table after the given one who is not bankrupt.
      */
     public int nextPlayerIn(int player) {
+        if (getNPlayersIn() == 0)
+            throw new IllegalStateException("No player is left in the game");
         int next = player;
         do {
             next = (next + 1) % getNPlayers();
         } while (isBankrupt(next));
         return next;
+    }
+
+    /**
+     * The player's RaiseMoney sequence in progress (or null if they are not raising money)
+     */
+    public RaiseMoney getRaisingMoney(int player) {
+        for (var sequence : getActionsInProgress())
+            if (sequence instanceof RaiseMoney r && r.player == player && !r.executionComplete(this))
+                return r;
+        return null;
     }
 
     /**

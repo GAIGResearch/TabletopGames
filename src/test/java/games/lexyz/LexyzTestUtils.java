@@ -50,8 +50,17 @@ class LexyzTestUtils {
                 .map(c -> c == null ? "." : c.toString()).collect(Collectors.joining());
     }
 
+    static LexyzGameState state(int size, int players, long seed) {
+        LexyzParameters params = params(size);
+        params.setRandomSeed(seed);
+        LexyzGameState state = new LexyzGameState(params, players);
+        new LexyzForwardModel().setup(state);
+        return state;
+    }
+
     static String dealForSeed(long seed, int size) {
-        return letters(LexyzUtils.deckForSeed(seed, params(size)).subList(0, size * size));
+        LexyzGameState state = state(size, 1, seed);
+        return letters(state.revealed.getComponents()) + letters(state.drawDeck.getComponents().subList(0, size * size - 1));
     }
 
     static boolean isAcceptable(String deal, LexyzParameters params) {

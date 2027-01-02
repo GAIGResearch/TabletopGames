@@ -8,6 +8,10 @@ public class MCTSEnums {
 
     public enum Information {
         Closed_Loop, Open_Loop, Information_Set
+        // Information_Set builds one tree from many determinisations of the root state. If numDeterminizations is 1 (the
+        // default), the state is redeterminised independently on every iteration; if it is greater than 1, then that
+        // many are sampled for each decision, and the iterations cycle through them.
+        // With the other options, numDeterminizations > 1 gives PI-MCTS: a separate tree for each determinisation.
     }
 
     public enum MASTType {

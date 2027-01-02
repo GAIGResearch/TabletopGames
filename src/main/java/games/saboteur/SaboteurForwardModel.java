@@ -177,9 +177,9 @@ public class SaboteurForwardModel extends StandardForwardModel {
     }
 
     private void resetPathCardOptions(SaboteurGameState sgs) {
-        sgs.pathCardOptions.clear();
-        sgs.goalLocationsFound.clear();
-        sgs.pathCardOptions.addAll(sgs.startingSquare.neighbours());
+        // clear() keeps a grown table, which would change the order of the actions
+        sgs.pathCardOptions = new LinkedHashSet<>(sgs.startingSquare.neighbours());
+        sgs.goalLocationsFound = new HashSet<>();
     }
     //endregion
 
@@ -281,8 +281,8 @@ public class SaboteurForwardModel extends StandardForwardModel {
     //For when Rockfall card is played
     //Recalculate all possible path card options via recursion
     private void recalculatePathCardOptions(SaboteurGameState sgs) {
-        sgs.pathCardOptions.clear();
-        sgs.goalLocationsFound.clear();
+        sgs.pathCardOptions = new LinkedHashSet<>();  // clear() keeps a grown table, which would change the order of the actions
+        sgs.goalLocationsFound = new HashSet<>();
         recalculatePathCardOptionsRecursive(new HashSet<>(), sgs, sgs.startingSquare);
     }
 

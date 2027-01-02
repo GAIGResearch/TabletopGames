@@ -40,6 +40,8 @@ public class GoFishForwardModel extends StandardForwardModel {
             layDownBooks(state, i);
         state.extraTurn = false;
         state.knownVoids = new GoFishKnownVoids(nPlayers);
+        state.shownBecause = new HashMap<>();
+        state.knowledge = GoFishKnowledge.all();
         state.setFirstPlayer(0);
     }
 
@@ -65,6 +67,10 @@ public class GoFishForwardModel extends StandardForwardModel {
     protected void _afterAction(AbstractGameState gameState, AbstractAction action) {
         GoFishGameState state = (GoFishGameState) gameState;
         GoFishParameters params = (GoFishParameters) state.getGameParameters();
+        // A state in an agent's search may use only some kinds of knowledge. It forgets what the action showed of the
+        // others now, as its redeterminisations would, so that they cannot separate nodes keyed by information set.
+        if (state.getCoreGameParameters().partialObservable)
+            state.forgetUnusedKnowledge();
         layDownBooks(state, state.getCurrentPlayer());
 
         if (!params.playUntilAllBooks) {
@@ -110,8 +116,12 @@ public class GoFishForwardModel extends StandardForwardModel {
         for (FrenchCard c : hand.getComponents())
             counts.merge(c.number, 1, Integer::sum);
         for (Map.Entry<Integer, Integer> e : counts.entrySet())
-            if (e.getValue() == 4)
-                state.playerBooks.get(playerId).add(removeCardsOfRank(hand, e.getKey()));
+            if (e.getValue() == 4) {
+                Deck<FrenchCard> book = removeCardsOfRank(hand, e.getKey());
+                for (FrenchCard c : book.getComponents())
+                    state.forgetShown(c);
+                state.playerBooks.get(playerId).add(book);
+            }
     }
 
     public static Deck<FrenchCard> removeCardsOfRank(Deck<FrenchCard> hand, int rank) {

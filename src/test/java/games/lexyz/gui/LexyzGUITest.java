@@ -91,14 +91,14 @@ public class LexyzGUITest {
     public void toolTipGivesTheWordsThatALetterWouldMake() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             createGUI();
-            // Seed 42 deals L, T, B and then O. B is placed in cell 0, so O in cell 1 will make BO.
+            // Seed 42 deals O, D, T and then A. T is placed in cell 0, so A in cell 1 will make TA.
             for (int cell : new int[]{24, 12, 0}) {
                 game.getForwardModel().next(state, new PlaceLetter(coord(cell), state.getCurrentLetter()));
                 game.getForwardModel().next(state, new PlaceLetter(coord(cell), state.getCurrentLetter()));
             }
             update();
-            assertEquals("<html>Click to place O at row 1, column 2<br>Will score 1: BO 1</html>", toolTip(0, 1));
-            assertEquals("<html>Click to place O at row 5, column 1<br>Makes no words yet</html>", toolTip(0, 20));
+            assertEquals("<html>Click to place A at row 1, column 2<br>Will score 1: TA 1</html>", toolTip(0, 1));
+            assertEquals("<html>Click to place A at row 5, column 1<br>Makes no words yet</html>", toolTip(0, 20));
             assertEquals("<html>Not part of a word</html>", toolTip(0, 24));
             assertNull(toolTip(1, 1));
         });

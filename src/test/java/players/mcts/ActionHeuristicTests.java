@@ -104,6 +104,7 @@ public class ActionHeuristicTests {
     public void MASTHeuristicReadsTheLiveStatisticsWithSeveralDeterminisations() {
         MCTSParams params = MASTParams();
         params.setParameterValue("numDeterminizations", 3);
+        params.setParameterValue("information", MCTSEnums.Information.Open_Loop);
         MCTSPlayer player = new MCTSPlayer(params);
         twoDecisions(player);
         assertTrue(player.root instanceof ForestNode);
