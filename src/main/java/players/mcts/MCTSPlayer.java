@@ -469,9 +469,17 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
 
     @Override
     public MCTSPlayer copy() {
-        MCTSPlayer retValue = new MCTSPlayer((MCTSParams) getParameters().copy(), toString());
+        MCTSPlayer retValue = new MCTSPlayer(copyParameters(), toString());
         if (getForwardModel() != null)
             retValue.setForwardModel(getForwardModel());
+        return retValue;
+    }
+
+    protected MCTSParams copyParameters() {
+        MCTSParams retValue = (MCTSParams) getParameters().copy();
+        // then ensure the random seed changes (otherwise all agents play the same game if it is deterministic)
+        if (!getParameters().resetSeedEachGame)
+            retValue.setParameterValue("randomSeed", rnd.nextInt());
         return retValue;
     }
 

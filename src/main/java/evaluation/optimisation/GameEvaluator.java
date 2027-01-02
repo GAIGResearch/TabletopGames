@@ -11,6 +11,7 @@ import evaluation.optimisation.ntbea.SearchSpace;
 import evaluation.optimisation.ntbea.SolutionEvaluator;
 import games.GameType;
 import players.IAnyTimePlayer;
+import players.PlayerParameters;
 
 import java.util.*;
 import java.util.stream.IntStream;
@@ -150,6 +151,17 @@ public class GameEvaluator implements SolutionEvaluator {
                 allPlayers.add(opponents.get(oppIndex).copy());
             } else {
                 AbstractPlayer tunedPlayer = (AbstractPlayer) searchSpace.instantiate(settings); // we create for each, in case this is coop
+                PlayerParameters playerParams = tunedPlayer.getParameters();
+                if (playerParams == null) {
+                    throw new AssertionError("PlayerParameters should never be null");
+                }
+                if (!playerParams.resetSeedEachGame) {
+                    // Every new instance of the tunedPlayer starts with the same random seed
+                    // so we mix this up to avoid repeating the same gameplay (especially in non-stochastic games)
+                    int seed = rnd.nextInt();
+                    playerParams.setParameterValue("randomSeed", seed);
+                    tunedPlayer.getRnd().setSeed(seed);
+                }
                 allPlayers.add(tunedPlayer);
             }
         }
