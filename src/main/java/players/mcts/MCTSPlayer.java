@@ -467,11 +467,23 @@ public class MCTSPlayer extends AbstractPlayer implements IAnyTimePlayer, IHasSt
 
     }
 
+    /**
+     * The copy has a new random seed, drawn from this player, so that the two do not always take the same actions.
+     * The exception is resetSeedEachGame, which asks for the same seed in every game.
+     */
     @Override
     public MCTSPlayer copy() {
-        MCTSPlayer retValue = new MCTSPlayer((MCTSParams) getParameters().copy(), toString());
+        MCTSPlayer retValue = new MCTSPlayer(copyParameters(), toString());
         if (getForwardModel() != null)
             retValue.setForwardModel(getForwardModel());
+        return retValue;
+    }
+
+    protected MCTSParams copyParameters() {
+        MCTSParams retValue = (MCTSParams) getParameters().copy();
+        // this is set as a parameter value, because the seed reverts to that whenever any parameter is changed
+        if (!getParameters().resetSeedEachGame)
+            retValue.setParameterValue("randomSeed", rnd.nextInt());
         return retValue;
     }
 

@@ -135,7 +135,7 @@ public class FallbackMCTSPlayer extends MCTSPlayer {
 
     @Override
     public FallbackMCTSPlayer copy() {
-        FallbackMCTSPlayer retValue = new FallbackMCTSPlayer((MCTSParams) getParameters().copy(), toString());
+        FallbackMCTSPlayer retValue = new FallbackMCTSPlayer(copyParameters(), toString());
         if (getForwardModel() != null)
             retValue.setForwardModel(getForwardModel());
         return retValue;
